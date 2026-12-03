@@ -3,39 +3,44 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>Cabine VR - Check sécurité PNC (V0)</title>
+<title>Cabine VR Falcon 900B - check du matériel de sécurité</title>
+<link rel="icon" href="data:,">
 <style>
   html,body{margin:0;height:100%;overflow:hidden;background:#0f1318;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#e8ecf1}
   canvas{display:block;touch-action:none}
   .overlay{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(10,14,20,.9);z-index:20;padding:14px;box-sizing:border-box}
-  .card{max-width:600px;width:100%;background:#1c232d;border:1px solid #2f3a48;border-radius:14px;padding:20px;box-shadow:0 10px 40px rgba(0,0,0,.4);max-height:94vh;overflow:auto;box-sizing:border-box}
+  .card{max-width:640px;width:100%;background:#1c232d;border:1px solid #2f3a48;border-radius:14px;padding:20px;box-shadow:0 10px 40px rgba(0,0,0,.4);max-height:94vh;overflow:auto;box-sizing:border-box}
   h1{font-size:20px;margin:0 0 6px}
   h2{font-size:15px;margin:14px 0 6px;color:#fff}
   p{margin:6px 0;line-height:1.45;font-size:14px;color:#c4ccd6}
-  .btn{display:inline-block;border:0;border-radius:10px;padding:11px 16px;font-size:15px;font-weight:600;cursor:pointer;margin:6px 6px 0 0;background:#2f6fd6;color:#fff;font-family:inherit}
-  .btn.sec{background:#3a4656}.btn.ok{background:#2e8b57}.btn.nok{background:#b8392b}.btn.vr{background:#7a4fd0}
+  .btn{display:inline-block;border:0;border-radius:10px;padding:10px 14px;font-size:14px;font-weight:600;cursor:pointer;margin:6px 6px 0 0;background:#2f6fd6;color:#fff;font-family:inherit}
+  .btn.sec{background:#3a4656}.btn.ok{background:#2e8b57}.btn.nok{background:#b8392b}.btn.vr{background:#7a4fd0}.btn.act{background:#3a6ea5}
   .btn:disabled{opacity:.45;cursor:default}
   .modes label{display:block;margin:6px 0;font-size:14px;cursor:pointer;color:#dfe5ec}
+  select{font-size:14px;padding:6px;border-radius:8px;background:#151b23;color:#fff;border:1px solid #3a4656}
   .small{font-size:12px;color:#9aa5b1}
+  .fb{color:#f2c14e;font-weight:600}
   #hud{position:fixed;top:10px;left:10px;z-index:10;background:rgba(20,26,34,.85);border:1px solid #2f3a48;border-radius:10px;padding:8px 12px;font-size:13px;line-height:1.5;display:none}
   #hud .btn{padding:6px 10px;font-size:13px;margin-top:6px}
   #hint{position:fixed;bottom:14px;left:50%;transform:translateX(-50%);z-index:10;background:rgba(20,26,34,.85);padding:7px 12px;border-radius:8px;font-size:13px;display:none;text-align:center;max-width:70vw;pointer-events:none}
-  #inspect{position:fixed;right:12px;bottom:12px;z-index:15;width:340px;max-width:calc(100vw - 24px);background:rgba(28,35,45,.96);border:1px solid #2f3a48;border-radius:12px;padding:14px;display:none;max-height:60vh;overflow:auto;box-sizing:border-box}
+  #inspect{position:fixed;right:12px;bottom:12px;z-index:15;width:360px;max-width:calc(100vw - 24px);background:rgba(28,35,45,.96);border:1px solid #2f3a48;border-radius:12px;padding:14px;display:none;max-height:72vh;overflow:auto;box-sizing:border-box}
   #inspect h3{margin:0 0 6px;font-size:16px}
   #inspect ul{margin:4px 0 8px 18px;padding:0;font-size:13px;color:#c4ccd6}
-  #inspect .btn{padding:9px 12px;font-size:14px}
+  #inspect .btn{padding:8px 11px;font-size:13px}
   #inspect .btn.full{display:block;width:100%;text-align:left}
   #joy{position:fixed;left:22px;bottom:22px;width:120px;height:120px;border-radius:50%;background:rgba(255,255,255,.08);border:2px solid rgba(255,255,255,.25);z-index:12;display:none;touch-action:none}
-  @media (max-width:600px){ #inspect{max-height:44vh;padding:10px} #inspect ul{font-size:12px;margin-bottom:4px} #inspect p{font-size:13px;margin:4px 0} #hud{font-size:12px;padding:6px 10px} }
-  body.touch #hint{bottom:auto;top:150px}
   #knob{position:absolute;left:35px;top:35px;width:50px;height:50px;border-radius:50%;background:rgba(255,255,255,.35);pointer-events:none}
+  @media (max-width:600px){ #inspect{max-height:46vh;padding:10px} #inspect ul{font-size:12px} #inspect p{font-size:13px;margin:4px 0} #hud{font-size:12px;padding:6px 10px} }
+  body.touch #hint{bottom:auto;top:170px}
   table{border-collapse:collapse;width:100%;font-size:13px;margin-top:10px}
   td,th{border-bottom:1px solid #2f3a48;padding:6px 4px;text-align:left;vertical-align:top}
   th{color:#9aa5b1;font-weight:600}
+  ul.rep{margin:4px 0 8px 18px;padding:0;font-size:13px;color:#dfe5ec}
   .v-ok{color:#5fd38d}.v-bad{color:#ff6b5e}.v-mid{color:#f2c14e}.v-na{color:#9aa5b1}
-  .stats{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:10px}
+  .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:6px;margin-top:10px}
   .stat{background:#151b23;border-radius:8px;padding:8px;font-size:12px;color:#9aa5b1}
   .stat b{display:block;font-size:19px;color:#fff}
+  details{margin-top:8px;font-size:13px;color:#c4ccd6}
   #loading{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;font-size:14px;color:#9aa5b1;z-index:30;background:#0f1318}
 </style>
 </head>
@@ -43,28 +48,31 @@
 <div id="loading">Chargement de la cabine...</div>
 
 <div id="start" class="overlay" style="display:none"><div class="card">
-  <h1>Cabine VR - Check sécurité PNC</h1>
-  <p class="small">Version 0 - cabine générique - prototype de formation</p>
-  <p>Tu es en zone porte avant. Six équipements de sécurité sont installés sur la face du galley. Inspecte chacun, déclare-le conforme ou non conforme, puis termine le check. Des anomalies sont tirées au hasard à chaque partie.</p>
+  <h1>Cabine VR Falcon 900B - check du matériel de sécurité</h1>
+  <p class="small">Version 1 - cabine générique - prototype de formation</p>
+  <p>Tu entres par la porte principale. Visite la cabine et contrôle le matériel de sécurité, objet par objet, avec les gestes de vérification. Déclare chaque équipement conforme ou non conforme, puis termine le check pour ton compte rendu.</p>
   <h2>Mode</h2>
   <div class="modes">
-    <label><input type="radio" name="mode" value="learn" checked> Apprentissage : les points à vérifier sont affichés</label>
+    <label><input type="radio" name="mode" value="learn" checked> Apprentissage : les points de contrôle sont affichés</label>
     <label><input type="radio" name="mode" value="eval"> Évaluation : aucun rappel</label>
   </div>
+  <h2>Anomalies sur l'ensemble de la visite</h2>
+  <p><select id="nAnom"><option>0</option><option>1</option><option>2</option><option selected>3</option><option>4</option><option>5</option></select>
+  <span class="small">tirées au hasard parmi tout le matériel</span></p>
   <h2>Commandes</h2>
   <p id="ctrlDesc"></p>
   <div>
     <button class="btn" id="btnPlay">Commencer</button>
     <button class="btn vr" id="btnVR" disabled>VR non disponible</button>
   </div>
-  <p class="small" style="margin-top:12px">Contenu générique à valider par un instructeur PNC. Ne remplace ni le manuel ni les procédures en vigueur.</p>
+  <p class="small" style="margin-top:12px">Cabine générique. Contenu à valider par un instructeur PNC ; ne remplace ni la documentation ni les procédures en vigueur.</p>
 </div></div>
 
 <div id="hud">
-  <div><b>Check sécurité - zone porte 1</b></div>
+  <div><b>Check matériel de sécurité - F900B</b></div>
   <div id="hudProg"></div>
   <div id="hudTime"></div>
-  <div class="small" id="hudDate"></div>
+  <div class="small" id="hudInfo"></div>
   <button class="btn sec" id="btnEnd">Terminer le check</button>
 </div>
 <div id="hint"></div>
@@ -73,10 +81,14 @@
 <div id="debrief" class="overlay" style="display:none"><div class="card" id="debriefCard"></div></div>
 
 <script type="importmap">
-{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js" } }
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+} }
 </script>
 <script type="module">
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 /* =========================================================
    Utilitaires
@@ -91,17 +103,21 @@ const addMonths = (d, m) => new Date(d.getFullYear(), d.getMonth() + m, 1);
 const randInt = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
 const pick = arr => arr[Math.floor(Math.random() * arr.length)];
 const fmtTime = s => `${pad(Math.floor(s / 60))}:${pad(Math.floor(s % 60))}`;
+const nowS = () => performance.now() / 1000;
 
-const lam = (color, extra = {}) => new THREE.MeshLambertMaterial({ color, ...extra });
-const basic = (color, extra = {}) => new THREE.MeshBasicMaterial({ color, ...extra });
-const box = (w, h, d, mat) => new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
-const cyl = (rt, rb, h, mat, seg = 20) => new THREE.Mesh(new THREE.CylinderGeometry(rt, rb, h, seg), mat);
+const MATC = new Map(), MATB = new Map();
+const matC = c => { if (!MATC.has(c)) MATC.set(c, new THREE.MeshLambertMaterial({ color: c })); return MATC.get(c); };
+const matB = c => { if (!MATB.has(c)) MATB.set(c, new THREE.MeshBasicMaterial({ color: c })); return MATB.get(c); };
+const basic = (c, extra = {}) => new THREE.MeshBasicMaterial({ color: c, ...extra });
+const box = (w, h, d, m) => new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m);
+const cyl = (rt, rb, h, m, seg = 16) => new THREE.Mesh(new THREE.CylinderGeometry(rt, rb, h, seg), m);
+const sph = (r, m, ws = 12, hs = 8) => new THREE.Mesh(new THREE.SphereGeometry(r, ws, hs), m);
+const halfSph = (r, m) => new THREE.Mesh(new THREE.SphereGeometry(r, 20, 8, 0, Math.PI * 2, 0, Math.PI / 2), m);
 
 function canvasTex(w, h) {
   const c = document.createElement('canvas'); c.width = w; c.height = h;
   const ctx = c.getContext('2d');
-  const tex = new THREE.CanvasTexture(c);
-  tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
+  const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
   return { c, ctx, tex };
 }
 function roundRect(ctx, x, y, w, h, r) {
@@ -111,62 +127,147 @@ function roundRect(ctx, x, y, w, h, r) {
 }
 function wrapText(ctx, text, maxW) {
   const words = String(text).split(' '); const lines = []; let cur = '';
-  for (const w of words) {
-    const t = cur ? cur + ' ' + w : w;
-    if (ctx.measureText(t).width > maxW && cur) { lines.push(cur); cur = w; } else cur = t;
-  }
-  if (cur) lines.push(cur);
-  return lines;
+  for (const w of words) { const t = cur ? cur + ' ' + w : w; if (ctx.measureText(t).width > maxW && cur) { lines.push(cur); cur = w; } else cur = t; }
+  if (cur) lines.push(cur); return lines;
 }
-// Étiquette : lignes centrées sur fond uni
+// Étiquette : lignes { t: texte, c: couleur, s: échelle } centrées, taille ajustée
 function drawLines(L, bg, lines, border = '#222') {
   const { c, ctx } = L;
   ctx.fillStyle = bg; ctx.fillRect(0, 0, c.width, c.height);
-  if (border) { ctx.strokeStyle = border; ctx.lineWidth = 6; ctx.strokeRect(3, 3, c.width - 6, c.height - 6); }
+  if (border) { const lw = Math.max(3, c.height * 0.05); ctx.strokeStyle = border; ctx.lineWidth = lw; ctx.strokeRect(lw / 2, lw / 2, c.width - lw, c.height - lw); }
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  const n = lines.length;
   lines.forEach((ln, i) => {
-    ctx.fillStyle = ln.color || '#111';
-    ctx.font = ln.font || 'bold 40px sans-serif';
-    ctx.fillText(ln.text, c.width / 2, c.height * (i + 0.5) / lines.length);
+    let f = Math.floor(c.height / n * 0.62 * (ln.s || 1)); ctx.font = `bold ${f}px sans-serif`;
+    while (ctx.measureText(ln.t).width > c.width * 0.88 && f > 8) { f--; ctx.font = `bold ${f}px sans-serif`; }
+    ctx.fillStyle = ln.c || '#111'; ctx.fillText(ln.t, c.width / 2, c.height * (i + 0.5) / n);
   });
   L.tex.needsUpdate = true;
 }
-// Manomètre : value 0..1 sur 270 degrés
+function labelMesh(w, h, pxW = 256, basicMat = false) {
+  const L = canvasTex(pxW, Math.max(16, Math.round(pxW * h / w)));
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), basicMat ? new THREE.MeshBasicMaterial({ map: L.tex }) : new THREE.MeshLambertMaterial({ map: L.tex }));
+  m.userData.L = L; return m;
+}
+function staticLabel(w, h, lines, bg = '#f4f1e8', border = '#222', pxW = 256) {
+  const m = labelMesh(w, h, pxW); drawLines(m.userData.L, bg, lines, border); return m;
+}
+// Manomètre à plages colorées (extincteur)
 function drawGauge(G, value, zones, unit) {
   const { c, ctx } = G; const s = c.width, r = s / 2;
   ctx.clearRect(0, 0, s, s);
   ctx.fillStyle = '#222'; ctx.beginPath(); ctx.arc(r, r, r, 0, Math.PI * 2); ctx.fill();
   ctx.fillStyle = '#fafafa'; ctx.beginPath(); ctx.arc(r, r, r * 0.88, 0, Math.PI * 2); ctx.fill();
   const a0 = Math.PI * 0.75, span = Math.PI * 1.5;
-  for (const [f, t, col] of zones) {
-    ctx.strokeStyle = col; ctx.lineWidth = s * 0.13;
-    ctx.beginPath(); ctx.arc(r, r, r * 0.64, a0 + span * f, a0 + span * t); ctx.stroke();
-  }
-  ctx.fillStyle = '#333'; ctx.font = `bold ${Math.round(s * 0.13)}px sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  ctx.fillText(unit, r, r * 1.5);
+  for (const [f, t, col] of zones) { ctx.strokeStyle = col; ctx.lineWidth = s * 0.13; ctx.beginPath(); ctx.arc(r, r, r * 0.64, a0 + span * f, a0 + span * t); ctx.stroke(); }
+  ctx.fillStyle = '#333'; ctx.font = `bold ${Math.round(s * 0.13)}px sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(unit, r, r * 1.5);
   const a = a0 + span * value;
   ctx.strokeStyle = '#111'; ctx.lineWidth = s * 0.05; ctx.lineCap = 'round';
   ctx.beginPath(); ctx.moveTo(r, r); ctx.lineTo(r + Math.cos(a) * r * 0.76, r + Math.sin(a) * r * 0.76); ctx.stroke();
   ctx.fillStyle = '#111'; ctx.beginPath(); ctx.arc(r, r, s * 0.07, 0, Math.PI * 2); ctx.fill();
   G.tex.needsUpdate = true;
 }
-function gaugeMesh(radius) {
-  const G = canvasTex(160, 160);
+// Manomètre gradué en PSI (0 à 3000)
+function drawPsi(G, psi) {
+  const { c, ctx } = G; const s = c.width, r = s / 2, max = 3000;
+  ctx.clearRect(0, 0, s, s);
+  ctx.fillStyle = '#1d1d1d'; ctx.beginPath(); ctx.arc(r, r, r, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#fafafa'; ctx.beginPath(); ctx.arc(r, r, r * 0.9, 0, Math.PI * 2); ctx.fill();
+  const a0 = Math.PI * 0.75, span = Math.PI * 1.5;
+  ctx.strokeStyle = '#d32f2f'; ctx.lineWidth = s * 0.06; ctx.beginPath(); ctx.arc(r, r, r * 0.79, a0, a0 + span * (500 / max)); ctx.stroke();
+  ctx.strokeStyle = '#222';
+  for (let v = 0; v <= max; v += 250) {
+    const a = a0 + span * v / max, big = v % 500 === 0;
+    ctx.lineWidth = big ? s * 0.022 : s * 0.011;
+    ctx.beginPath(); ctx.moveTo(r + Math.cos(a) * r * (big ? 0.64 : 0.72), r + Math.sin(a) * r * (big ? 0.64 : 0.72));
+    ctx.lineTo(r + Math.cos(a) * r * 0.85, r + Math.sin(a) * r * 0.85); ctx.stroke();
+  }
+  ctx.fillStyle = '#111'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.font = `bold ${Math.round(s * 0.1)}px sans-serif`;
+  for (const v of [0, 1000, 2000, 3000]) { const a = a0 + span * v / max; ctx.fillText(String(v), r + Math.cos(a) * r * 0.48, r + Math.sin(a) * r * 0.48); }
+  ctx.font = `bold ${Math.round(s * 0.085)}px sans-serif`; ctx.fillText('PSI', r, r * 1.45);
+  const a = a0 + span * Math.min(psi, max) / max;
+  ctx.strokeStyle = '#111'; ctx.lineWidth = s * 0.035; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(r, r); ctx.lineTo(r + Math.cos(a) * r * 0.8, r + Math.sin(a) * r * 0.8); ctx.stroke();
+  ctx.fillStyle = '#111'; ctx.beginPath(); ctx.arc(r, r, s * 0.055, 0, Math.PI * 2); ctx.fill();
+  G.tex.needsUpdate = true;
+}
+function gaugeMesh(radius, px = 160) {
+  const G = canvasTex(px, px);
   const m = new THREE.Mesh(new THREE.CircleGeometry(radius, 32), basic(0xe6e6e6, { map: G.tex }));
   return { G, m };
 }
 function curvedLabel(r, h, arc, tex) {
-  const g = new THREE.CylinderGeometry(r, r, h, 18, 1, true, -arc / 2, arc);
-  return new THREE.Mesh(g, new THREE.MeshLambertMaterial({ map: tex }));
+  return new THREE.Mesh(new THREE.CylinderGeometry(r, r, h, 18, 1, true, -arc / 2, arc), new THREE.MeshLambertMaterial({ map: tex }));
 }
-function textPlane(w, h, pxW, lines, bg, border) {
-  const L = canvasTex(pxW, Math.round(pxW * h / w));
-  drawLines(L, bg, lines, border);
-  return new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshLambertMaterial({ map: L.tex }));
+function sealTag() {
+  const g = new THREE.Group();
+  const w = cyl(0.0012, 0.0012, 0.026, matC(0xb6bcc2), 6); g.add(w);
+  const t = box(0.014, 0.018, 0.006, matC(0xf2c200)); t.position.set(0, -0.021, 0.002); g.add(t);
+  return g;
+}
+// Fusion des maillages statiques par matériau (moins d'appels de rendu pour le Quest 2)
+function bake(root, keep = new Set()) {
+  root.updateMatrixWorld(true);
+  const inv = new THREE.Matrix4().copy(root.matrixWorld).invert();
+  const groups = new Map(), rm = [];
+  root.traverse(o => {
+    if (!o.isMesh || o.isInstancedMesh) return;
+    for (let p = o; p && p !== root; p = p.parent) if (keep.has(p)) return;
+    const m = o.material;
+    if (Array.isArray(m) || m.map || m.transparent || !m.visible) return;
+    let g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone();
+    g.applyMatrix4(new THREE.Matrix4().multiplyMatrices(inv, o.matrixWorld));
+    for (const k of Object.keys(g.attributes)) if (!['position', 'normal', 'uv'].includes(k)) g.deleteAttribute(k);
+    if (!groups.has(m)) groups.set(m, []);
+    groups.get(m).push(g); rm.push(o);
+  });
+  rm.forEach(o => o.parent.remove(o));
+  for (const [m, geos] of groups) { const merged = mergeGeometries(geos, false); if (merged) root.add(new THREE.Mesh(merged, m)); }
+}
+
+/* Sons (synthèse WebAudio) et vibrations des manettes */
+let AC = null;
+function audio() {
+  if (!AC) { try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return null; } }
+  if (AC.state === 'suspended') AC.resume();
+  return AC;
+}
+function noise({ dur = 0.2, freq = 800, q = 1, type = 'bandpass', gain = 0.4, decay = true, delay = 0 }) {
+  const ac = audio(); if (!ac) return;
+  const n = ac.createBuffer(1, Math.max(1, Math.floor(ac.sampleRate * dur)), ac.sampleRate), d = n.getChannelData(0);
+  for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (decay ? Math.pow(1 - i / d.length, 2) : 1);
+  const src = ac.createBufferSource(); src.buffer = n;
+  const f = ac.createBiquadFilter(); f.type = type; f.frequency.value = freq; f.Q.value = q;
+  const g = ac.createGain(); g.gain.value = gain;
+  src.connect(f).connect(g).connect(ac.destination); src.start(ac.currentTime + delay);
+}
+function tone(freq, dur, gain = 0.15, type = 'sine') {
+  const ac = audio(); if (!ac) return;
+  const o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.value = freq;
+  g.gain.setValueAtTime(gain, ac.currentTime); g.gain.exponentialRampToValueAtTime(0.0001, ac.currentTime + dur);
+  o.connect(g).connect(ac.destination); o.start(); o.stop(ac.currentTime + dur);
+}
+const SFX = {
+  thud: () => { noise({ dur: 0.2, freq: 140, q: 0.7, type: 'lowpass', gain: 1.0 }); noise({ dur: 0.2, freq: 140, q: 0.7, type: 'lowpass', gain: 0.9, delay: 0.22 }); },
+  rattle: () => { for (let i = 0; i < 7; i++) noise({ dur: 0.04, freq: 2500 + Math.random() * 2500, q: 3, gain: 0.35, delay: i * 0.05 }); },
+  hiss: (dur = 1) => noise({ dur, freq: 4500, q: 0.4, type: 'highpass', gain: 0.18, decay: false }),
+  click: () => tone(1800, 0.03, 0.12, 'square')
+};
+function haptic(ctrl, intensity, ms, delay = 0) {
+  const gp = ctrl && ctrl.userData.inputSource && ctrl.userData.inputSource.gamepad; if (!gp) return;
+  setTimeout(() => {
+    try {
+      const h = gp.hapticActuators && gp.hapticActuators[0];
+      if (h && h.pulse) h.pulse(intensity, ms);
+      else if (gp.vibrationActuator) gp.vibrationActuator.playEffect('dual-rumble', { duration: ms, strongMagnitude: intensity, weakMagnitude: intensity });
+    } catch (e) {}
+  }, delay);
 }
 
 /* =========================================================
    Rendu, scène, joueur
+   Repère : origine au plancher, au pied de la cloison cockpit.
+   +Z vers l'arrière, +X côté droit, +Y vers le haut.
    ========================================================= */
 const renderer = new THREE.WebGLRenderer({ antialias: true });
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
@@ -174,356 +275,772 @@ renderer.setSize(innerWidth, innerHeight);
 renderer.xr.enabled = true;
 renderer.xr.setReferenceSpaceType('local-floor');
 document.body.appendChild(renderer.domElement);
+if (IS_TOUCH) document.body.classList.add('touch');
 
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x0f1318);
-const overlay = new THREE.Scene();      // objet inspecté sur PC / mobile (toujours au premier plan)
-
-const camera = new THREE.PerspectiveCamera(innerWidth < innerHeight ? 90 : 70, innerWidth / innerHeight, 0.02, 40);
-if (IS_TOUCH) document.body.classList.add('touch');
-const rig = new THREE.Group();
-rig.add(camera); scene.add(rig);
-const EYE = 1.65;
-const START = new THREE.Vector3(0, 0, 0.4);
-let yaw = Math.PI, pitch = -0.12;
+scene.background = new THREE.Color(0xb8cde0);
+const overlay = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(innerWidth < innerHeight ? 90 : 70, innerWidth / innerHeight, 0.02, 120);
+const rig = new THREE.Group(); rig.add(camera); scene.add(rig);
+const EYE = 1.6;
+const START = new THREE.Vector3(0, 0, 1.95);
+let yaw = 0, pitch = -0.08;
 camera.position.set(0, EYE, 0);
 rig.position.copy(START); rig.rotation.y = yaw;
 
-function addLights(sc) {
-  sc.add(new THREE.HemisphereLight(0xffffff, 0x6f7783, 2.3));
-  const d = new THREE.DirectionalLight(0xfff4e6, 1.3); d.position.set(1.5, 3, -1); sc.add(d);
-}
-addLights(scene);
+scene.add(new THREE.HemisphereLight(0xffffff, 0x8a8f96, 2.2));
+const sun = new THREE.DirectionalLight(0xfff4e6, 1.0); sun.position.set(1, 3, 1); scene.add(sun);
 overlay.add(new THREE.HemisphereLight(0xffffff, 0x6f7783, 2.4));
 
-const M = {
-  metal: lam(0xa4abb2), dark: lam(0x2a2d31), black: lam(0x151515),
-  yellow: lam(0xf2c200), white: lam(0xf2f2f2)
-};
+const C = { shell: 0xece8e1, trim: 0xd8d2c6, carpet: 0x3b404a, vinyl: 0x8a8f96, leather: 0xe6d9c3, leatherD: 0xcbbb9f,
+  wood: 0xb08d64, woodD: 0x8a6a48, galley: 0xcdd1d6, dark: 0x2b2f36, cockpit: 0x3d4148, metal: 0xa4abb2 };
+const M = { metal: matC(0xa4abb2), dark: matC(0x2a2d31), black: matC(0x151515), yellow: matC(0xf2c200), white: matC(0xf2f2f2) };
+
+/* Profil de la coque (largeur plancher 1,91 m, largeur max 2,34 m, hauteur 1,88 m) */
+const HALF = new THREE.SplineCurve([[0.955, 0], [1.09, 0.28], [1.16, 0.7], [1.17, 1.0], [1.13, 1.32], [1.02, 1.58], [0.8, 1.78], [0.45, 1.872], [0, 1.88]]
+  .map(p => new THREE.Vector2(p[0], p[1]))).getSpacedPoints(48);
+function wallX(y) {
+  y = Math.max(0, Math.min(1.879, y));
+  for (let i = 1; i < HALF.length; i++) { const a = HALF[i - 1], b = HALF[i]; if (y >= a.y && y <= b.y) return a.x + (b.x - a.x) * ((y - a.y) / ((b.y - a.y) || 1)); }
+  return 0;
+}
+const wallMin = (y0, y1) => { let m = 9; for (let i = 0; i <= 6; i++) m = Math.min(m, wallX(y0 + (y1 - y0) * i / 6)); return m; };
+const PROF = [...HALF.map(p => ({ x: -p.x, y: p.y })), ...HALF.slice(0, -1).reverse().map(p => ({ x: p.x, y: p.y }))];
+const Z0 = -1.9, Z1 = 10.11;
 
 /* =========================================================
-   Cabine générique (tronçon de gros-porteur, zone porte 1)
+   Cabine générique
    ========================================================= */
-const CAB = { R: 2.8, CY: 0.9, Z0: -5.9, Z1: 3.5, GALLEY_Z: 2.8 };
-const ROWS = [-0.95, -1.75, -2.55, -3.35, -4.15, -4.95];
-const SEAT_X = [-2.21, -1.74, -0.675, -0.225, 0.225, 0.675, 1.74, 2.21];
+const STATIC = new THREE.Group(); scene.add(STATIC);
+const SOLIDS = [];
+function bx(x0, x1, y0, y1, z0, z1, color, opt = {}) {
+  const [a, b] = x0 < x1 ? [x0, x1] : [x1, x0], [c, d] = z0 < z1 ? [z0, z1] : [z1, z0];
+  const m = new THREE.Mesh(new THREE.BoxGeometry(b - a, y1 - y0, d - c), opt.basic ? matB(color) : matC(color));
+  m.position.set((a + b) / 2, (y0 + y1) / 2, (c + d) / 2);
+  (opt.parent || STATIC).add(m);
+  if (opt.solid) SOLIDS.push([a, b, c, d]);
+  return m;
+}
+const FACE = { aft: 0, fwd: Math.PI, right: Math.PI / 2, left: -Math.PI / 2 };
 
-function instanced(geo, mat, list) {
-  const m = new THREE.InstancedMesh(geo, mat, list.length);
-  const o = new THREE.Object3D();
-  list.forEach((t, i) => { o.position.set(t[0], t[1], t[2]); o.rotation.set(t[3] || 0, 0, 0); o.updateMatrix(); m.setMatrixAt(i, o.matrix); });
-  scene.add(m); return m;
+const WINDOWS = [];
+for (let i = 0; i < 12; i++) {
+  const z = 2.75 + i * 0.565;
+  WINDOWS.push({ side: -1, z, y: 1.12, a: 0.15, b: 0.19 });
+  if (z < 5.05 || z > 6.0) WINDOWS.push({ side: 1, z, y: 1.12, a: 0.15, b: 0.19 });
+}
+WINDOWS.push({ side: -1, z: -1.33, y: 1.2, a: 0.17, b: 0.13 });     // fenêtre latérale gauche du cockpit
+function isHole(x, y, z) {
+  if (x < -0.5 && z > 0.86 && z < 1.41 && y < 1.74) return true;   // porte principale
+  for (const w of WINDOWS) {
+    if (x * w.side < 0.5) continue;
+    const dz = (z - w.z) / w.a, dy = (y - w.y) / w.b;
+    if (dz * dz + dy * dy < 1) return true;
+  }
+  return false;
+}
+
+function buildShell() {
+  const zs = []; for (let z = Z0; z < Z1 - 1e-6; z += 0.04) zs.push(z); zs.push(Z1);
+  const np = PROF.length, nz = zs.length, pos = new Float32Array(np * nz * 3);
+  for (let k = 0; k < nz; k++) for (let i = 0; i < np; i++) { const o = (k * np + i) * 3; pos[o] = PROF[i].x; pos[o + 1] = PROF[i].y; pos[o + 2] = zs[k]; }
+  const idx = [];
+  for (let k = 0; k < nz - 1; k++) for (let i = 0; i < np - 1; i++) {
+    const zc = (zs[k] + zs[k + 1]) / 2, xc = (PROF[i].x + PROF[i + 1].x) / 2, yc = (PROF[i].y + PROF[i + 1].y) / 2;
+    if (isHole(xc, yc, zc)) continue;
+    const a = k * np + i, b = a + 1, c = a + np, d = c + 1;
+    idx.push(a, c, b, b, c, d);
+  }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
+  scene.add(new THREE.Mesh(g, new THREE.MeshLambertMaterial({ color: C.shell, side: THREE.DoubleSide })));
+  // cloisons d'extrémité
+  const shp = new THREE.Shape(PROF.map(p => new THREE.Vector2(p.x, p.y)));
+  const front = new THREE.Mesh(new THREE.ShapeGeometry(shp), matC(0xd9d5cc)); front.position.z = Z0; STATIC.add(front);
+  const back = new THREE.Mesh(new THREE.ShapeGeometry(shp), matC(0xd9d5cc)); back.position.z = Z1; back.rotation.y = Math.PI; STATIC.add(back);
+  // cadres de hublots
+  const ringGeo = new THREE.RingGeometry(0.82, 1.32, 28);
+  for (const w of WINDOWS) {
+    const m = new THREE.Mesh(ringGeo, matC(C.trim)); m.scale.set(w.a, w.b, 1);
+    m.position.set(w.side * (wallX(w.y) - 0.012), w.y, w.z); m.rotation.y = w.side > 0 ? -Math.PI / 2 : Math.PI / 2; STATIC.add(m);
+  }
+}
+
+function chair(x, z, face, w) {
+  const ang = FACE[face], g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = ang; STATIC.add(g);
+  const add = (W, H, D, px, py, pz, col, rx = 0) => { const m = box(W, H, D, matC(col)); m.position.set(px, py, pz); m.rotation.x = rx; g.add(m); };
+  add(w - 0.08, 0.3, 0.5, 0, 0.15, 0, C.woodD);
+  add(w, 0.14, 0.56, 0, 0.38, 0.02, C.leather);
+  add(w, 0.66, 0.15, 0, 0.76, -0.26, C.leather, -0.12);
+  add(w * 0.55, 0.16, 0.08, 0, 1.12, -0.33, C.leatherD, -0.12);
+  for (const s of [-1, 1]) add(0.07, 0.2, 0.52, s * (w / 2 - 0.035), 0.5, 0, C.leatherD);
+  const hw = w / 2, d0 = -0.36, d1 = 0.31, cs = Math.cos(ang), sn = Math.sin(ang);
+  const pts = [[-hw, d0], [hw, d0], [-hw, d1], [hw, d1]].map(([lx, lz]) => [x + lx * cs + lz * sn, z - lx * sn + lz * cs]);
+  SOLIDS.push([Math.min(...pts.map(p => p[0])), Math.max(...pts.map(p => p[0])), Math.min(...pts.map(p => p[1])), Math.max(...pts.map(p => p[1]))]);
+}
+function table(x, z, w, dz) {
+  bx(x - 0.03, x + 0.03, 0, 0.68, z - 0.03, z + 0.03, C.metal);
+  bx(x - w / 2, x + w / 2, 0.68, 0.71, z - dz / 2, z + dz / 2, C.wood, { solid: true });
+}
+function divan(s) {
+  const xIn = s * 0.72, z0 = 6.8, z1 = 9.27;
+  bx(xIn, s * 1.2, 0.33, 0.36, z0, z1, C.woodD);
+  const bays = [[7.42, 7.80], [8.2, 8.66]];
+  let zc = z0;
+  for (const [a, b] of bays) { bx(xIn - s * 0.02, xIn, 0, 0.33, zc, a, C.wood); zc = b; }
+  bx(xIn - s * 0.02, xIn, 0, 0.33, zc, z1, C.wood);
+  for (const [a, b] of bays) { bx(s * 1.08, s * 1.1, 0, 0.33, a, b, 0x1d1f22); bx(xIn, s * 1.1, 0, 0.02, a, b, 0x26292d); bx(xIn, s * 1.1, 0, 0.33, a - 0.015, a, C.woodD); bx(xIn, s * 1.1, 0, 0.33, b, b + 0.015, C.woodD); }
+  bx(xIn, s * 1.12, 0.36, 0.48, z0, z1, C.leather);
+  bx(s * 1.01, s * 1.13, 0.48, 0.98, z0, z1, C.leather);
+  for (const z of [z0, z1 - 0.03]) bx(xIn, s * 1.15, 0, 0.6, z, z + 0.03, C.woodD);
+  SOLIDS.push([Math.min(xIn, s * 1.2), Math.max(xIn, s * 1.2), z0, z1]);
 }
 
 function buildCabin() {
-  const { R, CY, Z0, Z1 } = CAB; const L = Z1 - Z0, ZC = (Z0 + Z1) / 2;
-  // Fuselage
-  const tube = new THREE.Mesh(new THREE.CylinderGeometry(R, R, L, 64, 1, true), lam(0xe6e2da, { side: THREE.BackSide }));
-  tube.rotation.x = Math.PI / 2; tube.position.set(0, CY, ZC); scene.add(tube);
-  // Sols : moquette (sièges) et revêtement (zone porte)
-  const f1 = new THREE.Mesh(new THREE.PlaneGeometry(5.3, -Z0), lam(0x34465c));
-  f1.rotation.x = -Math.PI / 2; f1.position.set(0, 0, Z0 / 2); scene.add(f1);
-  const f2 = new THREE.Mesh(new THREE.PlaneGeometry(5.3, Z1), lam(0x7d838b));
-  f2.rotation.x = -Math.PI / 2; f2.position.set(0, 0.001, Z1 / 2); scene.add(f2);
-  // Plafond + bandeaux lumineux
-  const ceil = new THREE.Mesh(new THREE.PlaneGeometry(4.6, L), lam(0xf3f1ec));
-  ceil.rotation.x = Math.PI / 2; ceil.position.set(0, 2.5, ZC); scene.add(ceil);
-  for (const x of [-1.2, 1.2]) { const s = box(0.12, 0.01, L - 0.6, basic(0xfff3dc)); s.position.set(x, 2.494, ZC); scene.add(s); }
-  // Cloisons avant / arrière
-  const fw = new THREE.Mesh(new THREE.CircleGeometry(R, 64), lam(0xd9d5cc)); fw.rotation.y = Math.PI; fw.position.set(0, CY, Z1); scene.add(fw);
-  const bw = new THREE.Mesh(new THREE.CircleGeometry(R, 64), lam(0xcfc9bd)); bw.position.set(0, CY, Z0); scene.add(bw);
+  buildShell();
+  // Sols
+  const carpet = new THREE.Mesh(new THREE.PlaneGeometry(1.91, Z1 - Z0), matC(C.carpet)); carpet.rotation.x = -Math.PI / 2; carpet.position.set(0, 0.001, (Z0 + Z1) / 2); STATIC.add(carpet);
+  const vinyl = new THREE.Mesh(new THREE.PlaneGeometry(1.91, 1.7), matC(C.vinyl)); vinyl.rotation.x = -Math.PI / 2; vinyl.position.set(0, 0.002, 1.65); STATIC.add(vinyl);
+  // Plafonniers
+  for (const x of [-0.5, 0.5]) bx(x - 0.04, x + 0.04, 1.845, 1.855, 0.8, 9.3, 0xfff3dc, { basic: true });
 
-  // Coffres à bagages
-  const bz0 = -5.3, bz1 = -0.45, bl = bz1 - bz0, bzc = (bz0 + bz1) / 2;
-  for (const x of [-1.98, 1.98]) {
-    const b = box(0.9, 0.42, bl, lam(0xf4f2ee)); b.position.set(x, 1.98, bzc); scene.add(b);
-    const e = box(0.92, 0.02, bl + 0.01, lam(0xbdb8ae)); e.position.set(x, 1.77, bzc); scene.add(e);
+  // --- Cockpit ---
+  bx(-0.9, 0.9, 0, 1.0, -1.9, -1.62, C.dark, { solid: true });
+  bx(-0.8, 0.8, 1.0, 1.07, -1.78, -1.56, 0x1f2227);
+  const scr = canvasTex(512, 128); { const { ctx } = scr; ctx.fillStyle = '#16191d'; ctx.fillRect(0, 0, 512, 128);
+    for (let i = 0; i < 4; i++) { ctx.fillStyle = '#0d2a4a'; ctx.fillRect(14 + i * 125, 14, 112, 100); ctx.strokeStyle = '#3d7fc0'; ctx.lineWidth = 3; ctx.strokeRect(14 + i * 125, 14, 112, 100);
+      ctx.strokeStyle = '#5fd38d'; ctx.beginPath(); ctx.arc(70 + i * 125, 64, 30, Math.PI, Math.PI * 2); ctx.stroke(); } scr.tex.needsUpdate = true; }
+  const screens = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 0.38), new THREE.MeshBasicMaterial({ map: scr.tex })); screens.position.set(0, 0.74, -1.618); STATIC.add(screens);
+  const ws = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 0.64), matB(0x9ec3e6)); ws.position.set(0, 1.36, -1.76); ws.rotation.x = -0.45; STATIC.add(ws);
+  bx(-0.14, 0.14, 0, 0.68, -1.62, -0.9, C.cockpit, { solid: true });
+  for (const s of [-1, 1]) bx(s * 0.8, s * 1.0, 0, 0.55, -1.6, -0.45, C.cockpit, { solid: true });
+  bx(-0.35, 0.35, 1.72, 1.86, -1.6, -0.9, C.dark);
+  for (const x of [-0.5, 0.5]) {
+    bx(x - 0.22, x + 0.22, 0, 0.32, -1.28, -0.78, C.cockpit);
+    bx(x - 0.25, x + 0.25, 0.32, 0.45, -1.3, -0.76, 0x4a4d52);
+    bx(x - 0.25, x + 0.25, 0.45, 1.15, -0.8, -0.68, 0x4a4d52);
+    bx(x - 0.14, x + 0.14, 1.15, 1.3, -0.8, -0.7, 0x4a4d52);
+    SOLIDS.push([x - 0.25, x + 0.25, -1.3, -0.68]);
   }
-  const cb = box(1.7, 0.4, bl, lam(0xf4f2ee)); cb.position.set(0, 2.18, bzc); scene.add(cb);
-  const ce = box(1.72, 0.02, bl + 0.01, lam(0xbdb8ae)); ce.position.set(0, 1.98, bzc); scene.add(ce);
+  // --- Cloison cockpit / cabine (passage central) ---
+  bx(-1.2, -0.15, 0, 1.9, -0.05, 0, C.shell, { solid: true });
+  bx(0.45, 1.2, 0, 1.9, -0.05, 0, C.shell, { solid: true });
+  bx(-0.15, 0.45, 1.78, 1.9, -0.05, 0, C.shell);
+  // Trappe du jump seat escamotable (plancher, entrée du cockpit)
+  bx(-0.1, 0.4, 0.002, 0.006, 0.05, 0.6, 0x50555c);
 
-  // Sièges 2-4-2 (instanciés pour la performance du casque)
-  const cush = [], back = [], head = [], base = [];
-  for (const z of ROWS) for (const x of SEAT_X) {
-    cush.push([x, 0.44, z]); back.push([x, 0.82, z - 0.24, -0.12]);
-    head.push([x, 1.05, z - 0.275, -0.12]); base.push([x, 0.2, z + 0.02]);
-  }
-  instanced(new THREE.BoxGeometry(0.44, 0.12, 0.46), lam(0x2c4a7a), cush);
-  instanced(new THREE.BoxGeometry(0.44, 0.66, 0.09), lam(0x2c4a7a), back);
-  instanced(new THREE.BoxGeometry(0.40, 0.16, 0.095), lam(0xeeeeea), head);
-  instanced(new THREE.BoxGeometry(0.40, 0.3, 0.34), lam(0x3b3f46), base);
-
-  // Hublots
-  const win = new THREE.Shape(); const ww = 0.23, wh = 0.33, wr = 0.09;
-  win.moveTo(-ww / 2 + wr, -wh / 2); win.lineTo(ww / 2 - wr, -wh / 2); win.quadraticCurveTo(ww / 2, -wh / 2, ww / 2, -wh / 2 + wr);
-  win.lineTo(ww / 2, wh / 2 - wr); win.quadraticCurveTo(ww / 2, wh / 2, ww / 2 - wr, wh / 2); win.lineTo(-ww / 2 + wr, wh / 2);
-  win.quadraticCurveTo(-ww / 2, wh / 2, -ww / 2, wh / 2 - wr); win.lineTo(-ww / 2, -wh / 2 + wr); win.quadraticCurveTo(-ww / 2, -wh / 2, -ww / 2 + wr, -wh / 2);
-  const winGeo = new THREE.ShapeGeometry(win, 8);
-  const frameGeo = new THREE.PlaneGeometry(0.31, 0.43);
-  const glassMat = basic(0x9fc2e6), frameMat = lam(0xd3cec4);
-  for (const z of ROWS) for (const side of [-1, 1]) {
-    const fr = new THREE.Mesh(frameGeo, frameMat); fr.position.set(side * 2.742, 1.25, z + 0.05); fr.rotation.y = -side * Math.PI / 2; scene.add(fr);
-    const gl = new THREE.Mesh(winGeo, glassMat); gl.position.set(side * 2.736, 1.25, z + 0.05); gl.rotation.y = -side * Math.PI / 2; scene.add(gl);
+  // --- Crew closet : rangements ouverts gauche (côté porte) et droit ---
+  for (const [x0, x1] of [[-1.05, -0.15], [0.45, 1.05]]) {
+    for (const y of [0, 0.545, 1.095, 1.65]) bx(x0, x1, y, y + 0.025, 0, 0.65, C.wood);
+    const inner = x0 < 0 ? x1 : x0; bx(inner - 0.012, inner + 0.012, 0, 1.675, 0, 0.65, C.woodD);
+    SOLIDS.push([x0, x1, 0, 0.65]);
   }
 
-  // Portes 1L / 1R
-  for (const side of [-1, 1]) {
-    const g = new THREE.Group(); g.position.set(side * 2.55, 0, 1.8); g.rotation.y = -side * Math.PI / 2; scene.add(g);
-    const frame = box(1.17, 2.03, 0.04, lam(0x8d939a)); frame.position.set(0, 1.0, -0.01); g.add(frame);
-    const panel = box(1.07, 1.93, 0.06, lam(0xdcd9d2)); panel.position.set(0, 0.985, 0.02); g.add(panel);
-    const wf = new THREE.Mesh(new THREE.RingGeometry(0.11, 0.135, 32), lam(0xb9b4aa)); wf.position.set(0, 1.38, 0.0515); g.add(wf);
-    const wg = new THREE.Mesh(new THREE.CircleGeometry(0.11, 32), basic(0x9fc2e6)); wg.position.set(0, 1.38, 0.051); g.add(wg);
-    const handle = box(0.06, 0.34, 0.05, lam(0xc9a227)); handle.position.set(0.36, 1.0, 0.075); handle.rotation.z = -0.25; g.add(handle);
-    const arm = box(0.14, 0.05, 0.03, lam(0xb03a2e)); arm.position.set(-0.32, 1.55, 0.065); g.add(arm);
-    const exit = textPlane(0.34, 0.12, 340, [{ text: 'EXIT', color: '#ffffff', font: 'bold 84px sans-serif' }], '#1e8e3e', null);
-    exit.material = basic(0xffffff, { map: exit.material.map });
-    exit.position.set(0, 2.2, 0.22); g.add(exit);
+  // --- Porte principale (porte-escalier ouverte) ---
+  bx(-1.2, -1.0, 0, 1.76, 0.80, 0.86, C.trim);
+  bx(-1.2, -1.0, 0, 1.76, 1.41, 1.47, C.trim);
+  bx(-1.2, -0.85, 1.72, 1.80, 0.80, 1.47, C.trim);
+  bx(-1.25, -0.95, -0.02, 0.012, 0.86, 1.41, C.metal);
+  for (let i = 0; i < 6; i++) { const y = -0.2 - i * 0.225, x = -1.36 - i * 0.26; bx(x - 0.13, x + 0.13, y - 0.035, y, 0.89, 1.38, 0x9aa0a6); }
+  for (const z of [0.875, 1.395]) {
+    const sg = box(1.85, 0.08, 0.03, matC(0x8a9096)); sg.position.set(-2.0, -0.72, z); sg.rotation.z = 0.71; STATIC.add(sg);
+    const hr = cyl(0.015, 0.015, 1.9, matC(0x8a9096), 8); hr.position.set(-2.0, 0.05, z); hr.rotation.z = Math.PI / 2 + 0.71; STATIC.add(hr);
   }
+  // Toilettes avant (droite) et galleys
+  bx(0.38, 1.2, 0, 1.86, 0.86, 1.59, 0xdcd6cc, { solid: true });
+  bx(0.372, 0.38, 0.05, 1.75, 0.95, 1.5, 0xc9c2b5);
+  bx(0.36, 0.372, 0.9, 0.95, 1.4, 1.46, C.metal);
+  bx(-1.2, -0.55, 0, 0.95, 1.5, 2.49, C.wood, { solid: true });
+  bx(-1.2, -0.53, 0.95, 0.98, 1.5, 2.49, 0xd9d4cc);
+  bx(-1.2, -0.78, 1.3, 1.75, 1.5, 2.49, C.wood);
+  bx(0.5, 1.2, 0, 0.95, 1.63, 2.49, C.galley, { solid: true });
+  bx(0.48, 1.2, 0.95, 0.98, 1.63, 2.49, 0xd9d4cc);
+  bx(0.78, 1.2, 1.25, 1.8, 1.63, 2.49, C.galley);
+  bx(0.495, 0.5, 0.1, 0.85, 1.7, 2.05, 0x5c636b); bx(0.495, 0.5, 0.1, 0.85, 2.1, 2.42, 0x5c636b);
+  bx(0.775, 0.78, 1.32, 1.7, 1.72, 2.1, 0x3e454d);
 
-  // Galley avant + placards latéraux
-  const galley = box(3.4, 2.5, 0.7, lam(0xc5cad0)); galley.position.set(0, 1.25, 3.15); scene.add(galley);
-  for (const s of [-1, 1]) { const cl = box(0.58, 2.5, 0.7, lam(0xd2d5d9)); cl.position.set(s * 1.99, 1.25, 3.15); scene.add(cl); }
-  const work = box(2.6, 0.04, 0.16, lam(0xa7adb3)); work.position.set(0.33, 1.0, 2.73); scene.add(work);
-  for (const x of [0.72, 1.3]) {
-    const cart = box(0.5, 0.96, 0.02, lam(0x59616b)); cart.position.set(x, 0.49, 2.79); scene.add(cart);
-    const h = box(0.3, 0.03, 0.03, M.metal); h.position.set(x, 0.9, 2.775); scene.add(h);
+  // --- Salon avant : club 4 fauteuils (1 à 4) + 2 tablettes ---
+  chair(-0.73, 2.77, 'aft', 0.58); chair(0.73, 2.77, 'aft', 0.58);
+  chair(0.73, 3.95, 'fwd', 0.58); chair(-0.73, 3.95, 'fwd', 0.58);
+  table(-0.73, 3.36, 0.5, 0.4); table(0.73, 3.36, 0.5, 0.4);
+  // --- Salon central : club gauche (5 à 8), crédence droite, issue d'aile droite ---
+  chair(-0.82, 4.64, 'aft', 0.48); chair(-0.32, 4.64, 'aft', 0.48);
+  chair(-0.32, 5.82, 'fwd', 0.48); chair(-0.82, 5.82, 'fwd', 0.48);
+  table(-0.57, 5.23, 0.85, 0.45);
+  bx(0.62, 1.2, 0, 0.78, 4.42, 5.1, C.wood, { solid: true });
+  bx(0.6, 1.2, 0.78, 0.81, 4.4, 5.12, 0xd9d4cc);
+  const hx = wallMin(0.32, 1.28) - 0.03;
+  bx(hx - 0.01, hx + 0.03, 0.3, 1.3, 5.22, 5.86, 0x777b80);
+  bx(hx - 0.03, hx + 0.01, 0.32, 1.28, 5.24, 5.84, C.trim);
+  bx(hx - 0.07, hx - 0.03, 1.14, 1.2, 5.4, 5.68, 0xc62828);
+  const hw = new THREE.Mesh(new THREE.CircleGeometry(0.12, 28), matB(0x9fc2e6)); hw.scale.y = 1.25; hw.position.set(hx - 0.032, 0.86, 5.54); hw.rotation.y = -Math.PI / 2; STATIC.add(hw);
+  // Cloison salon central / salon arrière
+  bx(-1.2, -0.4, 0, 1.9, 6.63, 6.72, C.wood, { solid: true });
+  bx(0.4, 1.2, 0, 1.9, 6.63, 6.72, C.wood, { solid: true });
+  // --- Salon arrière : 2 banquettes de 3 places, table centrale ---
+  divan(-1); divan(1);
+  table(0, 8.0, 0.5, 0.9);
+  // Meuble arrière gauche (trousse, cagoule, DAE, kits)
+  bx(-0.70, -0.68, 0, 1.15, 9.0, 9.39, C.wood); bx(-0.12, -0.10, 0, 1.15, 9.0, 9.39, C.wood);
+  for (const y of [0, 0.58, 1.14]) bx(-0.70, -0.10, y, y + 0.02, 9.0, 9.39, C.wood);
+  bx(-0.70, -0.10, 0, 1.16, 9.37, 9.39, C.woodD);
+  SOLIDS.push([-0.70, -0.10, 9.0, 9.39]);
+  // Cloison arrière (toilettes arrière, porte fermée)
+  bx(-1.2, 1.2, 0, 1.9, 9.39, 9.45, C.shell, { solid: true });
+  bx(0.05, 0.65, 0.05, 1.78, 9.384, 9.39, 0xc9c2b5);
+
+  // --- Extérieur : sol, ailes ---
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(120, 120), matC(0x6f7377)); ground.rotation.x = -Math.PI / 2; ground.position.y = -1.35; STATIC.add(ground);
+  for (const s of [-1, 1]) {
+    const sh = new THREE.Shape([[1.0, -4.6], [7.5, -6.9], [7.5, -7.6], [1.0, -7.9]].map(p => new THREE.Vector2(s * p[0], p[1])));
+    const wing = new THREE.Mesh(new THREE.ShapeGeometry(sh), new THREE.MeshLambertMaterial({ color: 0xd5d9de, side: THREE.DoubleSide }));
+    wing.rotation.x = -Math.PI / 2; wing.position.y = -0.35; scene.add(wing);
   }
-  for (const x of [-0.62, 0.05, 0.72, 1.36]) { const d = box(0.6, 0.27, 0.015, lam(0xb1b7be)); d.position.set(x, 1.9, 2.795); scene.add(d); }
-  const oven = box(0.5, 0.45, 0.015, lam(0x3e454d)); oven.position.set(1.35, 1.38, 2.795); scene.add(oven);
-
-  // Siège PNC (strapontin replié) côté porte 1L
-  const js = lam(0x3a4250);
-  const jb = box(0.46, 0.56, 0.06, js); jb.position.set(-1.25, 1.17, 2.77); scene.add(jb);
-  const jh = box(0.3, 0.17, 0.07, js); jh.position.set(-1.25, 1.555, 2.765); scene.add(jh);
-  const jp = box(0.46, 0.40, 0.07, lam(0x2f3642)); jp.position.set(-1.25, 0.68, 2.705); scene.add(jp);
-  for (const x of [-1.37, -1.13]) { const st = box(0.045, 0.6, 0.01, lam(0x1c1c1c)); st.position.set(x, 1.15, 2.735); scene.add(st); }
-
-  // Balisage lumineux au sol
-  const dots = [];
-  for (let z = -5.2; z <= -0.6; z += 0.45) { dots.push([-0.97, 0.004, z]); dots.push([0.97, 0.004, z]); }
-  for (let x = -2.25; x <= 2.25; x += 0.45) dots.push([x, 0.004, 1.3]);
-  instanced(new THREE.BoxGeometry(0.03, 0.006, 0.12), basic(0xcfe8cf), dots);
 }
 buildCabin();
 
 /* =========================================================
-   Équipements de sécurité (états conformes / non conformes)
-   Chaque builder renvoie { item, fixture, apply(defaut, date), update(t) }
+   Éclairage de secours (12 éléments) - commande OFF / ON / ARM
    ========================================================= */
-function bandsFixture(fixture, w, d, ys, plateH, back) {
-  const plate = box(w - 0.004, plateH, 0.01, M.metal); plate.position.set(0, plateH / 2, -back); fixture.add(plate);
+const emer = { pos: 'OFF', els: [], failed: -1, candidates: [] };
+const glowTex = (() => {
+  const g = canvasTex(64, 64), ctx = g.ctx, gr = ctx.createRadialGradient(32, 32, 0, 32, 32, 32);
+  gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.3, 'rgba(255,255,255,0.45)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+  ctx.fillStyle = gr; ctx.fillRect(0, 0, 64, 64); g.tex.needsUpdate = true; return g.tex;
+})();
+function emerEl(kind, x, y, z, ang, opt = {}) {
+  const g = new THREE.Group(); g.position.set(x, y, z); g.rotation.y = ang; scene.add(g);
+  let mesh, onC = 0xfff6d8, offC = 0x6a6a6a, color = 0xfff1c8, gs = opt.glow || 0.35;
+  if (kind === 'exit') {
+    const L = canvasTex(256, 96); drawLines(L, '#f4f4f0', [{ t: 'EXIT', c: '#138a3c' }], '#138a3c');
+    mesh = new THREE.Mesh(new THREE.PlaneGeometry(0.26, 0.1), new THREE.MeshBasicMaterial({ map: L.tex }));
+    const bk = box(0.28, 0.12, 0.04, matC(0x3a3d42)); bk.position.z = -0.021; g.add(bk); mesh.position.z = 0.0005;
+    onC = 0xffffff; offC = 0x5a5a5a; color = 0xc8ffd8;
+  } else if (kind === 'placard') {
+    const L = canvasTex(220, 160); drawLines(L, '#f4f4f0', [{ t: 'OUVERTURE' }, { t: '1. TIRER' }, { t: '2. POUSSER' }], '#c62828');
+    mesh = new THREE.Mesh(new THREE.PlaneGeometry(0.16, 0.115), new THREE.MeshBasicMaterial({ map: L.tex }));
+    onC = 0xffffff; offC = 0x707070; gs = 0.3;
+  } else {
+    mesh = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.02, 14), new THREE.MeshBasicMaterial({ color: offC }));
+    if (kind !== 'spot') mesh.rotation.x = Math.PI / 2;
+  }
+  mesh.material.color.setHex(offC); g.add(mesh);
+  const spr = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
+  spr.scale.setScalar(gs); spr.visible = false;
+  if (kind === 'spot') spr.position.y = -0.05; else spr.position.z = 0.04;
+  g.add(spr);
+  const extra = opt.extra || null; if (extra) { extra.visible = false; scene.add(extra); }
+  const el = { name: opt.name, setLit(b) { mesh.material.color.setHex(b ? onC : offC); spr.visible = b; if (extra) extra.visible = b; } };
+  emer.els.push(el); if (opt.check !== false) emer.candidates.push(emer.els.length - 1);
+  return el;
+}
+function setEmer(p) { emer.pos = p; emer.els.forEach((e, i) => e.setLit(p === 'ON' && i !== emer.failed)); }
+{
+  emerEl('spot', -0.32, 1.84, -1.52, 0, { name: 'projecteur cockpit gauche' });
+  emerEl('spot', 0.32, 1.84, -1.52, 0, { name: 'projecteur cockpit droit' });
+  emerEl('lamp', -1.0, 0.04, 0.93, -Math.PI / 2, { name: 'éclairage seuil de porte avant' });
+  emerEl('lamp', -1.0, 0.04, 1.34, -Math.PI / 2, { name: 'éclairage seuil de porte arrière' });
+  emerEl('exit', -(wallX(1.72) - 0.035), 1.72, 1.14, Math.PI / 2, { name: 'EXIT porte' });
+  emerEl('placard', -1.1, 1.38, 0.866, 0, { name: 'consignes porte' });
+  emerEl('exit', wallX(1.6) - 0.035, 1.6, 5.54, -Math.PI / 2, { name: 'EXIT issue de secours' });
+  emerEl('placard', wallMin(0.32, 1.28) - 0.065, 0.62, 5.54, -Math.PI / 2, { name: 'consignes issue de secours' });
+  emerEl('exit', -0.8, 1.62, 6.745, 0, { name: 'EXIT cloison gauche' });
+  emerEl('exit', 0.8, 1.62, 6.745, 0, { name: 'EXIT cloison droite' });
+  const patch = new THREE.Mesh(new THREE.PlaneGeometry(1.2, 0.9), new THREE.MeshBasicMaterial({ color: 0xfff1c0, transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false }));
+  patch.rotation.x = -Math.PI / 2; patch.position.set(1.9, -0.33, 6.09);
+  emerEl('lamp', 1.12, 0.12, 6.09, Math.PI / 2, { name: 'éclairage extérieur sur voilure', extra: patch, glow: 0.5 });
+  emerEl('lamp', 1.3, -0.5, 6.09, Math.PI / 2, { name: 'éclairage extérieur sous voilure', check: false });
+}
+function drawSwitch(L, pos) {
+  const { c, ctx } = L, W = c.width, H = c.height;
+  ctx.fillStyle = '#24282d'; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = '#e8e8e8'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.font = 'bold 34px sans-serif'; ctx.fillText('EMER LIGHTS', W / 2, 34);
+  const P = ['OFF', 'ON', 'ARM'], i = Math.max(0, P.indexOf(pos));
+  P.forEach((p, k) => { ctx.font = 'bold 32px sans-serif'; ctx.fillStyle = p === pos ? '#f2c14e' : '#bfc5cc'; ctx.fillText(p, W * (0.2 + 0.3 * k), H - 34); });
+  ctx.strokeStyle = '#d0d4d8'; ctx.lineWidth = 16; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(W / 2, H * 0.62); ctx.lineTo(W * (0.2 + 0.3 * i), H * 0.36); ctx.stroke();
+  ctx.fillStyle = '#888'; ctx.beginPath(); ctx.arc(W / 2, H * 0.62, 18, 0, Math.PI * 2); ctx.fill();
+  L.tex.needsUpdate = true;
+}
+
+/* =========================================================
+   Matériel : constructeurs (origine au bas de l'objet, face avant +Z)
+   ========================================================= */
+function mk() { return { item: new THREE.Group(), fixture: new THREE.Group(), keep: new Set(), keepF: new Set() }; }
+function put(parent, mesh, x, y, z, set) { mesh.position.set(x, y, z); parent.add(mesh); if (set) set.add(mesh); return mesh; }
+function bands(F, w, d, ys, plateH, back, xo = 0) {
+  put(F, box(w - 0.004, plateH, 0.01, M.metal), xo, plateH / 2, -back);
   for (const y of ys) {
-    const f = box(w, 0.022, 0.006, M.metal); f.position.set(0, y, d / 2 + 0.004); fixture.add(f);
-    for (const s of [-1, 1]) { const sd = box(0.006, 0.022, d + 0.01, M.metal); sd.position.set(s * w / 2, y, 0); fixture.add(sd); }
+    put(F, box(w, 0.022, 0.006, M.metal), xo, y, d / 2 + 0.004);
+    for (const s of [-1, 1]) put(F, box(0.006, 0.022, d + 0.01, M.metal), xo + s * w / 2, y, 0);
   }
 }
+function tiltOf(d, a = 0.07) { return d === 'arrimage' ? a : 0; }
 
-function buildExt() {
-  const item = new THREE.Group(), fixture = new THREE.Group();
-  const red = lam(0xc62828);
-  const body = cyl(0.055, 0.055, 0.30, red, 28); body.position.y = 0.15; item.add(body);
-  const sh = new THREE.Mesh(new THREE.SphereGeometry(0.055, 28, 10, 0, Math.PI * 2, 0, Math.PI / 2), red); sh.position.y = 0.30; item.add(sh);
-  const neck = cyl(0.022, 0.024, 0.05, M.metal); neck.position.y = 0.365; item.add(neck);
-  const head = box(0.055, 0.04, 0.05, M.black); head.position.y = 0.405; item.add(head);
-  const lever = box(0.13, 0.012, 0.032, M.black); lever.position.set(-0.035, 0.438, 0); lever.rotation.z = 0.1; item.add(lever);
-  const handle = box(0.12, 0.012, 0.032, M.dark); handle.position.set(-0.035, 0.385, 0); item.add(handle);
-  const nozzle = cyl(0.008, 0.01, 0.05, M.black, 10); nozzle.rotation.z = Math.PI / 2; nozzle.position.set(0.05, 0.405, 0); item.add(nozzle);
-  const hous = cyl(0.026, 0.026, 0.014, M.metal, 24); hous.rotation.x = Math.PI / 2; hous.position.set(0, 0.405, 0.03); item.add(hous);
-  const g = gaugeMesh(0.023); g.m.position.set(0, 0.405, 0.0375); item.add(g.m);
-  const pin = new THREE.Mesh(new THREE.TorusGeometry(0.013, 0.0028, 8, 20), M.metal); pin.position.set(-0.042, 0.42, 0.027); item.add(pin);
-  const seal = new THREE.Group();
-  const wire = cyl(0.0012, 0.0012, 0.03, M.metal, 6); wire.position.set(-0.042, 0.398, 0.028); seal.add(wire);
-  const tag = box(0.014, 0.018, 0.006, lam(0xf2c200)); tag.position.set(-0.042, 0.377, 0.03); seal.add(tag);
-  item.add(seal);
-  const L = canvasTex(300, 240);
-  const lab = curvedLabel(0.0565, 0.07, 1.5, L.tex); lab.position.y = 0.17; item.add(lab);
-  bandsFixture(fixture, 0.124, 0.12, [0.07, 0.25], 0.38, 0.065);
-  return {
-    item, fixture,
-    apply(def, date) {
-      pin.visible = seal.visible = def !== 'plomb';
-      drawGauge(g.G, def === 'mano' ? 0.1 : 0.7, [[0, 0.55, '#d32f2f'], [0.55, 0.85, '#2e9d48'], [0.85, 1, '#d32f2f']], 'PSI');
-      drawLines(L, '#f4f1e8', [{ text: 'HALON 1211', font: 'bold 44px sans-serif' }, { text: 'VALIDITÉ', font: 'bold 34px sans-serif' }, { text: date, font: 'bold 52px sans-serif' }]);
-    }
-  };
+function bExt() {
+  const o = mk(), I = o.item, F = o.fixture, red = matC(0xc62828);
+  put(I, cyl(0.055, 0.055, 0.30, red, 24), 0, 0.15, 0);
+  put(I, halfSph(0.055, red), 0, 0.30, 0);
+  put(I, cyl(0.022, 0.024, 0.05, M.metal), 0, 0.365, 0);
+  put(I, box(0.055, 0.04, 0.05, M.black), 0, 0.405, 0);
+  put(I, box(0.13, 0.012, 0.032, M.black), -0.035, 0.438, 0).rotation.z = 0.1;
+  put(I, box(0.12, 0.012, 0.032, M.dark), -0.035, 0.385, 0);
+  put(I, cyl(0.008, 0.01, 0.05, M.black, 10), 0.05, 0.405, 0).rotation.z = Math.PI / 2;
+  const cap = put(I, cyl(0.013, 0.013, 0.016, matC(0xd84315), 10), 0.079, 0.405, 0, o.keep); cap.rotation.z = Math.PI / 2;
+  put(I, cyl(0.026, 0.026, 0.014, M.metal, 20), 0, 0.405, 0.03).rotation.x = Math.PI / 2;
+  const g = gaugeMesh(0.023); put(I, g.m, 0, 0.405, 0.0375);
+  const pin = put(I, new THREE.Mesh(new THREE.TorusGeometry(0.013, 0.0028, 6, 16), M.metal), -0.042, 0.42, 0.027, o.keep);
+  const seal = put(I, sealTag(), -0.042, 0.398, 0.028, o.keep);
+  const L = canvasTex(300, 240); put(I, curvedLabel(0.0565, 0.07, 1.5, L.tex), 0, 0.17, 0);
+  bands(F, 0.124, 0.12, [0.07, 0.25], 0.38, 0.065);
+  return { ...o, size: [0.16, 0.46, 0.15], view: 0.55, take: true,
+    apply(d, c) {
+      I.visible = d !== 'absent'; pin.visible = seal.visible = d !== 'plomb'; cap.visible = d === 'buse';
+      this.tilt = tiltOf(d); I.rotation.z = this.tilt;
+      drawGauge(g.G, d === 'mano' ? 0.1 : 0.7, [[0, 0.55, '#d32f2f'], [0.55, 0.85, '#2e9d48'], [0.85, 1, '#d32f2f']], 'PSI');
+      drawLines(L, '#f4f1e8', [{ t: 'EXTINCTEUR' }, { t: 'VALIDITÉ', s: 0.8 }, { t: c.date(d === 'date'), s: 1.2 }]);
+    } };
 }
-
-function buildO2() {
-  const item = new THREE.Group(), fixture = new THREE.Group();
-  const green = lam(0x2e7d32);
-  const body = cyl(0.06, 0.06, 0.30, green, 28); body.position.y = 0.15; item.add(body);
-  const sh = new THREE.Mesh(new THREE.SphereGeometry(0.06, 28, 10, 0, Math.PI * 2, 0, Math.PI / 2), M.white); sh.position.y = 0.30; item.add(sh);
-  const neck = cyl(0.02, 0.022, 0.04, M.metal); neck.position.y = 0.37; item.add(neck);
-  const valve = box(0.06, 0.05, 0.045, M.metal); valve.position.y = 0.41; item.add(valve);
-  const knob = cyl(0.022, 0.022, 0.016, M.black); knob.position.y = 0.443; item.add(knob);
-  const hous = cyl(0.027, 0.027, 0.014, M.metal, 24); hous.rotation.x = Math.PI / 2; hous.position.set(0, 0.41, 0.029); item.add(hous);
-  const g = gaugeMesh(0.024); g.m.position.set(0, 0.41, 0.0365); item.add(g.m);
-  const outlet = cyl(0.007, 0.007, 0.035, M.metal, 10); outlet.rotation.z = Math.PI / 2; outlet.position.set(0.045, 0.405, 0); item.add(outlet);
-  const mask = new THREE.Group();
-  const tube = cyl(0.005, 0.005, 0.2, lam(0xd8e6ee), 8); tube.position.set(0.07, 0.305, 0); mask.add(tube);
-  const cup = cyl(0.02, 0.034, 0.045, M.yellow, 20); cup.rotation.x = Math.PI / 2; cup.position.set(0.11, 0.18, 0.02); mask.add(cup);
-  const bag = box(0.09, 0.12, 0.075, new THREE.MeshLambertMaterial({ color: 0xdfefff, transparent: true, opacity: 0.28, depthWrite: false }));
-  bag.position.set(0.11, 0.18, 0.015); mask.add(bag);
-  item.add(mask);
-  const L = canvasTex(300, 240);
-  const lab = curvedLabel(0.0605, 0.075, 1.4, L.tex); lab.position.y = 0.16; item.add(lab);
-  bandsFixture(fixture, 0.134, 0.13, [0.06, 0.27], 0.36, 0.07);
-  return {
-    item, fixture,
-    apply(def, date) {
-      mask.visible = def !== 'masque';
-      drawGauge(g.G, def === 'pression' ? 0.08 : 0.82, [[0, 0.3, '#d32f2f'], [0.3, 1, '#2e9d48']], 'PSI');
-      drawLines(L, '#f4f1e8', [{ text: 'OXYGÈNE', font: 'bold 46px sans-serif' }, { text: 'VALIDITÉ', font: 'bold 34px sans-serif' }, { text: date, font: 'bold 52px sans-serif' }]);
-    }
-  };
+function bGloves() {
+  const o = mk(), I = o.item, F = o.fixture;
+  put(I, box(0.18, 0.2, 0.06, matC(0x59626e)), 0, 0.1, 0);
+  put(I, staticLabel(0.15, 0.05, [{ t: 'GANTS' }, { t: 'IGNIFUGÉS' }], '#f2c200', '#222', 300), 0, 0.1, 0.031);
+  put(I, box(0.06, 0.06, 0.04, matC(0xc8b07a)), -0.04, 0.22, 0);
+  put(I, box(0.06, 0.05, 0.04, matC(0xc8b07a)), 0.035, 0.215, 0.004);
+  put(F, box(0.19, 0.24, 0.008, M.metal), 0, 0.12, -0.035);
+  put(F, box(0.2, 0.025, 0.07, matC(0x222222)), 0, 0.04, 0);
+  return { ...o, size: [0.22, 0.28, 0.1], view: 0.45, take: true,
+    apply(d) { I.visible = d !== 'absent'; this.tilt = tiltOf(d, 0.09); I.rotation.z = this.tilt; } };
 }
-
-function buildPBE() {
-  const item = new THREE.Group(), fixture = new THREE.Group();
-  const W = 0.24, H = 0.28, D = 0.11, fz = D / 2;
-  const b = box(W, H, D, lam(0x3d4b55)); b.position.y = H / 2; item.add(b);
-  const lid = box(W + 0.004, 0.006, D + 0.004, lam(0x222a30)); lid.position.y = 0.235; item.add(lid);
-  const L = canvasTex(400, 220);
-  const front = new THREE.Mesh(new THREE.PlaneGeometry(0.2, 0.11), new THREE.MeshLambertMaterial({ map: L.tex }));
-  front.position.set(0, 0.12, fz + 0.001); item.add(front);
-  const ring = new THREE.Mesh(new THREE.CircleGeometry(0.02, 24), basic(0xffffff)); ring.position.set(0.075, 0.205, fz + 0.0012); item.add(ring);
-  const indMat = basic(0x2a6fdb);
-  const ind = new THREE.Mesh(new THREE.CircleGeometry(0.014, 24), indMat); ind.position.set(0.075, 0.205, fz + 0.0016); item.add(ind);
-  const indLab = textPlane(0.06, 0.014, 240, [{ text: 'HUMIDITÉ', font: 'bold 40px sans-serif' }], '#e9e9e9', null);
-  indLab.position.set(0.075, 0.183, fz + 0.0012); item.add(indLab);
-  const sealMat = lam(0xd32f2f);
-  const sealOk = new THREE.Group();
-  const s1 = box(0.014, 0.07, 0.002, sealMat); s1.position.set(-0.08, 0.235, fz + 0.004); sealOk.add(s1);
-  const s2 = box(0.014, 0.002, 0.05, sealMat); s2.position.set(-0.08, H + 0.002, fz - 0.025); sealOk.add(s2);
-  item.add(sealOk);
-  const sealBroken = new THREE.Group();
-  const b1 = box(0.014, 0.026, 0.002, sealMat); b1.position.set(-0.08, 0.213, fz + 0.004); sealBroken.add(b1);
-  const b2 = box(0.014, 0.024, 0.002, sealMat); b2.position.set(-0.076, 0.259, fz + 0.004); b2.rotation.z = 0.25; sealBroken.add(b2);
-  const b3 = box(0.014, 0.002, 0.05, sealMat); b3.position.set(-0.08, H + 0.002, fz - 0.025); sealBroken.add(b3);
-  item.add(sealBroken);
-  const plate = box(0.27, 0.31, 0.01, M.metal); plate.position.set(0, 0.155, -0.061); fixture.add(plate);
-  return {
-    item, fixture,
-    apply(def, date) {
-      sealOk.visible = def !== 'scelle'; sealBroken.visible = def === 'scelle';
-      indMat.color.setHex(def === 'humid' ? 0xf07fb4 : 0x2a6fdb);
-      drawLines(L, '#e8772e', [{ text: 'PBE', font: 'bold 54px sans-serif' }, { text: 'CAGOULE ANTI-FUMÉE', font: 'bold 32px sans-serif' }, { text: 'VALIDITÉ ' + date, font: 'bold 38px sans-serif' }], '#222');
-    }
-  };
+function bAxe() {
+  const o = mk(), I = o.item, F = o.fixture;
+  put(I, cyl(0.015, 0.015, 0.36, matC(0x222222), 10), 0, 0.2, 0);
+  put(I, cyl(0.017, 0.017, 0.12, M.yellow, 10), 0, 0.08, 0);
+  put(I, box(0.15, 0.065, 0.018, matC(0xb0b6bc)), 0.045, 0.37, 0);
+  put(I, box(0.05, 0.065, 0.02, matC(0xc62828)), -0.04, 0.37, 0);
+  put(F, box(0.08, 0.4, 0.008, M.metal), 0, 0.2, -0.03);
+  for (const y of [0.12, 0.3]) put(F, box(0.06, 0.02, 0.05, M.black), 0, y, -0.005);
+  return { ...o, size: [0.2, 0.44, 0.08], view: 0.55, take: true,
+    apply(d) { I.visible = d !== 'absent'; this.tilt = tiltOf(d, 0.1); I.rotation.z = this.tilt; } };
 }
-
-function buildTorch() {
-  const item = new THREE.Group(), fixture = new THREE.Group();
-  const body = cyl(0.02, 0.02, 0.15, M.yellow, 20); body.position.y = 0.075; item.add(body);
-  for (const y of [0.025, 0.045, 0.065]) { const r = cyl(0.0205, 0.0205, 0.008, M.black, 20); r.position.y = y; item.add(r); }
-  const head = cyl(0.028, 0.021, 0.05, M.black, 20); head.position.y = 0.175; item.add(head);
-  const lens = new THREE.Mesh(new THREE.CircleGeometry(0.024, 24), basic(0xe8f0ff)); lens.rotation.x = -Math.PI / 2; lens.position.y = 0.2005; item.add(lens);
-  const ledMat = basic(0x1e5e2a);
-  const led = new THREE.Mesh(new THREE.SphereGeometry(0.0045, 10, 8), ledMat); led.position.set(0, 0.13, 0.0205); item.add(led);
-  const plate = box(0.07, 0.21, 0.008, M.metal); plate.position.set(0, 0.1, -0.03); fixture.add(plate);
-  for (const y of [0.04, 0.1]) {
-    const cg = new THREE.Group();
-    const clip = new THREE.Mesh(new THREE.TorusGeometry(0.0225, 0.0035, 6, 20, Math.PI * 1.4), M.metal);
-    clip.rotation.x = Math.PI / 2; cg.add(clip); cg.rotation.y = Math.PI; cg.position.y = y; fixture.add(cg);
+function bVest(txt = 'GILET') {
+  const o = mk(), I = o.item, F = o.fixture;
+  put(I, box(0.25, 0.15, 0.07, matC(0x2c3442)), 0, 0.075, 0);
+  put(I, staticLabel(0.16, 0.045, [{ t: txt, c: '#f2c200' }], '#2c3442', null, 300), -0.02, 0.08, 0.0355);
+  const torn = put(I, box(0.07, 0.05, 0.02, M.yellow), 0.09, 0.13, 0.03, o.keep);
+  put(F, box(0.27, 0.17, 0.008, M.metal), 0, 0.085, -0.04);
+  return { ...o, size: [0.28, 0.2, 0.1], view: 0.45, take: true,
+    apply(d) { I.visible = d !== 'absent'; torn.visible = d === 'abime'; this.tilt = tiltOf(d, 0.09); I.rotation.z = this.tilt; } };
+}
+function crackMesh() {
+  const L = canvasTex(128, 128), ctx = L.ctx;
+  ctx.clearRect(0, 0, 128, 128); ctx.strokeStyle = 'rgba(255,255,255,0.95)'; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.moveTo(20, 30); ctx.lineTo(55, 60); ctx.lineTo(48, 95); ctx.moveTo(55, 60); ctx.lineTo(100, 70); ctx.lineTo(115, 110); ctx.moveTo(55, 60); ctx.lineTo(70, 20); ctx.stroke();
+  L.tex.needsUpdate = true;
+  return new THREE.Mesh(new THREE.CircleGeometry(1, 24), new THREE.MeshBasicMaterial({ map: L.tex, transparent: true, depthWrite: false }));
+}
+function bFullFace() {
+  const o = mk(), I = o.item, F = o.fixture, steel = matC(0x6d7680);
+  put(I, cyl(0.05, 0.05, 0.26, steel, 20), -0.07, 0.13, 0);
+  put(I, halfSph(0.05, steel), -0.07, 0.26, 0);
+  put(I, box(0.05, 0.05, 0.04, M.metal), -0.07, 0.31, 0);
+  put(I, cyl(0.009, 0.009, 0.012, matC(0x2e9d48), 10), -0.055, 0.315, 0.024).rotation.x = Math.PI / 2;
+  put(I, cyl(0.006, 0.006, 0.17, M.black, 8), 0.0, 0.26, 0).rotation.z = 1.0;
+  const fr = put(I, sph(1, matC(0x1b1b1b), 20, 12), 0.08, 0.17, 0); fr.scale.set(0.075, 0.1, 0.045);
+  const visor = put(I, new THREE.Mesh(new THREE.CircleGeometry(1, 24), new THREE.MeshLambertMaterial({ color: 0xa8cbe8, transparent: true, opacity: 0.6 })), 0.08, 0.18, 0.046); visor.scale.set(0.06, 0.075, 1);
+  const crack = put(I, crackMesh(), 0.08, 0.18, 0.047, o.keep); crack.scale.set(0.06, 0.075, 1);
+  put(I, cyl(0.014, 0.016, 0.03, M.black, 10), 0.08, 0.085, 0.03).rotation.x = Math.PI / 2;
+  bands(F, 0.11, 0.11, [0.06, 0.2], 0.32, 0.06, -0.07);
+  return { ...o, size: [0.3, 0.38, 0.14], view: 0.5, take: true, actions: ['ouvrir', 'purge', 'etanch'],
+    apply(d) { I.visible = d !== 'absent'; crack.visible = d === 'visiere'; this.tilt = tiltOf(d); I.rotation.z = this.tilt; } };
+}
+function bLamp() {
+  const o = mk(), I = o.item, F = o.fixture;
+  put(I, cyl(0.02, 0.02, 0.15, matC(0x2b2b2b), 16), 0, 0.075, 0);
+  put(I, cyl(0.0205, 0.0205, 0.05, M.yellow, 16), 0, 0.05, 0);
+  put(I, cyl(0.028, 0.021, 0.05, M.black, 16), 0, 0.175, 0);
+  const lens = put(I, new THREE.Mesh(new THREE.CircleGeometry(0.024, 20), basic(0xc9d2dc)), 0, 0.2005, 0, o.keep); lens.rotation.x = -Math.PI / 2;
+  put(I, box(0.012, 0.02, 0.008, matC(0x888888)), 0, 0.13, 0.021);
+  const beam = put(I, new THREE.Mesh(new THREE.ConeGeometry(0.12, 0.6, 20, 1, true), new THREE.MeshBasicMaterial({ color: 0xfff6d0, transparent: true, opacity: 0.25, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending })), 0, 0.5, 0, o.keep);
+  beam.rotation.x = Math.PI; beam.visible = false;
+  put(F, box(0.07, 0.2, 0.008, M.metal), 0, 0.1, -0.03);
+  for (const y of [0.04, 0.11]) { const g = new THREE.Group(); const c = new THREE.Mesh(new THREE.TorusGeometry(0.0225, 0.0035, 6, 16, Math.PI * 1.4), M.metal); c.rotation.x = Math.PI / 2; g.add(c); g.rotation.y = Math.PI; g.position.y = y; F.add(g); }
+  const chg = put(F, sph(0.005, basic(0x1e5e2a)), 0.026, 0.19, -0.024, o.keepF);
+  let on = false, broken = false;
+  const self = { ...o, size: [0.1, 0.24, 0.1], view: 0.32, take: true, actions: ['allumer'],
+    apply(d) { I.visible = d !== 'absent'; broken = d === 'panne'; self.reset(); },
+    update(t) { chg.material.color.setHex((t % 2) < 0.25 ? 0x46ff70 : 0x1e5e2a); },
+    action(a) {
+      if (a !== 'allumer') return ''; SFX.click();
+      if (broken) return "La lampe ne s'allume pas.";
+      on = !on; beam.visible = on; lens.material.color.setHex(on ? 0xffffff : 0xc9d2dc);
+      return on ? 'Lampe allumée.' : 'Lampe éteinte.';
+    },
+    reset() { on = false; beam.visible = false; lens.material.color.setHex(0xc9d2dc); } };
+  return self;
+}
+function bGoggles() {
+  const o = mk(), I = o.item, F = o.fixture;
+  put(I, box(0.17, 0.11, 0.05, matC(0x7d8792)), 0, 0.055, 0);
+  put(I, staticLabel(0.12, 0.03, [{ t: 'LUNETTES' }], '#f4f1e8', '#222', 240), 0, 0.088, 0.0255);
+  const lm = new THREE.MeshLambertMaterial({ color: 0x9fc5e0, transparent: true, opacity: 0.65 });
+  put(I, box(0.055, 0.035, 0.012, lm), -0.033, 0.04, 0.028); put(I, box(0.055, 0.035, 0.012, lm), 0.033, 0.04, 0.028);
+  put(I, box(0.13, 0.008, 0.014, M.black), 0, 0.04, 0.026);
+  put(F, box(0.18, 0.13, 0.006, M.metal), 0, 0.065, -0.03);
+  return { ...o, size: [0.2, 0.15, 0.08], view: 0.35, take: true, apply(d) { I.visible = d !== 'absent'; } };
+}
+function bKeys() {
+  const o = mk(), I = o.item, F = o.fixture;
+  put(F, box(0.08, 0.02, 0.05, M.dark), 0, 0.01, 0);
+  put(F, cyl(0.004, 0.004, 0.08, M.metal, 6), 0, 0.06, 0);
+  put(I, new THREE.Mesh(new THREE.TorusGeometry(0.014, 0.0025, 6, 16), M.metal), 0, 0.09, 0.006);
+  put(I, box(0.01, 0.05, 0.003, matC(0xc9a227)), -0.008, 0.055, 0.01);
+  put(I, box(0.01, 0.045, 0.003, M.metal), 0.01, 0.058, 0.01);
+  put(I, staticLabel(0.05, 0.03, [{ t: 'CLÉS', c: '#fff' }], '#c62828', null, 160), 0, 0.03, 0.012);
+  return { ...o, size: [0.1, 0.12, 0.07], view: 0.22, take: true, apply(d) { I.visible = d !== 'absent'; } };
+}
+function bQdMask() {
+  const o = mk(), F = o.fixture;
+  put(F, box(0.22, 0.18, 0.12, matC(0x30353c)), 0, 0.09, 0);
+  put(F, box(0.18, 0.13, 0.005, matC(0x111111)), 0, 0.095, 0.061);
+  put(F, cyl(0.035, 0.045, 0.04, matC(0xe8a020), 16), -0.03, 0.1, 0.06).rotation.x = Math.PI / 2;
+  put(F, box(0.05, 0.012, 0.004, M.black), 0.02, 0.14, 0.064);
+  put(F, cyl(0.012, 0.012, 0.012, matC(0xc62828), 12), 0.075, 0.05, 0.066).rotation.x = Math.PI / 2;
+  put(F, staticLabel(0.07, 0.03, [{ t: 'EMER' }, { t: 'PRESS TO CHECK' }], '#f4f1e8', '#222', 220), 0.06, 0.158, 0.062);
+  const flow = put(F, new THREE.Mesh(new THREE.CircleGeometry(0.011, 16), basic(0x111111)), 0.075, 0.098, 0.0625, o.keepF);
+  put(F, staticLabel(0.04, 0.012, [{ t: 'FLOW' }], '#f4f1e8', null, 120), 0.075, 0.08, 0.0625);
+  let bad = false, tOn = -9;
+  return { ...o, size: [0.24, 0.2, 0.14], view: 0.35, take: false, actions: ['emer'],
+    apply(d) { bad = d === 'emer'; tOn = -9; },
+    update(t) { const e = t - tOn; flow.material.color.setHex(e >= 0 && e < 2.5 ? ((e % 0.5) < 0.25 ? 0xf2c200 : 0x3a3000) : 0x111111); },
+    action(a) {
+      if (a !== 'emer') return ''; SFX.click();
+      if (bad) return 'Aucun débit : le voyant reste noir.';
+      tOn = nowS(); SFX.hiss(1.5); return "Débit d'oxygène : le voyant de débit s'active.";
+    } };
+}
+function bScott() {
+  const o = mk(), I = o.item, F = o.fixture, green = matC(0x2e7d32);
+  put(I, cyl(0.075, 0.075, 0.40, green, 24), 0, 0.2, 0);
+  put(I, halfSph(0.075, M.white), 0, 0.4, 0);
+  put(I, cyl(0.022, 0.025, 0.04, M.metal), 0, 0.49, 0);
+  put(I, box(0.07, 0.05, 0.05, M.metal), 0, 0.53, 0);
+  put(I, cyl(0.03, 0.03, 0.012, M.black, 16), 0, 0.562, 0);
+  put(I, cyl(0.032, 0.032, 0.016, M.metal, 20), 0, 0.53, 0.035).rotation.x = Math.PI / 2;
+  const g = gaugeMesh(0.029, 256); put(I, g.m, 0, 0.53, 0.0435);
+  put(I, box(0.03, 0.002, 0.002, matC(0xcfd5da)), 0.022, 0.508, 0.026);
+  put(I, box(0.002, 0.03, 0.002, matC(0xcfd5da)), 0.03, 0.55, 0.026);
+  put(I, cyl(0.008, 0.008, 0.02, M.metal, 8), -0.042, 0.53, 0).rotation.z = Math.PI / 2;
+  const wax = put(I, sph(0.009, matC(0xa0402a), 10, 8), -0.055, 0.53, 0, o.keep);
+  for (const s of [-1, 1]) {
+    put(I, cyl(0.007, 0.007, 0.03, M.metal, 8), s * 0.03, 0.512, 0.02).rotation.x = Math.PI / 2;
   }
-  let ledOk = true;
-  return {
-    item, fixture,
-    apply(def) { item.visible = def !== 'absente'; ledOk = def !== 'voyant'; },
-    update(t) {
-      if (!ledOk) { ledMat.color.setHex(0x262626); return; }
-      ledMat.color.setHex((t % 1.6) < 0.2 ? 0x46ff70 : 0x1e5e2a);
-    }
-  };
+  put(I, cyl(0.078, 0.078, 0.03, matC(0x222222), 24), 0, 0.3, 0);
+  put(I, staticLabel(0.06, 0.024, [{ t: 'SCOTT', c: '#fff' }], '#222', null, 200), 0, 0.3, 0.079);
+  const masks = [], conns = [];
+  for (const s of [-1, 1]) {
+    const mg = new THREE.Group();
+    mg.add(box(0.09, 0.12, 0.07, new THREE.MeshLambertMaterial({ color: 0xdfefff, transparent: true, opacity: 0.25, depthWrite: false })));
+    const cup = cyl(0.02, 0.032, 0.04, M.yellow, 16); cup.rotation.x = Math.PI / 2; cup.position.z = 0.01; mg.add(cup);
+    const hose = cyl(0.005, 0.005, 0.2, matC(0xd8e6ee), 8); hose.position.y = 0.15; mg.add(hose);
+    const conn = new THREE.Mesh(new THREE.CylinderGeometry(0.009, 0.009, 0.02, 10), new THREE.MeshLambertMaterial({ color: 0x1f5fbf })); conn.position.y = 0.255; mg.add(conn);
+    mg.position.set(s * 0.13, 0.2, 0); I.add(mg); o.keep.add(mg); masks.push(mg); conns.push(conn);
+  }
+  bands(F, 0.16, 0.16, [0.08, 0.32], 0.5, 0.085);
+  return { ...o, size: [0.38, 0.6, 0.18], view: 0.7, take: true, temp: true,
+    apply(d, c) {
+      I.visible = d !== 'absent'; masks[1].visible = d !== 'masque';
+      conns[1].material.color.setHex(d === 'raccord' ? 0xe8772e : 0x1f5fbf);
+      wax.visible = d !== 'cire'; this.tilt = tiltOf(d, 0.06); I.rotation.z = this.tilt;
+      const min = 1500 + 5.5 * (c.temp - 20);
+      const psi = d === 'pression' ? min - randInt(250, 500) : min + randInt(250, 600);
+      drawPsi(g.G, Math.round(psi / 10) * 10);
+    } };
 }
-
-function buildKit() {
-  const item = new THREE.Group(), fixture = new THREE.Group();
-  const W = 0.34, H = 0.22, D = 0.12, fz = D / 2;
-  const b = box(W, H, D, lam(0xf3f3f3)); b.position.y = H / 2; item.add(b);
-  const L = canvasTex(480, 282);
-  const front = new THREE.Mesh(new THREE.PlaneGeometry(0.32, 0.188), new THREE.MeshLambertMaterial({ map: L.tex }));
-  front.position.set(0, H / 2 + 0.008, fz + 0.001); item.add(front);
-  const hnd = box(0.12, 0.014, 0.025, M.black); hnd.position.set(0, H + 0.03, 0); item.add(hnd);
-  for (const x of [-0.055, 0.055]) { const p = box(0.01, 0.03, 0.02, M.black); p.position.set(x, H + 0.015, 0); item.add(p); }
-  const latch = box(0.04, 0.022, 0.012, M.metal); latch.position.set(0, 0.022, fz + 0.006); item.add(latch);
+function bHood() {
+  const o = mk(), I = o.item, F = o.fixture;
+  put(I, box(0.24, 0.3, 0.12, matC(0x3d4b55)), 0, 0.15, 0);
+  put(I, staticLabel(0.2, 0.1, [{ t: 'CAGOULE' }, { t: 'ANTI-FUMÉE' }], '#e8772e', '#222', 320), 0, 0.13, 0.0605);
+  put(I, new THREE.Mesh(new THREE.CircleGeometry(0.02, 20), matB(0xffffff)), 0.07, 0.235, 0.0606);
+  const tem = put(I, new THREE.Mesh(new THREE.CircleGeometry(0.014, 20), basic(0x2e9d48)), 0.07, 0.235, 0.0609, o.keep);
+  put(I, staticLabel(0.05, 0.013, [{ t: 'TÉMOIN' }], '#e9e9e9', null, 160), 0.07, 0.207, 0.0606);
+  put(I, box(0.244, 0.005, 0.124, matC(0x222a30)), 0, 0.262, 0);
   const seal = new THREE.Group();
-  const wire = cyl(0.0012, 0.0012, 0.02, M.metal, 6); wire.position.set(0, 0.006, fz + 0.012); seal.add(wire);
-  const tag = box(0.014, 0.018, 0.006, lam(0xf2c200)); tag.position.set(0, -0.008, fz + 0.014); seal.add(tag);
-  item.add(seal);
-  const shelf = box(0.37, 0.012, 0.15, M.metal); shelf.position.set(0, -0.006, -0.005); fixture.add(shelf);
-  const plate = box(0.37, 0.26, 0.008, M.metal); plate.position.set(0, 0.12, -0.066); fixture.add(plate);
-  return {
-    item, fixture,
-    apply(def, date) {
-      seal.visible = def !== 'plomb';
-      const { c, ctx } = L;
-      ctx.fillStyle = '#fbfbfb'; ctx.fillRect(0, 0, c.width, c.height);
-      ctx.strokeStyle = '#c62828'; ctx.lineWidth = 8; ctx.strokeRect(4, 4, c.width - 8, c.height - 8);
-      ctx.fillStyle = '#c62828'; ctx.fillRect(55, 105, 120, 40); ctx.fillRect(95, 65, 40, 120);
-      ctx.fillStyle = '#111'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
-      ctx.font = 'bold 40px sans-serif'; ctx.fillText('PREMIERS', 210, 70); ctx.fillText('SECOURS', 210, 118);
-      ctx.font = 'bold 30px sans-serif'; ctx.fillText('VALIDITÉ', 210, 178);
-      ctx.font = 'bold 44px sans-serif'; ctx.fillText(date, 210, 226);
-      L.tex.needsUpdate = true;
-    }
-  };
+  const s1 = box(0.014, 0.07, 0.003, matC(0xd32f2f)); s1.position.set(-0.08, 0.262, 0.062); seal.add(s1);
+  const tg = sealTag(); tg.position.set(-0.08, 0.222, 0.064); seal.add(tg);
+  I.add(seal); o.keep.add(seal);
+  put(F, box(0.27, 0.32, 0.01, M.metal), 0, 0.16, -0.066);
+  put(F, box(0.26, 0.03, 0.13, matC(0x222222)), 0, 0.035, 0);
+  let light = false;
+  return { ...o, size: [0.28, 0.34, 0.16], view: 0.55, take: true, actions: ['secouer'],
+    apply(d) { I.visible = d !== 'absent'; tem.material.color.setHex(d === 'temoin' ? 0xe0607e : 0x2e9d48); seal.visible = d !== 'plomb'; light = d === 'leger'; this.tilt = tiltOf(d); I.rotation.z = this.tilt; },
+    action(a, c) {
+      if (a !== 'secouer') return '';
+      c.bounce(light ? 0.05 : 0.015);
+      if (light) { SFX.rattle(); c.haptic(0.15, 30); c.haptic(0.15, 30, 90); c.haptic(0.15, 30, 180); return 'La boîte paraît légère.'; }
+      SFX.thud(); c.haptic(1.0, 180); c.haptic(1.0, 180, 220); return 'La boîte paraît pleine : poids normal.';
+    } };
+}
+function bBag() {
+  const o = mk(), I = o.item, F = o.fixture;
+  put(I, box(0.3, 0.3, 0.15, matC(0xb83227)), 0, 0.15, 0);
+  put(I, box(0.302, 0.006, 0.152, matC(0x222222)), 0, 0.27, 0);
+  put(I, staticLabel(0.2, 0.045, [{ t: 'SAC DE CONFINEMENT', c: '#fff' }], '#b83227', null, 400), -0.02, 0.2, 0.0755);
+  put(I, box(0.16, 0.1, 0.02, new THREE.MeshLambertMaterial({ color: 0xe6f0fa, transparent: true, opacity: 0.35, depthWrite: false })), -0.05, 0.08, 0.085);
+  const gloves = new THREE.Group();
+  for (const x of [-0.08, -0.02]) { const gl = box(0.05, 0.07, 0.012, matC(0x3f6fd0)); gl.position.set(x, 0.08, 0.083); gloves.add(gl); }
+  I.add(gloves); o.keep.add(gloves);
+  const flapOk = put(I, box(0.12, 0.05, 0.01, matC(0x8f2219)), 0.07, 0.272, 0.078, o.keep);
+  const tabOk = put(I, box(0.02, 0.03, 0.006, M.black), 0.125, 0.245, 0.084, o.keep);
+  const flapBad = put(I, box(0.12, 0.05, 0.01, matC(0x8f2219)), -0.02, 0.3, 0.06, o.keep); flapBad.rotation.x = -0.6;
+  const tabBad = put(I, box(0.02, 0.03, 0.006, M.black), -0.09, 0.245, 0.084, o.keep);
+  put(I, box(0.03, 0.302, 0.155, M.black), 0.1, 0.15, 0);
+  put(F, box(0.32, 0.32, 0.01, M.metal), 0, 0.16, -0.082);
+  return { ...o, size: [0.34, 0.34, 0.2], view: 0.6, take: true,
+    apply(d) {
+      I.visible = d !== 'absent'; gloves.visible = d !== 'gants';
+      flapOk.visible = tabOk.visible = d !== 'velcro'; flapBad.visible = tabBad.visible = d === 'velcro';
+      this.tilt = tiltOf(d); I.rotation.z = this.tilt;
+    } };
+}
+function bExtension() {
+  const o = mk(), I = o.item;
+  put(I, box(0.22, 0.04, 0.07, matC(0x4a5a78)), 0, 0.02, 0);
+  put(I, box(0.06, 0.012, 0.05, M.metal), 0.08, 0.046, 0);
+  put(I, staticLabel(0.1, 0.025, [{ t: 'RALLONGE' }], '#f4f1e8', '#222', 200), -0.04, 0.02, 0.0355);
+  return { ...o, size: [0.26, 0.08, 0.1], view: 0.35, take: true, apply(d) { I.visible = d !== 'absent'; } };
+}
+function drawKit(L, kind, date) {
+  const { c, ctx } = L, W = c.width, H = c.height;
+  if (kind === 'trousse') {
+    ctx.fillStyle = '#fbfbfb'; ctx.fillRect(0, 0, W, H);
+    ctx.strokeStyle = '#c62828'; ctx.lineWidth = 8; ctx.strokeRect(4, 4, W - 8, H - 8);
+    const cx = W * 0.2, cy = H / 2, s = H * 0.42;
+    ctx.fillStyle = '#c62828'; ctx.fillRect(cx - s / 2, cy - s / 6, s, s / 3); ctx.fillRect(cx - s / 6, cy - s / 2, s / 3, s);
+    ctx.fillStyle = '#111'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+    ctx.font = `bold ${Math.round(H * 0.13)}px sans-serif`; ctx.fillText('PREMIERS', W * 0.4, H * 0.22); ctx.fillText('SECOURS', W * 0.4, H * 0.42);
+    ctx.font = `bold ${Math.round(H * 0.1)}px sans-serif`; ctx.fillText('VALIDITÉ', W * 0.4, H * 0.64);
+    ctx.font = `bold ${Math.round(H * 0.15)}px sans-serif`; ctx.fillText(date, W * 0.4, H * 0.82);
+  } else if (kind === 'trauma') {
+    ctx.fillStyle = '#262626'; ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = '#c62828'; ctx.fillRect(0, H * 0.12, W, H * 0.3);
+    ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.font = `bold ${Math.round(H * 0.18)}px sans-serif`; ctx.fillText('KIT TRAUMA', W / 2, H * 0.27);
+    ctx.font = `bold ${Math.round(H * 0.11)}px sans-serif`; ctx.fillText('VALIDITÉ', W / 2, H * 0.6);
+    ctx.font = `bold ${Math.round(H * 0.16)}px sans-serif`; ctx.fillText(date, W / 2, H * 0.8);
+  } else {
+    ctx.fillStyle = '#f4f7fb'; ctx.fillRect(0, 0, W, H);
+    ctx.strokeStyle = '#1f5fbf'; ctx.lineWidth = 8; ctx.strokeRect(4, 4, W - 8, H - 8);
+    ctx.fillStyle = '#1f5fbf'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.font = `bold ${Math.round(H * 0.17)}px sans-serif`; ctx.fillText('KIT MALADIE', W / 2, H * 0.36);
+    ctx.fillText('INFECTIEUSE', W / 2, H * 0.62);
+  }
+  L.tex.needsUpdate = true;
+}
+function bKit(kind) {
+  const o = mk(), I = o.item, F = o.fixture;
+  const [W, H, D] = kind === 'trousse' ? [0.3, 0.2, 0.12] : kind === 'trauma' ? [0.26, 0.18, 0.12] : [0.28, 0.16, 0.1];
+  put(I, box(W, H, D, matC(kind === 'trauma' ? 0x262626 : 0xf3f3f3)), 0, H / 2, 0);
+  const L = canvasTex(400, Math.round(400 * (H - 0.02) / (W - 0.02)));
+  put(I, new THREE.Mesh(new THREE.PlaneGeometry(W - 0.02, H - 0.02), new THREE.MeshLambertMaterial({ map: L.tex })), 0, H / 2, D / 2 + 0.001);
+  const film = put(I, box(W + 0.008, H + 0.008, D + 0.008, new THREE.MeshLambertMaterial({ color: 0xffffff, transparent: true, opacity: 0.16, depthWrite: false })), 0, H / 2, 0, o.keep);
+  const torn = put(I, new THREE.Mesh(new THREE.PlaneGeometry(W * 0.5, H * 0.6), new THREE.MeshLambertMaterial({ color: 0xffffff, transparent: true, opacity: 0.35, side: THREE.DoubleSide, depthWrite: false })), W * 0.22, H * 0.78, D / 2 + 0.03, o.keep);
+  torn.rotation.set(-0.6, 0.3, 0.2);
+  const seal = put(I, sealTag(), 0, 0.022, D / 2 + 0.008, o.keep);
+  if (kind === 'trousse') put(I, box(0.1, 0.014, 0.024, M.black), 0, H + 0.007, 0);
+  put(F, box(W + 0.02, 0.008, D + 0.02, M.metal), 0, -0.004, 0);
+  return { ...o, size: [W + 0.04, H + 0.05, D + 0.05], view: 0.5, take: true,
+    apply(d, c) {
+      I.visible = d !== 'absent'; film.visible = seal.visible = d !== 'film'; torn.visible = d === 'film';
+      drawKit(L, kind, kind === 'maladie' ? null : c.date(d === 'date'));
+    } };
+}
+function bAed() {
+  const o = mk(), I = o.item, F = o.fixture;
+  put(I, box(0.26, 0.28, 0.11, matC(0x2f8f4e)), 0, 0.14, 0);
+  put(I, staticLabel(0.17, 0.12, [{ t: 'DAE', c: '#fff', s: 1.3 }, { t: 'DÉFIBRILLATEUR', c: '#fff' }], '#2f8f4e', null, 300), -0.03, 0.16, 0.0555);
+  put(I, box(0.12, 0.025, 0.03, M.black), 0, 0.295, 0);
+  const ledM = basic(0x1e5e2a); put(I, sph(0.008, ledM, 10, 8), 0.095, 0.245, 0.056, o.keep);
+  put(I, box(0.06, 0.09, 0.02, matC(0x1f3b2a)), 0.09, 0.08, 0.065);
+  const card = put(I, box(0.05, 0.07, 0.004, M.white), 0.09, 0.115, 0.07, o.keep);
+  put(F, box(0.28, 0.3, 0.01, M.metal), 0, 0.15, -0.061);
+  let bad = false;
+  return { ...o, size: [0.3, 0.33, 0.15], view: 0.55, take: true,
+    apply(d) { I.visible = d !== 'absent'; bad = d === 'voyant'; card.visible = d !== 'fiche'; this.tilt = tiltOf(d); I.rotation.z = this.tilt; },
+    update(t) { const on = (t % 1.5) < 0.2; ledM.color.setHex(bad ? (on ? 0xffc400 : 0x4a3a00) : (on ? 0x46ff70 : 0x1e5e2a)); } };
+}
+function bRaft() {
+  const o = mk(), I = o.item;
+  put(I, box(0.42, 0.2, 0.28, matC(0xf09a1a)), 0, 0.1, 0);
+  put(I, staticLabel(0.2, 0.07, [{ t: 'CANOT' }, { t: 'DE SAUVETAGE' }], '#f09a1a', '#222', 300), 0, 0.11, 0.141);
+  for (const x of [-0.14, 0.14]) put(I, box(0.03, 0.205, 0.285, matC(0x333333)), x, 0.1, 0);
+  return { ...o, size: [0.46, 0.25, 0.32], view: 0.7, take: false, apply(d) { I.visible = d !== 'absent'; } };
+}
+function bLifeline() {
+  const o = mk(), I = o.item, F = o.fixture;
+  put(I, box(0.2, 0.14, 0.06, matC(0xe8772e)), 0, 0.07, 0);
+  put(I, staticLabel(0.14, 0.04, [{ t: 'LIFE LINE' }], '#e8772e', '#222', 240), -0.02, 0.08, 0.031);
+  put(I, staticLabel(0.028, 0.09, [{ t: 'PIN', c: '#fff' }], '#c62828', null, 60), 0.075, 0.12, 0.034);
+  put(F, box(0.21, 0.16, 0.006, M.metal), 0, 0.075, -0.033);
+  return { ...o, size: [0.24, 0.2, 0.09], view: 0.45, take: true, apply(d) { I.visible = d !== 'absent'; } };
+}
+function bO2Key() {
+  const o = mk(), I = o.item, F = o.fixture;
+  put(F, box(0.075, 0.17, 0.006, matC(0x8e959c)), 0, 0.045, -0.006);
+  put(F, staticLabel(0.066, 0.036, [{ t: 'CLÉ O2' }, { t: 'MASK RELEASE' }], '#f4f1e8', '#222', 260), 0, -0.018, -0.0025);
+  put(F, box(0.022, 0.014, 0.016, M.black), 0, 0.112, 0.004);
+  put(I, cyl(0.0035, 0.0035, 0.075, M.metal, 8), 0, 0.045, 0.008);
+  put(I, new THREE.Mesh(new THREE.ConeGeometry(0.0035, 0.01, 8), M.metal), 0, 0.0025, 0.008).rotation.x = Math.PI;
+  put(I, cyl(0.0065, 0.0065, 0.05, matC(0xc62828), 10), 0, 0.088, 0.008).rotation.z = Math.PI / 2;
+  put(I, new THREE.Mesh(new THREE.TorusGeometry(0.008, 0.0018, 6, 16), M.metal), 0, 0.104, 0.008);
+  return { ...o, size: [0.1, 0.2, 0.08], hitC: [0, 0.045, 0], view: 0.22, take: true, apply(d) { I.visible = d !== 'absent'; } };
+}
+function bSeat(top) {
+  const o = mk(), I = o.item, F = o.fixture;
+  put(I, box(0.24, 0.13, 0.06, matC(0x2c3442)), 0, 0.065, 0);
+  put(I, staticLabel(0.14, 0.035, [{ t: 'GILET', c: '#f2c200' }], '#2c3442', null, 200), 0, 0.07, 0.0305);
+  const torn = put(I, box(0.06, 0.045, 0.02, M.yellow), 0.08, 0.11, 0.025, o.keep);
+  I.position.set(0, 0.04, 0.28);
+  const beltM = matC(0x4a4f57);
+  put(F, box(0.17, 0.006, 0.045, beltM), -0.12, top + 0.004, 0.06);
+  const right = put(F, box(0.17, 0.006, 0.045, beltM), 0.12, top + 0.004, 0.06, o.keepF);
+  const buckle = put(F, box(0.07, 0.012, 0.055, M.metal), -0.01, top + 0.008, 0.06, o.keepF);
+  const frayed = put(F, box(0.07, 0.006, 0.045, matC(0x8a6b4f)), 0.18, top + 0.004, 0.06, o.keepF);
+  return { ...o, size: [0.52, top + 0.12, 0.66], hitC: [0, (top + 0.12) / 2, 0.05], view: 0.45, take: true,
+    apply(d) { I.visible = d !== 'gilet_absent'; torn.visible = d === 'gilet_abime'; const bad = d === 'ceinture'; right.visible = buckle.visible = !bad; frayed.visible = bad; } };
+}
+function bO2Ext() {
+  const o = mk(), F = o.fixture;
+  put(F, box(0.16, 0.24, 0.02, matC(0x9aa1a8)), 0, 0.12, -0.01);
+  put(F, staticLabel(0.12, 0.03, [{ t: 'OXYGEN', c: '#fff' }], '#2e7d32', null, 200), 0, 0.215, 0.0005);
+  put(F, cyl(0.05, 0.05, 0.02, M.metal, 24), 0, 0.1, 0.008).rotation.x = Math.PI / 2;
+  const g = gaugeMesh(0.045, 256); put(F, g.m, 0, 0.1, 0.0185);
+  return { ...o, size: [0.2, 0.26, 0.08], view: 0.3, take: false, temp: true,
+    apply(d) { drawPsi(g.G, Math.round((d === 'pression' ? randInt(1050, 1300) : randInt(1850, 2100)) / 10) * 10); } };
+}
+function bEmerSwitch() {
+  const o = mk(), F = o.fixture;
+  put(F, box(0.2, 0.12, 0.04, matC(0x2a2e33)), 0, 0.06, 0);
+  const L = canvasTex(400, 240);
+  put(F, new THREE.Mesh(new THREE.PlaneGeometry(0.19, 0.11), new THREE.MeshBasicMaterial({ map: L.tex })), 0, 0.06, 0.021);
+  return { ...o, size: [0.24, 0.16, 0.08], view: 0.3, take: false, actions: ['sw_OFF', 'sw_ON', 'sw_ARM'], sw: true,
+    apply(d) { emer.failed = d === 'elt' ? pick(emer.candidates) : -1; setEmer('OFF'); drawSwitch(L, emer.pos); },
+    action(a) { if (!a.startsWith('sw_')) return ''; setEmer(a.slice(3)); drawSwitch(L, emer.pos); SFX.click(); return `Commande sur ${emer.pos}.`; } };
 }
 
-function buildKey() {
-  const item = new THREE.Group(), fixture = new THREE.Group();
-  const plate = box(0.075, 0.17, 0.006, lam(0x8e959c)); plate.position.set(0, 0.045, -0.006); fixture.add(plate);
-  const lab = textPlane(0.066, 0.036, 260, [{ text: 'CLÉ O2', font: 'bold 50px sans-serif' }, { text: 'MASK RELEASE', font: 'bold 30px sans-serif' }], '#f4f1e8', '#222');
-  lab.position.set(0, -0.018, -0.0025); fixture.add(lab);
-  const clip = box(0.022, 0.014, 0.016, M.black); clip.position.set(0, 0.112, 0.004); fixture.add(clip);
-  const shaft = cyl(0.0035, 0.0035, 0.075, M.metal, 8); shaft.position.set(0, 0.045, 0.008); item.add(shaft);
-  const tip = new THREE.Mesh(new THREE.ConeGeometry(0.0035, 0.01, 8), M.metal); tip.rotation.x = Math.PI; tip.position.set(0, 0.0025, 0.008); item.add(tip);
-  const th = cyl(0.0065, 0.0065, 0.05, lam(0xc62828), 10); th.rotation.z = Math.PI / 2; th.position.set(0, 0.088, 0.008); item.add(th);
-  const ring = new THREE.Mesh(new THREE.TorusGeometry(0.008, 0.0018, 6, 16), M.metal); ring.position.set(0, 0.104, 0.008); item.add(ring);
-  return { item, fixture, apply(def) { item.visible = def !== 'absente'; } };
-}
+/* =========================================================
+   Points de contrôle et anomalies
+   ========================================================= */
+const CK = {
+  ext: { checks: ['Présence', 'Bon état général', 'Aiguille du manomètre dans la plage verte', 'Date de validité', 'Présence du plomb', 'Buse non obstruée', 'Bon arrimage sur son support'], defects: ['absent', 'arrimage', 'mano', 'plomb', 'date', 'buse'] },
+  gloves: { checks: ['Présence', 'Bon état général', 'Bon arrimage sur son support'], defects: ['absent', 'arrimage'] },
+  vestc: { checks: ['Présence', 'Bon état général', 'Bon arrimage', 'Validité : contrôlée par la maintenance'], defects: ['absent', 'abime', 'arrimage'] },
+  vestp: { checks: ['Présence', 'Bon état général'], defects: ['absent', 'abime'] },
+  ff: { checks: ['Bouteille : présence, retirer du support, état général', 'Ouvrir puis fermer la bouteille', 'Vider le tuyau de raccord (bouton vert du détendeur)', 'Masque : état général, état de la visière', 'Étanchéité : masque sur le visage sans les sangles, inspirer et lâcher', 'Fixation du raccord sur la bouteille', 'Remonter la bouteille, bon arrimage bouteille et masque'], defects: ['absent', 'arrimage', 'visiere', 'etanch'] },
+  lamp: { checks: ['Présence', 'Bon état général', 'Bon fonctionnement', 'Bon arrimage (recharge sur le support)'], defects: ['absent', 'panne'] },
+  simple: { checks: ['Présence et état'], defects: ['absent'] },
+  emer: { checks: ['Mettre la commande sur ON', "Vérifier l'allumage de chaque élément : cockpit, seuil et EXIT de la porte, issue de secours, cloison salon central / arrière, extérieur sur voilure", 'Remettre la commande sur ARM'], defects: ['elt'] },
+  qd: { checks: ['Bouton EMER : PRESS TO CHECK (voyant de débit)'], defects: ['emer'] },
+  scott: { checks: ['Présence', 'Retirer la bouteille de son support', 'État général de la bouteille', 'Présence des 2 masques (état, concordance des raccords à baïonnette)', 'Pression mini 1 500 PSI à 20 °C (± 5,5 PSI par °C)', 'État et présence des bouchons des prises masques', 'Présence du bouchon de cire de la valve de surpression', 'Freinage du robinet de remplissage et du robinet d’ouverture', 'Alignement de la sangle avec le manomètre', 'Bon arrimage sur son support'], defects: ['absent', 'pression', 'masque', 'raccord', 'cire', 'arrimage'] },
+  hood: { checks: ['Présence', 'Sous-peser la boîte : la secouer de haut en bas', 'État général de la boîte', 'Témoin vert apparent', 'État du plombage', 'Bon arrimage sur son support'], defects: ['absent', 'temoin', 'leger', 'plomb', 'arrimage'] },
+  bag: { checks: ['Présence', 'Bon état général', 'Présence des gants', 'Protection velcro en place, languette côté fermeture éclair', 'Bon positionnement du harnais', 'Bon arrimage sur son support'], defects: ['absent', 'gants', 'velcro', 'arrimage'] },
+  belt: { checks: ['Présence', 'Bon état général', 'Bon arrimage'], defects: ['absent'] },
+  o2ext: { checks: ['Pression mini 1 500 PSI à 20 °C', 'Robinet de la bouteille manœuvré uniquement sur ordre du CDB'], defects: ['pression'] },
+  raft: { checks: ['Présence', 'Bon état général'], defects: ['absent'] },
+  kit: { checks: ['Présence', 'Bon état général', 'Film plastique / plomb intact', "Date d'expiration", 'Bon arrimage'], defects: ['absent', 'film', 'date'] },
+  trauma: { checks: ['Présence', 'Bon état général (film intact)', 'Date de validité', 'Bon arrimage'], defects: ['absent', 'film', 'date'] },
+  aed: { checks: ['Présence', 'Bon état général', 'Voyant vert clignotant (dernier autotest OK)', 'Présence de la fiche réflexe', 'Bon arrimage'], defects: ['absent', 'voyant', 'fiche', 'arrimage'] },
+  seat: { checks: ['Gilet sous le siège : présence, bon état', 'Ceinture : présence et état'], defects: ['gilet_absent', 'gilet_abime', 'ceinture'] }
+};
+const DEF_LABEL = { absent: 'Absent', arrimage: 'Mal arrimé', mano: 'Aiguille hors plage verte', plomb: 'Plomb absent', date: 'Date dépassée', buse: 'Buse obstruée',
+  abime: 'Abîmé', visiere: 'Visière fendue', etanch: "Défaut d'étanchéité du masque", panne: "Ne s'allume pas", emer: 'Test EMER négatif (pas de débit)',
+  pression: 'Pression insuffisante', masque: 'Un masque manquant', raccord: 'Raccord à baïonnette non concordant', cire: 'Bouchon de cire absent',
+  temoin: 'Témoin non vert', leger: 'Boîte trop légère', gants: 'Gants absents', velcro: 'Velcro / languette mal positionnés', film: 'Film déchiré / plomb absent',
+  voyant: 'Voyant jaune (autotest KO)', fiche: 'Fiche réflexe absente', gilet_absent: 'Gilet absent', gilet_abime: 'Gilet abîmé', ceinture: 'Ceinture abîmée',
+  elt: "Un élément ne s'allume pas" };
+const ACT_LABEL = { prendre: 'Prendre en main', reposer: 'Reposer', arrimage: "Vérifier l'arrimage", secouer: 'Secouer (sous-peser)', allumer: 'Allumer / éteindre',
+  ouvrir: 'Ouvrir puis fermer la bouteille', purge: 'Vider le tuyau (bouton vert)', etanch: "Test d'étanchéité", emer: 'Appuyer sur EMER (PRESS TO CHECK)',
+  sw_OFF: 'OFF', sw_ON: 'ON', sw_ARM: 'ARM', zin: 'Zoom +', zout: 'Zoom -', pup: 'Voir plus haut', pdown: 'Voir plus bas' };
+const REQUIRED = { hood: ['secouer'], lamp: ['allumer'], qd: ['emer'], ff: ['ouvrir', 'purge', 'etanch'], scott: ['prendre'], emer: ['sw_ON'] };
 
-/* Définition des équipements : position sur la face du galley (x, y du bas de l'objet) */
+/* Emplacements F900B (p = point de fixation ; wall = contre une paroi, side = paroi latérale, free = posé) */
 const DEFS = [
-  { id: 'ext', name: 'Extincteur halon', build: buildExt, pos: [-0.72, 0.40], back: 0.072, h: 0.45, view: 0.55, hit: [0.2, 0.5, 0.2],
-    checks: ['Présent et arrimé dans son support', 'Goupille et plomb en place', 'Aiguille du manomètre dans le vert', 'Date de validité non dépassée'],
-    defects: [{ id: 'plomb', label: 'Goupille / plomb absent' }, { id: 'mano', label: 'Manomètre hors zone verte' }, { id: 'date', label: 'Date de validité dépassée' }] },
-  { id: 'o2', name: 'Bouteille O2 portable', build: buildO2, pos: [0.20, 0.40], back: 0.077, h: 0.46, view: 0.55, hit: [0.26, 0.5, 0.2],
-    checks: ['Présente et arrimée', 'Pression dans le vert', 'Masque branché et emballé', 'Date de validité non dépassée'],
-    defects: [{ id: 'pression', label: 'Pression insuffisante' }, { id: 'masque', label: 'Masque absent / non branché' }, { id: 'date', label: 'Date de validité dépassée' }] },
-  { id: 'pbe', name: 'PBE (cagoule anti-fumée)', build: buildPBE, pos: [-0.30, 1.26], back: 0.066, h: 0.28, view: 0.5, hit: [0.28, 0.32, 0.16],
-    checks: ['Présente dans son logement', 'Bande de scellé intacte', "Indicateur d'humidité bleu", 'Date de validité non dépassée'],
-    defects: [{ id: 'scelle', label: 'Bande de scellé rompue' }, { id: 'humid', label: "Indicateur d'humidité rose" }, { id: 'date', label: 'Date de validité dépassée' }] },
-  { id: 'torch', name: 'Lampe torche', build: buildTorch, pos: [-1.25, 0.12], back: 0.035, h: 0.21, view: 0.3, hit: [0.1, 0.25, 0.1],
-    checks: ['Présente dans son support', 'Voyant de charge qui clignote (observer quelques secondes)'],
-    defects: [{ id: 'absente', label: 'Lampe absente' }, { id: 'voyant', label: 'Voyant de charge éteint' }] },
-  { id: 'kit', name: 'Trousse de premiers secours', build: buildKit, pos: [0.74, 1.33], back: 0.071, h: 0.25, view: 0.55, hit: [0.38, 0.29, 0.17],
-    checks: ['Présente', 'Plomb en place', 'Date de validité non dépassée'],
-    defects: [{ id: 'plomb', label: 'Plomb absent' }, { id: 'date', label: 'Date de validité dépassée' }] },
-  { id: 'key', name: 'Clé O2 (déverrouillage des masques)', build: buildKey, pos: [-0.88, 1.40], back: 0.012, h: 0.12, view: 0.22, hit: [0.1, 0.2, 0.08], hitY: 0.045,
-    checks: ['Présente sur son support'],
-    defects: [{ id: 'absente', label: 'Clé absente' }] }
+  // Cockpit
+  { id: 'ext_cp', name: 'Extincteur (cockpit)', b: bExt, p: [-0.50, 0.22, -0.05], face: 'fwd', mount: 'wall', ck: 'ext' },
+  { id: 'gloves_cp', name: 'Gants ignifugés (cockpit)', b: bGloves, p: [-0.85, 0.92, -0.05], face: 'fwd', mount: 'wall', ck: 'gloves' },
+  { id: 'axe', name: 'Hache de bord', b: bAxe, p: [0.88, 0.45, -0.05], face: 'fwd', mount: 'wall', ck: 'gloves' },
+  { id: 'ff', name: 'Bouteille + masque full face', b: bFullFace, p: [0.62, 0.22, -0.05], face: 'fwd', mount: 'wall', ck: 'ff' },
+  { id: 'vest_cdb', name: 'Gilet PNT (place gauche)', b: () => bVest('GILET'), p: [-0.80, 0.08, -0.97], face: 'right', mount: 'wall', ck: 'vestc' },
+  { id: 'vest_cop', name: 'Gilet PNT (place droite)', b: () => bVest('GILET'), p: [0.80, 0.08, -0.97], face: 'left', mount: 'wall', ck: 'vestc' },
+  { id: 'lamp_cdb', name: 'Lampe PNT (place gauche)', b: bLamp, p: [-0.9, 0.55, -0.61], face: 'right', mount: 'free', ck: 'lamp' },
+  { id: 'lamp_cop', name: 'Lampe PNT (place droite)', b: bLamp, p: [0.9, 0.55, -0.61], face: 'left', mount: 'free', ck: 'lamp' },
+  { id: 'gog_l', name: 'Lunettes anti-fumée (cockpit gauche)', b: bGoggles, p: [-1, 0.9, -0.58], face: 'right', mount: 'side', ck: 'simple' },
+  { id: 'gog_r', name: 'Lunettes anti-fumée (cockpit droite)', b: bGoggles, p: [1, 0.9, -0.58], face: 'left', mount: 'side', ck: 'simple' },
+  { id: 'keys', name: 'Clés avion', b: bKeys, p: [0, 0.68, -1.40], face: 'aft', mount: 'free', ck: 'simple' },
+  { id: 'emer', name: 'Éclairage de secours (commande)', b: bEmerSwitch, p: [0, 0.68, -1.02], face: 'aft', mount: 'free', ck: 'emer' },
+  // Crew closet
+  { id: 'qdmask', name: 'Masque à pose rapide PNC', b: bQdMask, p: [0.62, 1.12, 0.45], face: 'aft', mount: 'free', ck: 'qd' },
+  { id: 'scott', name: 'Bouteille O2 portative SCOTT (+ 2 masques)', b: bScott, p: [-0.55, 0.025, 0.25], face: 'aft', mount: 'free', ck: 'scott' },
+  { id: 'hood_cc', name: 'Cagoule (crew closet)', b: bHood, p: [-0.80, 0.57, 0.25], face: 'aft', mount: 'free', ck: 'hood' },
+  { id: 'bag', name: 'Sac de confinement', b: bBag, p: [0.80, 0.57, 0.45], face: 'aft', mount: 'free', ck: 'bag' },
+  { id: 'vest_pnc', name: 'Gilet PNC', b: () => bVest('GILET PNC'), p: [-0.72, 1.12, 0.48], face: 'aft', mount: 'free', ck: 'vestc' },
+  { id: 'lamp_pnc', name: 'Lampe PNC', b: bLamp, p: [0.85, 0.025, 0.25], face: 'aft', mount: 'free', ck: 'lamp' },
+  { id: 'belt_ext', name: 'Rallonge ceinture', b: bExtension, p: [0.62, 0.025, 0.25], face: 'aft', mount: 'free', ck: 'belt' },
+  { id: 'gog_cc', name: 'Lunettes anti-fumée (crew closet)', b: bGoggles, p: [-0.30, 1.12, 0.25], face: 'aft', mount: 'free', ck: 'simple' },
+  { id: 'o2key', name: 'Clé O2 (emplacement à définir)', b: bO2Key, p: [0.92, 1.16, 0.22], face: 'aft', mount: 'free', ck: 'simple' },
+  // Porte principale
+  { id: 'o2ext', name: 'Bouteille O2 avion (manomètre, porte-escalier)', b: bO2Ext, p: [-1.11, 0.82, 0.86], face: 'aft', mount: 'wall', ck: 'o2ext' },
+  // Salon central
+  { id: 'ext_cs', name: 'Extincteur (salon central)', b: bExt, p: [-0.80, 0.22, 6.63], face: 'fwd', mount: 'wall', ck: 'ext' },
+  { id: 'gloves_cs', name: 'Gants ignifugés (salon central)', b: bGloves, p: [-0.52, 0.92, 6.63], face: 'fwd', mount: 'wall', ck: 'gloves' },
+  { id: 'lifeline', name: "Life line + épingle de sûreté de l'issue", b: bLifeline, p: [1, 0.06, 5.54], face: 'left', mount: 'side', ck: 'simple' },
+  // Salon arrière
+  { id: 'raft_l', name: 'Canot de sauvetage (sous banquette gauche)', b: bRaft, p: [-0.93, 0.03, 8.43], face: 'right', mount: 'free', ck: 'raft' },
+  { id: 'raft_r', name: 'Canot de sauvetage (sous banquette droite)', b: bRaft, p: [0.93, 0.03, 8.43], face: 'left', mount: 'free', ck: 'raft' },
+  { id: 'vestx_l', name: 'Gilet supplémentaire (sous banquette gauche)', b: () => bVest('GILET'), p: [-0.85, 0.05, 7.61], face: 'right', mount: 'free', ck: 'vestp' },
+  { id: 'vestx_r', name: 'Gilet supplémentaire (sous banquette droite)', b: () => bVest('GILET'), p: [0.85, 0.05, 7.61], face: 'left', mount: 'free', ck: 'vestp' },
+  { id: 'kit', name: 'Trousse de premiers secours', b: () => bKit('trousse'), p: [-0.52, 0.02, 9.13], face: 'fwd', mount: 'free', ck: 'kit' },
+  { id: 'hood_ar', name: 'Cagoule (salon arrière)', b: bHood, p: [-0.23, 0.02, 9.13], face: 'fwd', mount: 'free', ck: 'hood' },
+  { id: 'aed', name: 'DAE', b: bAed, p: [-0.52, 0.60, 9.15], face: 'fwd', mount: 'free', ck: 'aed' },
+  { id: 'trauma', name: 'Kit trauma', b: () => bKit('trauma'), p: [-0.24, 0.60, 9.15], face: 'fwd', mount: 'free', ck: 'trauma' },
+  { id: 'maladie', name: 'Kit maladie infectieuse', b: () => bKit('maladie'), p: [-0.38, 1.16, 9.18], face: 'fwd', mount: 'free', ck: 'simple' }
 ];
+const SEATS = [
+  [1, -0.73, 2.77, 'aft', 0.45], [2, 0.73, 2.77, 'aft', 0.45], [3, 0.73, 3.95, 'fwd', 0.45], [4, -0.73, 3.95, 'fwd', 0.45],
+  [5, -0.82, 4.64, 'aft', 0.45], [6, -0.32, 4.64, 'aft', 0.45], [7, -0.32, 5.82, 'fwd', 0.45], [8, -0.82, 5.82, 'fwd', 0.45],
+  [9, -0.97, 7.20, 'right', 0.48], [10, 0.97, 7.20, 'left', 0.48], [11, -0.97, 8.03, 'right', 0.48], [12, 0.97, 8.03, 'left', 0.48],
+  [13, -0.97, 8.86, 'right', 0.48], [14, 0.97, 8.86, 'left', 0.48]
+];
+for (const [n, x, z, face, top] of SEATS) DEFS.push({ id: 'seat' + n, name: `${n <= 8 ? 'Siège' : 'Place'} ${n} : gilet + ceinture`, b: () => bSeat(top), p: [x, 0, z], face, mount: 'free', ck: 'seat' });
 
 const stations = DEFS.map(def => {
-  const b = def.build();
-  const group = new THREE.Group();
-  group.position.set(def.pos[0], def.pos[1], CAB.GALLEY_Z - def.back);
-  group.rotation.y = Math.PI;              // face avant de l'objet tournée vers l'arrière de la cabine
-  scene.add(group); group.add(b.fixture); group.add(b.item);
-  const [hw, hh, hd] = def.hit;
-  const hitGeo = new THREE.BoxGeometry(hw, hh, hd);
-  const hit = new THREE.Mesh(hitGeo, new THREE.MeshBasicMaterial({ visible: false }));
-  hit.position.set(0, def.hitY ?? hh / 2, 0); group.add(hit);
+  const b = def.b(), ang = FACE[def.face];
+  const dir = new THREE.Vector3(Math.sin(ang), 0, Math.cos(ang));
+  const [w, h, d] = b.size;
+  const pos = new THREE.Vector3(...def.p);
+  if (def.mount === 'wall') pos.addScaledVector(dir, d / 2 + 0.005);
+  if (def.mount === 'side') pos.x = Math.sign(def.p[0]) * (wallMin(def.p[1], def.p[1] + h) - d / 2 - 0.015);
+  const group = new THREE.Group(); group.position.copy(pos); group.rotation.y = ang; scene.add(group);
+  bake(b.item, b.keep); bake(b.fixture, b.keepF);
+  group.add(b.fixture); group.add(b.item);
+  group.updateMatrixWorld(true);
+  const ib = new THREE.Box3().setFromObject(b.item);
+  const icenter = ib.isEmpty() ? new THREE.Vector3() : ib.getCenter(new THREE.Vector3()).sub(group.position).applyAxisAngle(new THREE.Vector3(0, 1, 0), -ang).sub(b.item.position);
+  const hc = b.hitC || [0, h / 2, 0];
+  const hitGeo = new THREE.BoxGeometry(w, h, d);
+  const hit = new THREE.Mesh(hitGeo, new THREE.MeshBasicMaterial({ visible: false })); hit.position.set(...hc); group.add(hit);
   const edges = new THREE.LineSegments(new THREE.EdgesGeometry(hitGeo), new THREE.LineBasicMaterial({ color: 0x58c4ff }));
   edges.position.copy(hit.position); edges.visible = false; group.add(edges);
-  const marker = new THREE.Mesh(new THREE.SphereGeometry(0.016, 12, 8), basic(0x4aa3ff));
-  marker.position.set(0, (def.hitY ?? hh / 2) + hh / 2 + 0.035, 0.03); marker.visible = false; group.add(marker);
-  const st = { def, id: def.id, group, item: b.item, apply: b.apply, update: b.update, hit, edges, marker, defect: null,
-    homePos: b.item.position.clone(), homeQuat: b.item.quaternion.clone() };
+  const marker = new THREE.Mesh(new THREE.SphereGeometry(0.014, 10, 8), basic(0x4aa3ff)); marker.position.set(hc[0], hc[1] + h / 2 + 0.03, hc[2]); marker.visible = false; group.add(marker);
+  const st = { def, id: def.id, b, group, item: b.item, hit, edges, marker, defect: null, held: false, done: new Set(), anim: null,
+    homePos: b.item.position.clone(), homeQuat: b.item.quaternion.clone(), icenter, size: b.size };
   hit.userData.station = st;
   return st;
 });
+bake(STATIC);
+function restoreItem(st) {
+  st.group.add(st.item); st.item.position.copy(st.homePos); st.item.quaternion.copy(st.homeQuat); st.item.rotation.z = st.b.tilt || 0;
+  if (st.b.reset) st.b.reset();
+}
 
 /* =========================================================
    Panneaux 3D (VR)
@@ -532,10 +1049,9 @@ class Panel3D {
   constructor(wM, hM, px = 900) {
     this.W = px; this.H = Math.round(px * hM / wM);
     Object.assign(this, canvasTex(this.W, this.H));
-    this.mesh = new THREE.Mesh(new THREE.PlaneGeometry(wM, hM),
-      new THREE.MeshBasicMaterial({ map: this.tex, transparent: true, depthTest: false, depthWrite: false, side: THREE.DoubleSide }));
+    this.mesh = new THREE.Mesh(new THREE.PlaneGeometry(wM, hM), new THREE.MeshBasicMaterial({ map: this.tex, transparent: true, depthTest: false, depthWrite: false, side: THREE.DoubleSide }));
     this.mesh.renderOrder = 999; this.mesh.visible = false; this.mesh.userData.panel = this;
-    this.buttons = []; this.hover = -1; this.spec = null; this.key = '';
+    this.buttons = []; this.hover = -1; this.spec = null;
   }
   render(spec) { this.spec = spec; this.hover = -1; this.draw(); }
   draw() {
@@ -545,21 +1061,20 @@ class Panel3D {
     roundRect(ctx, 2, 2, W - 4, H - 4, W * 0.03); ctx.fillStyle = 'rgba(22,28,37,0.95)'; ctx.fill();
     ctx.strokeStyle = '#3b4a5c'; ctx.lineWidth = 4; ctx.stroke();
     let y = pad; ctx.textAlign = 'left'; ctx.textBaseline = 'top';
-    if (s.title) {
-      ctx.fillStyle = '#ffffff'; ctx.font = `bold ${fs * 1.2}px sans-serif`;
-      for (const l of wrapText(ctx, s.title, W - 2 * pad)) { ctx.fillText(l, pad, y); y += fs * 1.45; }
-      y += fs * 0.25;
-    }
+    if (s.title) { ctx.fillStyle = '#fff'; ctx.font = `bold ${fs * 1.15}px sans-serif`; for (const l of wrapText(ctx, s.title, W - 2 * pad)) { ctx.fillText(l, pad, y); y += fs * 1.4; } y += fs * 0.2; }
     for (const line of (s.lines || [])) {
       const o = typeof line === 'object' ? line : { text: line };
       ctx.fillStyle = o.color || '#cfd6df'; ctx.font = `${o.bold ? 'bold ' : ''}${fs}px sans-serif`;
-      for (const l of wrapText(ctx, o.text, W - 2 * pad)) { ctx.fillText(l, pad, y); y += fs * 1.3; }
+      for (const l of wrapText(ctx, o.text, W - 2 * pad)) { ctx.fillText(l, pad, y); y += fs * 1.28; }
     }
     this.buttons = [];
-    const btns = s.buttons || [], bh = fs * 2.0, gap = fs * 0.45, n = btns.length;
-    if (!n) { this.tex.needsUpdate = true; return; }
-    const rects = [];
-    if (s.layout === 'column') {
+    const btns = s.buttons || [], n = btns.length; if (!n) { this.tex.needsUpdate = true; return; }
+    const bh = fs * 1.9, gap = fs * 0.4, rects = [];
+    if (s.layout === 'grid') {
+      const cols = s.cols || 2, rows = Math.ceil(n / cols), bw = (W - 2 * pad - gap * (cols - 1)) / cols;
+      let by = Math.max(y + gap, H - pad - rows * (bh + gap) + gap);
+      for (let i = 0; i < n; i++) rects.push({ x: pad + (i % cols) * (bw + gap), y: by + Math.floor(i / cols) * (bh + gap), w: bw, h: bh });
+    } else if (s.layout === 'column') {
       let by = Math.max(y + gap, H - pad - n * (bh + gap) + gap);
       for (let i = 0; i < n; i++) { rects.push({ x: pad, y: by, w: W - 2 * pad, h: bh }); by += bh + gap; }
     } else {
@@ -569,206 +1084,245 @@ class Panel3D {
     btns.forEach((b, i) => {
       const r = rects[i];
       roundRect(ctx, r.x, r.y, r.w, r.h, fs * 0.35); ctx.fillStyle = b.color || '#2f6fd6'; ctx.fill();
-      if (i === this.hover) { ctx.fillStyle = 'rgba(255,255,255,0.25)'; ctx.fill(); ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 4; ctx.stroke(); }
-      let f = fs; ctx.font = `bold ${f}px sans-serif`;
-      while (ctx.measureText(b.label).width > r.w - fs * 0.6 && f > 12) { f -= 2; ctx.font = `bold ${f}px sans-serif`; }
-      ctx.fillStyle = '#ffffff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.fillText(b.label, r.x + r.w / 2, r.y + r.h / 2); ctx.textAlign = 'left'; ctx.textBaseline = 'top';
+      if (i === this.hover) { ctx.fillStyle = 'rgba(255,255,255,0.25)'; ctx.fill(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 4; ctx.stroke(); }
+      let f = fs * 0.9; ctx.font = `bold ${f}px sans-serif`;
+      while (ctx.measureText(b.label).width > r.w - fs * 0.5 && f > 12) { f -= 2; ctx.font = `bold ${f}px sans-serif`; }
+      ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(b.label, r.x + r.w / 2, r.y + r.h / 2);
+      ctx.textAlign = 'left'; ctx.textBaseline = 'top';
       this.buttons.push({ ...r, action: b.action });
     });
     this.tex.needsUpdate = true;
   }
-  pick(uv) {
-    if (!uv) return -1;
-    const x = uv.x * this.W, y = (1 - uv.y) * this.H;
-    return this.buttons.findIndex(b => x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h);
-  }
+  pick(uv) { if (!uv) return -1; const x = uv.x * this.W, y = (1 - uv.y) * this.H; return this.buttons.findIndex(b => x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h); }
   setHover(i) { if (i !== this.hover) { this.hover = i; this.draw(); } }
   click(uv) { const i = this.pick(uv); if (i >= 0 && this.buttons[i].action) this.buttons[i].action(); }
 }
-const inspectPanel = new Panel3D(0.46, 0.42, 900);
-const bigPanel = new Panel3D(1.1, 0.95, 1100);
-const wristPanel = new Panel3D(0.17, 0.11, 600);
-const hoverLabel = new Panel3D(0.36, 0.06, 720);
+const inspectPanel = new Panel3D(0.52, 0.66, 900);
+const bigPanel = new Panel3D(1.15, 1.0, 1100);
+const wristPanel = new Panel3D(0.18, 0.12, 600);
+const hoverLabel = new Panel3D(0.42, 0.06, 840);
 scene.add(inspectPanel.mesh); scene.add(bigPanel.mesh); scene.add(hoverLabel.mesh);
 const PANELS = [inspectPanel, bigPanel, wristPanel];
-
 function placeInFront(mesh, dist, yOff = 0, xOff = 0) {
   const head = new THREE.Vector3(); camera.getWorldPosition(head);
   const dir = new THREE.Vector3(); camera.getWorldDirection(dir); dir.y = 0;
-  if (dir.lengthSq() < 1e-4) dir.set(0, 0, 1); dir.normalize();
+  if (dir.lengthSq() < 1e-4) dir.set(0, 0, -1); dir.normalize();
   const right = new THREE.Vector3(-dir.z, 0, dir.x);
-  mesh.position.copy(head).addScaledVector(dir, dist).addScaledVector(right, xOff);
-  mesh.position.y = head.y + yOff;
+  mesh.position.copy(head).addScaledVector(dir, dist).addScaledVector(right, xOff); mesh.position.y = head.y + yOff;
   mesh.lookAt(head.x, mesh.position.y, head.z);
 }
 
 /* =========================================================
    Logique du check
    ========================================================= */
-const game = { mode: 'learn', running: false, inspecting: null, answers: {}, t0: 0, tEnd: 0, results: null };
+const game = { mode: 'learn', nAnom: 3, running: false, inspecting: null, answers: {}, t0: 0, tEnd: 0, results: null };
+const ctx = { temp: 20, date(exp) { return fmtMonth(exp ? addMonths(TODAY, -randInt(1, 8)) : addMonths(TODAY, randInt(4, 30))); } };
 
-function newGame(mode) {
-  game.mode = mode; game.answers = {}; game.running = true; game.t0 = performance.now(); game.results = null;
-  stations.forEach(s => { s.defect = null; });
-  const n = randInt(1, 3);
+function newGame(mode, nAnom) {
+  game.mode = mode; game.nAnom = nAnom; game.answers = {}; game.running = true; game.t0 = performance.now(); game.results = null;
+  ctx.temp = randInt(8, 30);
+  stations.forEach(s => { s.defect = null; s.done = new Set(); s.anim = null; if (s.held) { s.held = false; restoreItem(s); } });
   const shuffled = [...stations].sort(() => Math.random() - 0.5);
-  for (let i = 0; i < n; i++) shuffled[i].defect = pick(shuffled[i].def.defects).id;
-  stations.forEach(s => {
-    const d = s.defect === 'date' ? addMonths(TODAY, -randInt(1, 8)) : addMonths(TODAY, randInt(4, 30));
-    s.apply(s.defect, fmtMonth(d));
-    s.marker.visible = false;
-  });
+  for (let i = 0; i < nAnom; i++) shuffled[i].defect = pick(CK[shuffled[i].def.ck].defects);
+  stations.forEach(s => { s.b.apply(s.defect, ctx); s.marker.visible = false; });
   updateHUD(true);
 }
 
-function defectLabel(st, id) { return (st.def.defects.find(d => d.id === id) || {}).label || id; }
-
-function computeResults() {
-  const rows = []; let det = 0, wrong = 0, missed = 0, fa = 0, notChecked = 0, nAnom = 0, hiddenUnchecked = 0;
-  for (const st of stations) {
-    const truth = st.defect, ans = game.answers[st.id];
-    if (truth) nAnom++;
-    let verdict, cls;
-    if (!ans) { verdict = 'Non vérifié'; cls = 'v-na'; notChecked++; if (truth) hiddenUnchecked++; }
-    else if (!truth && ans.ok) { verdict = 'Correct'; cls = 'v-ok'; }
-    else if (!truth && !ans.ok) { verdict = 'Fausse alerte'; cls = 'v-mid'; fa++; }
-    else if (truth && ans.ok) { verdict = 'Anomalie manquée'; cls = 'v-bad'; missed++; }
-    else if (ans.defect === truth) { verdict = 'Anomalie détectée'; cls = 'v-ok'; det++; }
-    else { verdict = 'Anomalie vue, mauvais défaut'; cls = 'v-mid'; wrong++; }
-    rows.push({
-      name: st.def.name, verdict, cls,
-      truth: truth ? defectLabel(st, truth) : 'Conforme',
-      ans: !ans ? '-' : ans.ok ? 'Conforme' : 'Non conforme : ' + defectLabel(st, ans.defect)
-    });
+function availActions(st) {
+  const b = st.b, A = [];
+  if (b.take) {
+    if (st.held) { (b.actions || []).forEach(a => { if (['secouer', 'allumer', 'ouvrir', 'purge', 'etanch'].includes(a)) A.push(a); }); A.push('reposer'); }
+    else { A.push('prendre'); A.push('arrimage'); }
   }
-  return { rows, det, wrong, missed: missed + hiddenUnchecked, fa, notChecked, nAnom, time: (game.tEnd - game.t0) / 1000 };
+  (b.actions || []).forEach(a => { if (a === 'emer' || a.startsWith('sw_')) A.push(a); });
+  return A;
+}
+
+const actx = {
+  bounce(amp) { if (game.inspecting && !game.inspecting.vr) pivotAnim = { t0: nowS(), amp }; },
+  haptic(i, ms, delay = 0) { if (game.inspecting && game.inspecting.ctrl) haptic(game.inspecting.ctrl, i, ms, delay); }
+};
+
+function hold(st) {
+  const ins = game.inspecting; st.held = true;
+  const c = st.icenter;
+  if (ins.vr) {
+    ins.ctrl.userData.grip.add(st.item);
+    st.item.quaternion.identity(); st.item.position.set(-c.x, -c.y, -c.z - 0.05);
+  } else {
+    viewDist = st.b.view || 0.5; viewPan = 0;
+    viewPivot.rotation.set(0, 0, 0); viewPivot.add(st.item);
+    st.item.quaternion.identity(); st.item.position.set(-c.x, -c.y, -c.z);
+  }
+}
+function unhold(st) { st.held = false; restoreItem(st); }
+
+function doAction(a) {
+  const ins = game.inspecting; if (!ins) return;
+  const st = ins.st, b = st.b; let fb = '';
+  if (a === 'zin') { viewDist = Math.max(0.12, viewDist * 0.8); renderInspect(); return; }
+  if (a === 'zout') { viewDist = Math.min(1.4, viewDist * 1.25); renderInspect(); return; }
+  if (a === 'pup') { viewPan -= 0.06; renderInspect(); return; }
+  if (a === 'pdown') { viewPan += 0.06; renderInspect(); return; }
+  if (a === 'prendre') { if (!st.item.visible) fb = 'Emplacement vide.'; else hold(st); }
+  else if (a === 'reposer') unhold(st);
+  else if (a === 'arrimage') {
+    if (!st.item.visible) fb = 'Emplacement vide.';
+    else {
+      const loose = st.defect === 'arrimage';
+      st.anim = { t0: nowS(), amp: loose ? 0.14 : 0.012 };
+      if (loose) { SFX.rattle(); actx.haptic(0.3, 60); actx.haptic(0.3, 60, 120); } else { noise({ dur: 0.12, freq: 160, q: 0.7, type: 'lowpass', gain: 0.7 }); actx.haptic(0.8, 80); }
+      fb = loose ? "L'objet bouge dans son support." : "L'objet est bien maintenu.";
+    }
+  }
+  else if (a === 'ouvrir') { SFX.hiss(0.7); fb = 'Bouteille ouverte puis refermée.'; }
+  else if (a === 'purge') { SFX.hiss(0.4); fb = 'Tuyau de raccord vidé (bouton vert).'; }
+  else if (a === 'etanch') { SFX.hiss(0.3); fb = st.defect === 'etanch' ? 'Le masque ne reste pas plaqué : fuite.' : "Le masque reste plaqué : étanchéité correcte."; }
+  else fb = b.action ? b.action(a, actx) : '';
+  st.done.add(a); ins.fb = fb; renderInspect();
 }
 
 function openInspect(st, ctrl = null) {
   if (game.inspecting || !game.running) return;
   const vr = !!ctrl;
-  game.inspecting = { st, ctrl, vr, step: 'choose' };
+  game.inspecting = { st, ctrl, vr, step: 'main', fb: '' };
   setHoverStation(null);
-  if (st.item.visible) {
-    if (vr) {
-      ctrl.userData.grip.add(st.item);
-      st.item.position.set(0, -st.def.h * 0.5, -0.05); st.item.quaternion.identity();
-    } else {
-      const portrait = innerHeight > innerWidth, dv = st.def.view;
-      viewPivot.rotation.set(0, 0, 0); viewPivot.position.set(0, portrait ? dv * 0.42 : -0.02, portrait ? -dv * 1.5 : -dv);
-      viewPivot.add(st.item); st.item.position.set(0, -st.def.h / 2, 0); st.item.quaternion.identity();
-    }
-  }
-  if (vr) {
-    inspectPanel.mesh.visible = true;
-    placeInFront(inspectPanel.mesh, 0.62, -0.12, ctrl.userData.handedness === 'left' ? 0.2 : -0.2);
-    renderInspectPanel();
-  } else renderInspectHTML();
+  if (vr) { inspectPanel.mesh.visible = true; placeInFront(inspectPanel.mesh, 0.62, -0.1, ctrl.userData.handedness === 'left' ? 0.22 : -0.22); }
+  renderInspect();
 }
-
 function closeInspect() {
   const ins = game.inspecting; if (!ins) return;
-  const st = ins.st;
-  st.group.add(st.item); st.item.position.copy(st.homePos); st.item.quaternion.copy(st.homeQuat);
+  if (ins.st.held) unhold(ins.st);
   inspectPanel.mesh.visible = false; $('inspect').style.display = 'none';
   game.inspecting = null; updateHUD(true);
 }
-
 function answer(ok, defect = null) {
   const st = game.inspecting.st;
   game.answers[st.id] = { ok, defect: ok ? null : defect };
-  st.marker.visible = true;
-  closeInspect();
+  st.marker.visible = true; closeInspect();
 }
+function renderInspect() { const ins = game.inspecting; if (!ins) return; if (ins.vr) renderInspectPanel(); else renderInspectHTML(); }
 
+function infoLines(st) {
+  const L = [];
+  if (st.b.temp) L.push(`Température cabine : ${ctx.temp} °C`);
+  if (st.b.sw) L.push(`Position actuelle de la commande : ${emer.pos}`);
+  return L;
+}
 function renderInspectHTML() {
-  const ins = game.inspecting, d = ins.st.def, el = $('inspect');
+  const ins = game.inspecting, st = ins.st, d = st.def, ck = CK[d.ck], el = $('inspect');
   let h = `<h3>${d.name}</h3>`;
-  if (ins.step === 'choose') {
-    if (ins.st.item.visible) h += `<p class="small">${IS_TOUCH ? 'Glisse' : 'Clique-glisse'} pour faire tourner l'objet.</p>`;
-    if (game.mode === 'learn') h += `<p>Points à vérifier :</p><ul>${d.checks.map(c => `<li>${c}</li>`).join('')}</ul>`;
-    else h += `<p>Inspecte l'équipement, puis donne ton verdict.</p>`;
-    h += `<p class="small">Date du jour : ${fmtDay(TODAY)}</p>`;
-    h += `<button class="btn ok" data-a="ok">Conforme</button><button class="btn nok" data-a="nok">Non conforme</button><button class="btn sec" data-a="back">Remettre en place</button>`;
+  if (ins.step === 'main') {
+    if (game.mode === 'learn') h += `<p>Points de contrôle :</p><ul>${ck.checks.map(c => `<li>${c}</li>`).join('')}</ul>`;
+    else h += `<p>Contrôle l'équipement, puis donne ton verdict.</p>`;
+    for (const l of infoLines(st)) h += `<p class="small">${l}</p>`;
+    if (st.held) h += `<p class="small">${IS_TOUCH ? 'Glisse' : 'Clique-glisse'} pour faire tourner l'objet${IS_TOUCH ? '' : ', molette pour zoomer'}.</p>`;
+    if (ins.fb) h += `<p class="fb">${ins.fb}</p>`;
+    const acts = availActions(st); if (st.held) acts.push('zin', 'zout', 'pup', 'pdown');
+    h += '<div>' + acts.map(a => `<button class="btn act" data-x="${a}">${ACT_LABEL[a]}</button>`).join('') + '</div>';
+    h += `<div><button class="btn ok" data-a="ok">Conforme</button><button class="btn nok" data-a="nok">Non conforme</button><button class="btn sec" data-a="close">Fermer</button></div>`;
   } else {
-    h += `<p>Quel défaut as-tu constaté ?</p>`;
-    h += d.defects.map(x => `<button class="btn nok full" data-d="${x.id}">${x.label}</button>`).join('');
-    h += `<button class="btn sec" data-a="cancel">Annuler</button>`;
+    h += `<p>Quel défaut as-tu constaté ?</p>` + ck.defects.map(x => `<button class="btn nok full" data-d="${x}">${DEF_LABEL[x]}</button>`).join('') + `<button class="btn sec" data-a="cancel">Annuler</button>`;
   }
   el.innerHTML = h; el.style.display = 'block';
-  el.querySelectorAll('button').forEach(b => b.onclick = () => {
-    const a = b.dataset.a, dd = b.dataset.d;
-    if (a === 'ok') answer(true);
+  el.querySelectorAll('button').forEach(btn => btn.onclick = () => {
+    const a = btn.dataset.a, x = btn.dataset.x, dd = btn.dataset.d;
+    if (x) doAction(x);
+    else if (a === 'ok') answer(true);
     else if (a === 'nok') { ins.step = 'defect'; renderInspectHTML(); }
-    else if (a === 'back') closeInspect();
-    else if (a === 'cancel') { ins.step = 'choose'; renderInspectHTML(); }
+    else if (a === 'close') closeInspect();
+    else if (a === 'cancel') { ins.step = 'main'; renderInspectHTML(); }
     else if (dd) answer(false, dd);
   });
 }
-
 function renderInspectPanel() {
-  const ins = game.inspecting, d = ins.st.def;
-  if (ins.step === 'choose') {
+  const ins = game.inspecting, st = ins.st, d = st.def, ck = CK[d.ck];
+  if (ins.step === 'main') {
     const lines = [];
-    if (game.mode === 'learn') { lines.push({ text: 'Points à vérifier :', bold: true, color: '#ffffff' }); d.checks.forEach(c => lines.push('- ' + c)); }
-    else lines.push("Inspecte l'équipement, puis donne ton verdict.");
-    lines.push({ text: `Date du jour : ${fmtDay(TODAY)}`, color: '#9aa5b1' });
-    inspectPanel.render({ title: d.name, lines, layout: 'row', buttons: [
-      { label: 'Conforme', color: '#2e8b57', action: () => answer(true) },
-      { label: 'Non conforme', color: '#b8392b', action: () => { ins.step = 'defect'; renderInspectPanel(); } },
-      { label: 'Remettre', color: '#3a4656', action: closeInspect }] });
+    if (game.mode === 'learn') { lines.push({ text: 'Points de contrôle :', bold: true, color: '#fff' }); ck.checks.forEach(c => lines.push('- ' + c)); }
+    else lines.push("Contrôle l'équipement, puis donne ton verdict.");
+    infoLines(st).forEach(l => lines.push({ text: l, color: '#9aa5b1' }));
+    if (st.held && st.b.actions && st.b.actions.includes('secouer')) lines.push({ text: 'Astuce : secoue la manette de haut en bas.', color: '#9aa5b1' });
+    if (st.held && st.def.ck === 'ff') lines.push({ text: 'Astuce : approche le masque de ton visage 1 s pour le test d’étanchéité.', color: '#9aa5b1' });
+    if (ins.fb) lines.push({ text: ins.fb, color: '#f2c14e', bold: true });
+    const buttons = availActions(st).map(a => ({ label: ACT_LABEL[a], color: '#3a6ea5', action: () => doAction(a) }));
+    buttons.push({ label: 'Conforme', color: '#2e8b57', action: () => answer(true) });
+    buttons.push({ label: 'Non conforme', color: '#b8392b', action: () => { ins.step = 'defect'; renderInspectPanel(); } });
+    buttons.push({ label: 'Fermer', color: '#3a4656', action: closeInspect });
+    inspectPanel.render({ title: d.name, lines, layout: 'grid', cols: 2, fontSize: 32, buttons });
   } else {
-    inspectPanel.render({ title: 'Quel défaut ?', lines: [], layout: 'column', buttons: [
-      ...d.defects.map(x => ({ label: x.label, color: '#a8342a', action: () => answer(false, x.id) })),
-      { label: 'Annuler', color: '#3a4656', action: () => { ins.step = 'choose'; renderInspectPanel(); } }] });
+    inspectPanel.render({ title: 'Quel défaut ?', lines: [], layout: 'column', fontSize: 34, buttons: [
+      ...ck.defects.map(x => ({ label: DEF_LABEL[x], color: '#a8342a', action: () => answer(false, x) })),
+      { label: 'Annuler', color: '#3a4656', action: () => { ins.step = 'main'; renderInspectPanel(); } }] });
   }
 }
 
+function computeResults() {
+  let det = 0, wrong = 0, missed = 0, fa = 0, notChecked = 0, nAnom = 0;
+  const rows = [], unchecked = [], report = [], gestures = [];
+  for (const st of stations) {
+    const t = st.defect, a = game.answers[st.id];
+    if (t) nAnom++;
+    if (a && !a.ok) report.push(`${st.def.name} : ${DEF_LABEL[a.defect]}`);
+    let v = null, cls = '';
+    if (!a) { notChecked++; unchecked.push(st.def.name); if (t) { missed++; v = 'Non vérifié (anomalie présente)'; cls = 'v-bad'; } }
+    else if (!t && !a.ok) { fa++; v = 'Fausse alerte'; cls = 'v-mid'; }
+    else if (t && a.ok) { missed++; v = 'Anomalie manquée'; cls = 'v-bad'; }
+    else if (t && a.defect === t) { det++; v = 'Anomalie détectée'; cls = 'v-ok'; }
+    else if (t) { wrong++; v = 'Anomalie vue, mauvais défaut'; cls = 'v-mid'; }
+    if (v) rows.push({ name: st.def.name, truth: t ? DEF_LABEL[t] : 'Conforme', ans: !a ? '-' : a.ok ? 'Conforme' : DEF_LABEL[a.defect], verdict: v, cls });
+    const req = REQUIRED[st.def.ck];
+    if (a && req && st.item.visible) { const miss = req.filter(x => !st.done.has(x)); if (miss.length) gestures.push(`${st.def.name} : ${miss.map(x => ACT_LABEL[x]).join(', ')}`); }
+  }
+  return { rows, det, wrong, missed, fa, notChecked, nAnom, unchecked, report, gestures, total: stations.length, time: (game.tEnd - game.t0) / 1000, emerPos: emer.pos };
+}
 function endGame() {
   if (!game.running) return;
   if (game.inspecting) closeInspect();
   game.running = false; game.tEnd = performance.now();
-  game.results = computeResults();
-  setHoverStation(null);
-  if (renderer.xr.isPresenting) showDebriefVR(game.results);
-  else showDebriefHTML(game.results);
+  game.results = computeResults(); setHoverStation(null);
+  if (renderer.xr.isPresenting) showDebriefVR(game.results); else showDebriefHTML(game.results);
   updateHUD(true);
 }
-
 const CLS_COLOR = { 'v-ok': '#5fd38d', 'v-bad': '#ff6b5e', 'v-mid': '#f2c14e', 'v-na': '#9aa5b1' };
-
 function showDebriefHTML(R) {
-  $('hud').style.display = 'none'; $('hint').style.display = 'none'; $('joy').style.display = 'none';
-  const c = $('debriefCard');
-  c.innerHTML = `<h1>Débriefing du check</h1>
-    <p class="small">Mode ${game.mode === 'learn' ? 'apprentissage' : 'évaluation'} - ${R.nAnom} anomalie(s) cachée(s) dans cette partie</p>
+  ['hud', 'hint', 'joy'].forEach(id => $(id).style.display = 'none');
+  const checked = R.total - R.notChecked;
+  $('debriefCard').innerHTML = `<h1>Débriefing du check</h1>
+    <p class="small">Mode ${game.mode === 'learn' ? 'apprentissage' : 'évaluation'} - ${R.nAnom} anomalie(s) cachée(s) sur l'ensemble de la visite</p>
     <div class="stats">
       <div class="stat"><b>${fmtTime(R.time)}</b>Durée</div>
+      <div class="stat"><b>${checked}/${R.total}</b>Équipements contrôlés</div>
       <div class="stat"><b>${R.det}/${R.nAnom}</b>Anomalies détectées</div>
       <div class="stat"><b>${R.missed}</b>Anomalies non détectées</div>
       <div class="stat"><b>${R.fa}</b>Fausses alertes</div>
     </div>
+    <h2>Ton compte rendu au CDB</h2>
+    ${R.report.length ? `<ul class="rep">${R.report.map(r => `<li>${r}</li>`).join('')}</ul>` : '<p>RAS : aucune anomalie déclarée.</p>'}
+    ${R.rows.length ? `<h2>Écarts</h2><table><tr><th>Équipement</th><th>Réel</th><th>Ta réponse</th><th>Verdict</th></tr>
+      ${R.rows.map(r => `<tr><td>${r.name}</td><td>${r.truth}</td><td>${r.ans}</td><td class="${r.cls}">${r.verdict}</td></tr>`).join('')}</table>` : '<p class="v-ok">Aucun écart sur les équipements.</p>'}
     ${R.wrong ? `<p class="v-mid">${R.wrong} anomalie(s) repérée(s) mais mal identifiée(s).</p>` : ''}
-    ${R.notChecked ? `<p class="v-mid">${R.notChecked} équipement(s) non vérifié(s).</p>` : ''}
-    <table><tr><th>Équipement</th><th>Réel</th><th>Ta réponse</th><th>Verdict</th></tr>
-    ${R.rows.map(r => `<tr><td>${r.name}</td><td>${r.truth}</td><td>${r.ans}</td><td class="${r.cls}">${r.verdict}</td></tr>`).join('')}</table>
+    ${R.gestures.length ? `<h2>Gestes de contrôle non réalisés</h2><ul class="rep">${R.gestures.map(g => `<li>${g}</li>`).join('')}</ul>` : ''}
+    ${R.emerPos !== 'ARM' ? `<p class="v-mid">Commande d'éclairage de secours laissée sur ${R.emerPos} (attendu : ARM).</p>` : ''}
+    ${R.unchecked.length ? `<details><summary>${R.unchecked.length} équipement(s) non contrôlé(s)</summary><p>${R.unchecked.join(' - ')}</p></details>` : ''}
     <div style="margin-top:12px"><button class="btn" id="btnReplay">Rejouer</button><button class="btn sec" id="btnMenu">Menu</button></div>`;
   $('debrief').style.display = 'flex';
-  $('btnReplay').onclick = () => { $('debrief').style.display = 'none'; startDesktop(game.mode); };
+  $('btnReplay').onclick = () => { $('debrief').style.display = 'none'; startDesktop(game.mode, game.nAnom); };
   $('btnMenu').onclick = () => { $('debrief').style.display = 'none'; $('start').style.display = 'flex'; };
 }
-
 function showDebriefVR(R) {
   const lines = [
-    { text: `Durée ${fmtTime(R.time)}  -  Détectées ${R.det}/${R.nAnom}  -  Non détectées ${R.missed}  -  Fausses alertes ${R.fa}`, bold: true, color: '#ffffff' },
-    ' '
+    { text: `Durée ${fmtTime(R.time)} - Contrôlés ${R.total - R.notChecked}/${R.total} - Détectées ${R.det}/${R.nAnom} - Non détectées ${R.missed} - Fausses alertes ${R.fa}`, bold: true, color: '#fff' },
+    { text: `Compte rendu : ${R.report.length ? R.report.length + ' anomalie(s) déclarée(s)' : 'RAS'}`, color: '#cfd6df' }
   ];
-  R.rows.forEach(r => lines.push({ text: `${r.name} : ${r.verdict}${r.truth !== 'Conforme' ? ' (' + r.truth + ')' : ''}`, color: CLS_COLOR[r.cls] }));
-  bigPanel.render({ title: 'Débriefing du check', lines, fontSize: 32, layout: 'row', buttons: [
-    { label: 'Rejouer', color: '#2f6fd6', action: () => { bigPanel.mesh.visible = false; newGame(game.mode); } },
-    { label: 'Changer de mode', color: '#3a4656', action: showVRIntro }] });
-  bigPanel.mesh.visible = true; placeInFront(bigPanel.mesh, 1.3, -0.05);
+  R.rows.slice(0, 8).forEach(r => lines.push({ text: `${r.name} : ${r.verdict}${r.truth !== 'Conforme' ? ' (' + r.truth + ')' : ''}`, color: CLS_COLOR[r.cls] }));
+  if (R.rows.length > 8) lines.push({ text: `... et ${R.rows.length - 8} autre(s) écart(s)`, color: '#9aa5b1' });
+  if (R.gestures.length) lines.push({ text: `Gestes non réalisés : ${R.gestures.length} équipement(s)`, color: '#f2c14e' });
+  if (R.emerPos !== 'ARM') lines.push({ text: `Commande éclairage de secours sur ${R.emerPos} (attendu : ARM)`, color: '#f2c14e' });
+  bigPanel.render({ title: 'Débriefing du check', lines, fontSize: 30, layout: 'row', buttons: [
+    { label: 'Rejouer', color: '#2f6fd6', action: () => { bigPanel.mesh.visible = false; newGame(game.mode, game.nAnom); } },
+    { label: 'Menu', color: '#3a4656', action: showVRIntro }] });
+  bigPanel.mesh.visible = true; placeInFront(bigPanel.mesh, 1.2, -0.05);
 }
 
 /* =========================================================
@@ -778,33 +1332,29 @@ let hovered = null;
 function setHoverStation(st, vr = false) {
   if (hovered === st) return;
   if (hovered) hovered.edges.visible = false;
-  hovered = st;
-  hoverLabel.mesh.visible = false;
+  hovered = st; hoverLabel.mesh.visible = false;
   if (st) {
     st.edges.visible = true;
     if (vr) {
       hoverLabel.render({ title: st.def.name, fontSize: 30 });
-      st.group.getWorldPosition(hoverLabel.mesh.position);
-      hoverLabel.mesh.position.y += st.def.h + 0.14; hoverLabel.mesh.position.z -= 0.08;
-      const head = new THREE.Vector3(); camera.getWorldPosition(head);
-      hoverLabel.mesh.lookAt(head); hoverLabel.mesh.visible = true;
+      st.hit.getWorldPosition(hoverLabel.mesh.position); hoverLabel.mesh.position.y += st.size[1] / 2 + 0.1;
+      const head = new THREE.Vector3(); camera.getWorldPosition(head); hoverLabel.mesh.lookAt(head); hoverLabel.mesh.visible = true;
     }
   }
 }
-
-const BLOCKS = [[-2.6, -1.47, -5.3, -0.62], [-0.95, 0.95, -5.3, -0.62], [1.47, 2.6, -5.3, -0.62]];
 function walkable(x, z, r) {
-  if (Math.abs(x) > 2.3 || z < -5.6 || z > CAB.GALLEY_Z - r) return false;
-  for (const [x0, x1, z0, z1] of BLOCKS) if (x > x0 - r && x < x1 + r && z > z0 - r && z < z1 + r) return false;
+  if (Math.abs(x) > 0.95 - r || z < -1.6 + r || z > 9.39 - r) return false;
+  for (const [x0, x1, z0, z1] of SOLIDS) if (x > x0 - r && x < x1 + r && z > z0 - r && z < z1 + r) return false;
   return true;
 }
 
 /* =========================================================
-   PC / mobile : déplacement, regard, inspection
+   PC / mobile
    ========================================================= */
 const viewAnchor = new THREE.Group(); overlay.add(viewAnchor);
 const viewPivot = new THREE.Group(); viewAnchor.add(viewPivot);
 const ovLight = new THREE.DirectionalLight(0xffffff, 1.6); ovLight.position.set(0.5, 0.8, 0.6); viewAnchor.add(ovLight); ovLight.target = viewPivot;
+let viewDist = 0.5, viewPan = 0, pivotAnim = null;
 
 const keys = new Set();
 addEventListener('keydown', e => {
@@ -819,7 +1369,9 @@ const mouse = new THREE.Vector2(); let mouseIn = false;
 const ptr = { id: null, x: 0, y: 0, sx: 0, sy: 0, t: 0, moved: 0 };
 const cvs = renderer.domElement;
 cvs.addEventListener('contextmenu', e => e.preventDefault());
+cvs.addEventListener('wheel', e => { if (game.inspecting && !game.inspecting.vr && game.inspecting.st.held) { e.preventDefault(); viewDist = THREE.MathUtils.clamp(viewDist * (e.deltaY > 0 ? 1.1 : 0.9), 0.12, 1.4); } }, { passive: false });
 cvs.addEventListener('pointerdown', e => {
+  audio();
   if (ptr.id !== null) return;
   ptr.id = e.pointerId; ptr.x = ptr.sx = e.clientX; ptr.y = ptr.sy = e.clientY; ptr.t = performance.now(); ptr.moved = 0;
   try { cvs.setPointerCapture(e.pointerId); } catch (err) {}
@@ -829,22 +1381,19 @@ cvs.addEventListener('pointermove', e => {
   if (e.pointerId !== ptr.id) return;
   const dx = e.clientX - ptr.x, dy = e.clientY - ptr.y; ptr.x = e.clientX; ptr.y = e.clientY;
   ptr.moved = Math.max(ptr.moved, Math.hypot(e.clientX - ptr.sx, e.clientY - ptr.sy));
-  if (game.inspecting && !game.inspecting.vr) {
-    viewPivot.rotation.y += dx * 0.01;
-    viewPivot.rotation.x = THREE.MathUtils.clamp(viewPivot.rotation.x + dy * 0.01, -1.4, 1.4);
+  if (game.inspecting && !game.inspecting.vr && game.inspecting.st.held) {
+    viewPivot.rotation.y += dx * 0.01; viewPivot.rotation.x = THREE.MathUtils.clamp(viewPivot.rotation.x + dy * 0.01, -1.5, 1.5);
   } else {
     const k = e.pointerType === 'mouse' ? 0.004 : 0.006;
-    yaw += dx * k; pitch = THREE.MathUtils.clamp(pitch + dy * k, -1.3, 1.3);
+    yaw += dx * k; pitch = THREE.MathUtils.clamp(pitch + dy * k, -1.35, 1.35);
   }
 });
 function endPointer(e) {
   if (e.pointerId !== ptr.id) return;
   ptr.id = null;
-  const quick = performance.now() - ptr.t < 400;
-  if (ptr.moved < 8 && quick && game.running && !game.inspecting) {
+  if (ptr.moved < 8 && performance.now() - ptr.t < 400 && game.running && !game.inspecting) {
     const ndc = new THREE.Vector2(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
-    rig.updateMatrixWorld(true);
-    raycaster.setFromCamera(ndc, camera); raycaster.far = 2.8;
+    rig.updateMatrixWorld(true); raycaster.setFromCamera(ndc, camera); raycaster.far = 3;
     const h = raycaster.intersectObjects(stations.map(s => s.hit), false)[0];
     if (h) openInspect(h.object.userData.station);
   }
@@ -853,9 +1402,7 @@ cvs.addEventListener('pointerup', endPointer);
 cvs.addEventListener('pointercancel', e => { if (e.pointerId === ptr.id) ptr.id = null; });
 cvs.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') mouseIn = false; });
 
-// Joystick tactile
-const joy = { id: null, x: 0, y: 0 };
-const joyEl = $('joy'), knob = $('knob');
+const joy = { id: null, x: 0, y: 0 }, joyEl = $('joy'), knob = $('knob');
 joyEl.addEventListener('pointerdown', e => { joy.id = e.pointerId; try { joyEl.setPointerCapture(e.pointerId); } catch (err) {} moveJoy(e); e.stopPropagation(); });
 joyEl.addEventListener('pointermove', e => { if (e.pointerId === joy.id) moveJoy(e); });
 const stopJoy = e => { if (e.pointerId !== joy.id) return; joy.id = null; joy.x = joy.y = 0; knob.style.left = '35px'; knob.style.top = '35px'; };
@@ -864,12 +1411,11 @@ function moveJoy(e) {
   const r = joyEl.getBoundingClientRect();
   let x = (e.clientX - r.left - r.width / 2) / (r.width / 2), y = (e.clientY - r.top - r.height / 2) / (r.height / 2);
   const l = Math.hypot(x, y); if (l > 1) { x /= l; y /= l; }
-  joy.x = x; joy.y = y;
-  knob.style.left = (35 + x * 35) + 'px'; knob.style.top = (35 + y * 35) + 'px';
+  joy.x = x; joy.y = y; knob.style.left = (35 + x * 35) + 'px'; knob.style.top = (35 + y * 35) + 'px';
 }
 
 const raycaster = new THREE.Raycaster();
-const SPEED = 1.5;
+const SPEED = 1.3;
 function updateDesktop(dt) {
   rig.rotation.y = yaw; camera.position.set(0, EYE, 0); camera.rotation.set(pitch, 0, 0);
   if (game.running && !game.inspecting) {
@@ -884,54 +1430,55 @@ function updateDesktop(dt) {
       if (l > 1) { mx /= l; mz /= l; }
       const fx = -Math.sin(yaw), fz = -Math.cos(yaw), rx = Math.cos(yaw), rz = -Math.sin(yaw);
       const vx = (fx * mz + rx * mx) * SPEED * dt, vz = (fz * mz + rz * mx) * SPEED * dt;
-      if (walkable(rig.position.x + vx, rig.position.z, 0.15)) rig.position.x += vx;
-      if (walkable(rig.position.x, rig.position.z + vz, 0.15)) rig.position.z += vz;
+      if (walkable(rig.position.x + vx, rig.position.z, 0.12)) rig.position.x += vx;
+      if (walkable(rig.position.x, rig.position.z + vz, 0.12)) rig.position.z += vz;
     }
   }
   let hint = '';
   if (game.running && !game.inspecting && !IS_TOUCH && mouseIn && ptr.id === null) {
-    rig.updateMatrixWorld(true);
-    raycaster.setFromCamera(mouse, camera); raycaster.far = 2.8;
+    rig.updateMatrixWorld(true); raycaster.setFromCamera(mouse, camera); raycaster.far = 3;
     const h = raycaster.intersectObjects(stations.map(s => s.hit), false)[0];
     setHoverStation(h ? h.object.userData.station : null);
   } else if (!game.inspecting) setHoverStation(null);
   if (game.running && !game.inspecting) {
-    if (hovered) hint = `Clic ou E : inspecter « ${hovered.def.name} »`;
-    else hint = IS_TOUCH ? 'Joystick : avancer - glisser : regarder - toucher un équipement : l’inspecter'
-                         : 'ZQSD ou flèches : se déplacer - cliquer-glisser : regarder - clic sur un équipement : l’inspecter';
+    if (hovered) hint = `Clic ou E : contrôler « ${hovered.def.name} »`;
+    else hint = IS_TOUCH ? 'Joystick : avancer - glisser : regarder - toucher un équipement : le contrôler'
+                         : 'ZQSD ou flèches : se déplacer - cliquer-glisser : regarder - clic sur un équipement : le contrôler';
   }
   const hEl = $('hint'); hEl.textContent = hint; hEl.style.display = hint ? 'block' : 'none';
 }
 
 /* =========================================================
-   VR : manettes, téléportation, rotation, menu poignet
+   VR : mains, téléportation, rotation, gestes
    ========================================================= */
-const controllers = [];
-const tmpM = new THREE.Matrix4();
-const tpMarker = new THREE.Mesh(new THREE.RingGeometry(0.14, 0.18, 32), basic(0x58c4ff, { side: THREE.DoubleSide }));
+const controllers = [], tmpM = new THREE.Matrix4();
+const tpMarker = new THREE.Mesh(new THREE.RingGeometry(0.12, 0.16, 32), basic(0x58c4ff, { side: THREE.DoubleSide }));
 tpMarker.rotation.x = -Math.PI / 2; tpMarker.visible = false; scene.add(tpMarker);
 let wristAttached = false;
-
 function attachWrist(grip) {
   if (wristAttached) return;
-  grip.add(wristPanel.mesh);
-  wristPanel.mesh.position.set(0, 0.05, 0.12); wristPanel.mesh.rotation.set(-1.0, 0, 0);
+  grip.add(wristPanel.mesh); wristPanel.mesh.position.set(0, 0.05, 0.13); wristPanel.mesh.rotation.set(-1.0, 0, 0);
   wristAttached = true;
 }
-
+function makeHand(side) {
+  const g = new THREE.Group(), skin = matC(0xd9b38c);
+  const palm = box(0.075, 0.025, 0.09, skin); palm.position.set(0, 0, 0.02); g.add(palm);
+  for (let i = 0; i < 4; i++) { const f = box(0.016, 0.018, 0.07, skin); f.position.set(-0.027 + i * 0.018, -0.004, -0.055); f.rotation.x = 0.35; g.add(f); }
+  const th = box(0.018, 0.018, 0.055, skin); th.position.set(side * 0.045, 0.0, -0.005); th.rotation.y = side * 0.6; g.add(th);
+  const cuff = box(0.08, 0.035, 0.05, matC(0x2b3a52)); cuff.position.set(0, 0, 0.09); g.add(cuff);
+  g.rotation.x = -0.4;
+  return g;
+}
 for (let i = 0; i < 2; i++) {
   const ctrl = renderer.xr.getController(i), grip = renderer.xr.getControllerGrip(i);
   rig.add(ctrl); rig.add(grip);
-  const line = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, 0, 0), new THREE.Vector3(0, 0, -1)]),
-    new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.75 }));
+  const line = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3(0, 0, -1)]), new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.7 }));
   line.scale.z = 1.5; ctrl.add(line);
-  const hand = new THREE.Group();
-  const hb = box(0.035, 0.03, 0.11, lam(0x2b2f36)); hb.position.z = 0.02; hand.add(hb);
-  const ring = new THREE.Mesh(new THREE.TorusGeometry(0.045, 0.006, 6, 20), lam(0x3a3f47)); ring.position.set(0, 0.02, -0.03); ring.rotation.x = Math.PI / 2.5; hand.add(ring);
-  grip.add(hand);
-  ctrl.userData = { grip, line, connected: false, hover: null, handedness: '', inputSource: null, tp: { active: false, valid: false, point: new THREE.Vector3() }, snapLock: false };
+  ctrl.userData = { grip, line, connected: false, hover: null, handedness: '', inputSource: null, hand: null,
+    tp: { active: false, valid: false, point: new THREE.Vector3() }, snapLock: false, lastP: null, lastSign: 0, flips: [], faceT: 0 };
   ctrl.addEventListener('connected', e => {
-    ctrl.userData.connected = true; ctrl.userData.inputSource = e.data; ctrl.userData.handedness = e.data.handedness;
+    const u = ctrl.userData; u.connected = true; u.inputSource = e.data; u.handedness = e.data.handedness;
+    if (!u.hand) { u.hand = makeHand(e.data.handedness === 'left' ? 1 : -1); grip.add(u.hand); }
     if (e.data.handedness === 'left') attachWrist(grip);
   });
   ctrl.addEventListener('disconnected', () => { ctrl.userData.connected = false; });
@@ -939,164 +1486,166 @@ for (let i = 0; i < 2; i++) {
   ctrl.addEventListener('squeezestart', () => onSqueeze(ctrl));
   controllers.push(ctrl);
 }
-
+function holdingCtrl(ctrl) { const ins = game.inspecting; return ins && ins.vr && ins.ctrl === ctrl && ins.st.held; }
 function onSelect(ctrl) {
-  const h = ctrl.userData.hover; if (!h) return;
-  const p = h.obj.userData.panel;
-  if (p) { p.click(h.uv); return; }
-  const st = h.obj.userData.station;
-  if (st && game.running && !game.inspecting) openInspect(st, ctrl);
-}
-function onSqueeze(ctrl) {
+  audio();
   const h = ctrl.userData.hover;
+  if (h && h.obj.userData.panel) { h.obj.userData.panel.click(h.uv); return; }
+  if (holdingCtrl(ctrl)) { const st = game.inspecting.st; if (st.b.actions && st.b.actions.includes('allumer')) doAction('allumer'); return; }
   if (h && h.obj.userData.station && game.running && !game.inspecting) openInspect(h.obj.userData.station, ctrl);
 }
-
-function teleportTo(p) {
-  const head = new THREE.Vector3(); camera.getWorldPosition(head);
-  rig.position.x += p.x - head.x; rig.position.z += p.z - head.z;
+function onSqueeze(ctrl) {
+  audio();
+  const h = ctrl.userData.hover;
+  if (h && h.obj.userData.station && game.running && !game.inspecting) {
+    const st = h.obj.userData.station; openInspect(st, ctrl);
+    if (st.b.take && st.item.visible) doAction('prendre');
+  }
 }
+function teleportTo(p) { const head = new THREE.Vector3(); camera.getWorldPosition(head); rig.position.x += p.x - head.x; rig.position.z += p.z - head.z; }
 function snapTurn(a) {
   const h1 = new THREE.Vector3(); camera.getWorldPosition(h1);
   rig.rotation.y += a; rig.updateMatrixWorld(true);
   const h2 = new THREE.Vector3(); camera.getWorldPosition(h2);
-  rig.position.x += h1.x - h2.x; rig.position.z += h1.z - h2.z;
-  yaw = rig.rotation.y;
+  rig.position.x += h1.x - h2.x; rig.position.z += h1.z - h2.z; yaw = rig.rotation.y;
 }
-
 function vrTargets() {
   const t = [];
   for (const p of PANELS) if (p.mesh.visible && p.mesh.parent && p.buttons.length) t.push(p.mesh);
   if (game.running && !game.inspecting && !bigPanel.mesh.visible) for (const s of stations) t.push(s.hit);
   return t;
 }
-
-function updateVR() {
+const _p = new THREE.Vector3(), _h = new THREE.Vector3();
+function vrGestures(ctrl, dt) {
+  const u = ctrl.userData, ins = game.inspecting;
+  if (!holdingCtrl(ctrl)) { u.lastP = null; u.faceT = 0; return; }
+  const st = ins.st; _p.setFromMatrixPosition(u.grip.matrixWorld); const t = nowS();
+  if (st.b.actions && st.b.actions.includes('secouer')) {
+    if (u.lastP) {
+      const vy = (_p.y - u.lastP.y) / Math.max(dt, 1e-3), s = Math.sign(vy);
+      if (Math.abs(vy) > 0.45 && s !== u.lastSign) {
+        u.lastSign = s; u.flips = u.flips.filter(x => t - x < 1.2); u.flips.push(t);
+        if (u.flips.length >= 4) { u.flips = []; doAction('secouer'); }
+      }
+    }
+    u.lastP = _p.clone();
+  }
+  if (st.def.ck === 'ff') {
+    camera.getWorldPosition(_h);
+    if (_p.distanceTo(_h) < 0.22) { u.faceT += dt; if (u.faceT > 1.0 && u.faceT - dt <= 1.0) doAction('etanch'); } else u.faceT = 0;
+  }
+}
+function updateVR(dt) {
   tpMarker.visible = false;
   const panelHover = new Map(); let hovSt = null;
   for (const ctrl of controllers) {
     const u = ctrl.userData;
     if (!u.connected) { u.line.visible = false; continue; }
     u.line.visible = true;
+    vrGestures(ctrl, dt);
     tmpM.identity().extractRotation(ctrl.matrixWorld);
     raycaster.ray.origin.setFromMatrixPosition(ctrl.matrixWorld);
     raycaster.ray.direction.set(0, 0, -1).applyMatrix4(tmpM);
     const gp = u.inputSource && u.inputSource.gamepad;
     let ax = 0, ay = 0;
-    if (gp && gp.axes.length >= 4) { ax = gp.axes[2]; ay = gp.axes[3]; }
-    else if (gp && gp.axes.length >= 2) { ax = gp.axes[0]; ay = gp.axes[1]; }
-    // Rotation par crans de 30 degrés
+    if (gp && gp.axes.length >= 4) { ax = gp.axes[2]; ay = gp.axes[3]; } else if (gp && gp.axes.length >= 2) { ax = gp.axes[0]; ay = gp.axes[1]; }
     if (Math.abs(ax) > 0.75 && !u.snapLock) { snapTurn(ax > 0 ? -Math.PI / 6 : Math.PI / 6); u.snapLock = true; }
     else if (Math.abs(ax) < 0.3) u.snapLock = false;
-    // Téléportation : joystick vers l'avant pour viser, relâcher pour partir
     const tp = u.tp;
-    if (!game.inspecting && !bigPanel.mesh.visible && ay < -0.6) tp.active = true;
+    if (!bigPanel.mesh.visible && ay < -0.6) tp.active = true;
     if (tp.active) {
       if (ay > -0.3) { if (tp.valid) teleportTo(tp.point); tp.active = false; tp.valid = false; }
       else {
-        const o = raycaster.ray.origin, d = raycaster.ray.direction;
-        let len = 3; tp.valid = false;
-        if (d.y < -0.05) { const t = -o.y / d.y; if (t < 8) { tp.point.copy(o).addScaledVector(d, t); tp.valid = walkable(tp.point.x, tp.point.z, 0.15); len = t; } }
+        const o = raycaster.ray.origin, d = raycaster.ray.direction; let len = 3; tp.valid = false;
+        if (d.y < -0.05) { const t = -o.y / d.y; if (t < 8) { tp.point.copy(o).addScaledVector(d, t); tp.valid = walkable(tp.point.x, tp.point.z, 0.12); len = t; } }
         if (tp.valid) { tpMarker.visible = true; tpMarker.position.set(tp.point.x, 0.012, tp.point.z); }
-        u.line.scale.z = len; u.line.material.color.setHex(tp.valid ? 0x58c4ff : 0xff6b5e);
-        u.hover = null; continue;
+        u.line.scale.z = len; u.line.material.color.setHex(tp.valid ? 0x58c4ff : 0xff6b5e); u.hover = null; continue;
       }
     }
-    // Pointage
     raycaster.far = 4;
     const hits = raycaster.intersectObjects(vrTargets(), false);
     const hit = hits.find(h => h.object.userData.panel) || hits[0];
     u.hover = hit ? { obj: hit.object, uv: hit.uv } : null;
-    u.line.scale.z = hit ? hit.distance : 1.5;
-    u.line.material.color.setHex(hit ? 0x58c4ff : 0xffffff);
-    if (hit) {
-      const p = hit.object.userData.panel;
-      if (p) panelHover.set(p, p.pick(hit.uv));
-      else if (hit.object.userData.station) hovSt = hit.object.userData.station;
-    }
+    u.line.scale.z = hit ? hit.distance : 1.5; u.line.material.color.setHex(hit ? 0x58c4ff : 0xffffff);
+    if (hit) { const p = hit.object.userData.panel; if (p) panelHover.set(p, p.pick(hit.uv)); else if (hit.object.userData.station) hovSt = hit.object.userData.station; }
   }
   for (const p of PANELS) p.setHover(panelHover.has(p) ? panelHover.get(p) : -1);
   setHoverStation(hovSt, true);
   if (!wristAttached) { const c = controllers.find(c => c.userData.connected); if (c) attachWrist(c.userData.grip); }
-  wristPanel.mesh.visible = game.running && !game.inspecting;
+  wristPanel.mesh.visible = game.running;
 }
-
 function showVRIntro() {
-  game.running = false; if (game.inspecting) closeInspect();
-  bigPanel.render({ title: 'Check sécurité PNC - cabine VR (V0)', fontSize: 34, layout: 'row', lines: [
-    'Six équipements de sécurité sont installés sur la face du galley, devant toi. Inspecte chacun et donne ton verdict.',
+  if (game.inspecting) closeInspect();
+  game.running = false;
+  bigPanel.render({ title: 'Falcon 900B - check du matériel de sécurité', fontSize: 32, layout: 'grid', cols: 2, lines: [
+    'Visite la cabine et contrôle le matériel de sécurité, objet par objet. Déclare chaque équipement conforme ou non conforme.',
     ' ',
-    '- Viser un équipement + gâchette (ou bouton latéral) : le prendre en main.',
+    '- Viser un équipement + gâchette : le contrôler. Bouton latéral : le prendre directement en main.',
     '- Viser un bouton + gâchette : valider.',
-    '- Joystick vers l’avant : viser le sol, relâcher pour se téléporter.',
-    '- Joystick gauche / droite : pivoter.',
-    '- Menu sur le poignet gauche : terminer le check.',
-    ' ',
-    { text: `Date du jour : ${fmtDay(TODAY)}`, color: '#9aa5b1' }],
+    '- Lampe en main : gâchette de cette main pour l’allumer.',
+    '- Cagoule en main : secoue la manette de haut en bas pour la sous-peser.',
+    '- Joystick vers l’avant : viser le sol, relâcher pour se téléporter. Gauche / droite : pivoter.',
+    '- Menu au poignet gauche : terminer le check.',
+    { text: `Anomalies : ${game.nAnom} sur toute la visite`, color: '#9aa5b1' }],
     buttons: [
       { label: 'Apprentissage', color: '#2f6fd6', action: () => startVR('learn') },
-      { label: 'Évaluation', color: '#7a4fd0', action: () => startVR('eval') }] });
-  bigPanel.mesh.visible = true; placeInFront(bigPanel.mesh, 1.3, -0.05);
+      { label: 'Évaluation', color: '#7a4fd0', action: () => startVR('eval') },
+      { label: 'Anomalies -', color: '#3a4656', action: () => { game.nAnom = Math.max(0, game.nAnom - 1); showVRIntro(); } },
+      { label: 'Anomalies +', color: '#3a4656', action: () => { game.nAnom = Math.min(5, game.nAnom + 1); showVRIntro(); } }] });
+  bigPanel.mesh.visible = true; placeInFront(bigPanel.mesh, 1.2, -0.05);
 }
-function startVR(mode) { bigPanel.mesh.visible = false; newGame(mode); }
-
+function startVR(mode) { bigPanel.mesh.visible = false; newGame(mode, game.nAnom); }
 let vrFrames = 0;
 function onVRReady() {
-  // Orienter le joueur vers le galley et le placer au point de départ
   const dir = new THREE.Vector3(); camera.getWorldDirection(dir);
-  const cur = Math.atan2(dir.x, dir.z);
-  snapTurn(0 - cur);
+  snapTurn(Math.PI - Math.atan2(dir.x, dir.z));
   teleportTo(START);
+  game.nAnom = parseInt($('nAnom').value, 10);
   showVRIntro();
 }
 
 /* =========================================================
-   Interface PC / mobile
+   Interface PC / mobile, boucle
    ========================================================= */
 let lastWrist = '';
 function updateHUD(force = false) {
   const n = Object.keys(game.answers).length;
-  const el = game.running ? (performance.now() - game.t0) / 1000 : (game.tEnd - game.t0) / 1000;
+  const el = Math.max(0, game.running ? (performance.now() - game.t0) / 1000 : (game.tEnd - game.t0) / 1000);
   const xr = renderer.xr.isPresenting;
-  $('hudProg').textContent = `Équipements vérifiés : ${n}/${stations.length}`;
-  $('hudTime').textContent = `Temps : ${fmtTime(Math.max(0, el))}`;
-  $('hudDate').textContent = `Date du jour : ${fmtDay(TODAY)}`;
+  $('hudProg').textContent = `Équipements contrôlés : ${n}/${stations.length}`;
+  $('hudTime').textContent = `Temps : ${fmtTime(el)}`;
+  $('hudInfo').textContent = `Température cabine : ${ctx.temp} °C - date : ${fmtDay(TODAY)}`;
   $('hud').style.display = (!xr && game.running) ? 'block' : 'none';
   $('joy').style.display = (!xr && game.running && IS_TOUCH && !game.inspecting) ? 'block' : 'none';
   if (xr && game.running) {
     const key = `${n}|${fmtTime(el)}`;
     if (key !== lastWrist || force) {
       lastWrist = key;
-      wristPanel.render({ title: `Check ${n}/${stations.length} - ${fmtTime(el)}`, fontSize: 40, layout: 'row',
-        buttons: [{ label: 'Terminer le check', color: '#b8392b', action: endGame }] });
+      wristPanel.render({ title: `${n}/${stations.length} - ${fmtTime(el)} - ${ctx.temp} °C`, fontSize: 38, layout: 'row', buttons: [{ label: 'Terminer le check', color: '#b8392b', action: endGame }] });
     }
   }
 }
-
-function startDesktop(mode) {
+function startDesktop(mode, nAnom) {
+  audio();
   $('start').style.display = 'none';
-  rig.position.copy(START); yaw = Math.PI; pitch = -0.12;
-  newGame(mode);
+  rig.position.copy(START); yaw = 0; pitch = -0.08;
+  newGame(mode, nAnom);
 }
-
-$('btnPlay').onclick = () => startDesktop(document.querySelector('input[name=mode]:checked').value);
+$('btnPlay').onclick = () => startDesktop(document.querySelector('input[name=mode]:checked').value, parseInt($('nAnom').value, 10));
 $('btnEnd').onclick = endGame;
 $('ctrlDesc').innerHTML = (IS_TOUCH
-  ? 'Téléphone / tablette : joystick en bas à gauche pour avancer, glisser pour regarder, toucher un équipement pour l’inspecter.'
-  : 'PC : ZQSD ou flèches pour se déplacer, cliquer-glisser pour regarder, cliquer sur un équipement (ou touche E) pour l’inspecter.')
-  + '<br>Casque (Quest) : bouton « Entrer en VR ». Joystick avant pour se téléporter, gâchette pour prendre un équipement et valider.';
-
-// Bouton VR
+  ? 'Téléphone : joystick en bas à gauche pour avancer, glisser pour regarder, toucher un équipement pour le contrôler.'
+  : 'PC : ZQSD ou flèches pour se déplacer, cliquer-glisser pour regarder, clic sur un équipement (ou touche E) pour le contrôler.')
+  + '<br>Casque Quest : « Entrer en VR ». Joystick avant pour se téléporter, gâchette pour contrôler et valider, bouton latéral pour prendre en main.';
 const btnVR = $('btnVR');
 if (navigator.xr) {
   navigator.xr.isSessionSupported('immersive-vr').then(ok => {
     if (!ok) return;
     btnVR.disabled = false; btnVR.textContent = 'Entrer en VR';
     btnVR.onclick = async () => {
-      try {
-        const session = await navigator.xr.requestSession('immersive-vr', { optionalFeatures: ['local-floor', 'bounded-floor'] });
-        await renderer.xr.setSession(session);
-      } catch (err) { btnVR.textContent = 'VR refusée : ' + err.message; }
+      audio();
+      try { const session = await navigator.xr.requestSession('immersive-vr', { optionalFeatures: ['local-floor', 'bounded-floor'] }); await renderer.xr.setSession(session); }
+      catch (err) { btnVR.textContent = 'VR refusée : ' + err.message; }
     };
   }).catch(() => {});
 }
@@ -1109,41 +1658,47 @@ renderer.xr.addEventListener('sessionstart', () => {
 renderer.xr.addEventListener('sessionend', () => {
   if (game.inspecting) closeInspect();
   bigPanel.mesh.visible = false; inspectPanel.mesh.visible = false; hoverLabel.mesh.visible = false; tpMarker.visible = false;
-  game.running = false;
-  camera.position.set(0, EYE, 0); camera.quaternion.identity();
-  rig.position.copy(START); yaw = Math.PI; pitch = -0.12;
+  game.running = false; camera.position.set(0, EYE, 0); camera.quaternion.identity();
+  rig.position.copy(START); yaw = 0; pitch = -0.08; rig.rotation.y = 0;
   $('start').style.display = 'flex';
 });
-
 addEventListener('resize', () => {
   camera.aspect = innerWidth / innerHeight; camera.fov = innerWidth < innerHeight ? 90 : 70; camera.updateProjectionMatrix();
   renderer.setSize(innerWidth, innerHeight);
 });
 
-/* =========================================================
-   Boucle principale
-   ========================================================= */
 let last = performance.now(), hudT = 0;
 renderer.setAnimationLoop(() => {
   const now = performance.now(), dt = Math.min(0.05, (now - last) / 1000); last = now;
-  const xr = renderer.xr.isPresenting;
-  for (const s of stations) if (s.update) s.update(now / 1000);
-  if (xr) { vrFrames++; if (vrFrames === 3) onVRReady(); updateVR(); }
+  const t = now / 1000, xr = renderer.xr.isPresenting;
+  for (const s of stations) {
+    if (s.b.update) s.b.update(t);
+    if (s.anim && !s.held) {
+      const e = t - s.anim.t0, k = Math.exp(-e * 5);
+      if (e > 0.9) { s.item.rotation.set(0, 0, s.b.tilt || 0); s.anim = null; }
+      else { s.item.rotation.z = (s.b.tilt || 0) + s.anim.amp * Math.sin(e * 35) * k; s.item.rotation.x = s.anim.amp * 0.5 * Math.sin(e * 29) * k; }
+    }
+  }
+  if (xr) { vrFrames++; if (vrFrames === 3) onVRReady(); updateVR(dt); }
   else updateDesktop(dt);
   hudT += dt; if (hudT > 0.25) { hudT = 0; updateHUD(); }
-  if (!xr && game.inspecting && !game.inspecting.vr) {
+  if (!xr && game.inspecting && !game.inspecting.vr && game.inspecting.st.held) {
     rig.updateMatrixWorld(true);
     camera.getWorldPosition(viewAnchor.position); camera.getWorldQuaternion(viewAnchor.quaternion);
+    const portrait = innerHeight > innerWidth;
+    let by = 0;
+    if (pivotAnim) { const e = t - pivotAnim.t0; if (e > 0.8) pivotAnim = null; else by = pivotAnim.amp * Math.sin(e * 28) * Math.exp(-e * 4); }
+    viewPivot.position.set(0, (portrait ? viewDist * 0.42 : -0.02) + by + viewPan, portrait ? -viewDist * 1.4 : -viewDist);
     renderer.autoClear = false; renderer.clear(); renderer.render(scene, camera);
     renderer.clearDepth(); renderer.render(overlay, camera); renderer.autoClear = true;
   } else renderer.render(scene, camera);
 });
 
-// Prêt
-newGame('learn'); game.running = false;
+newGame('learn', 0); game.running = false;
 $('loading').style.display = 'none';
 $('start').style.display = 'flex';
-window.__cabine = { game, stations, rig, camera, renderer, newGame, openInspect, answer, endGame, controllers, walkable, inspectPanel, bigPanel, wristPanel };
+window.__setView = (y, p) => { yaw = y; pitch = p; };
+window.__cabine = { game, stations, rig, camera, renderer, newGame, openInspect, answer, endGame, controllers, walkable, inspectPanel, bigPanel, wristPanel, doAction, emer, SOLIDS, ctx };
 </script>
 </body>
 </html>
