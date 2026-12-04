@@ -1001,7 +1001,7 @@ function bExt() {
   const seal = put(I, sealTag(), -0.038, 0.38, 0.028, o.keep);
   const L = canvasTex(320, 300); put(I, curvedLabel(0.0558, 0.13, 1.7, L.tex), 0, 0.17, 0);
   strapBands(F, 0.112, 0.112, [0.08, 0.26], 0.36, 0.065);
-  return { ...o, size: [0.17, 0.44, 0.15], view: 0.55, take: true, parts: { pin, seal },
+  return { ...o, size: [0.17, 0.44, 0.15], view: 0.55, take: true, grip: [0, 0.35, 0], parts: { pin, seal },
     apply(d, c) {
       I.visible = d !== 'absent'; pin.visible = seal.visible = d !== 'plomb'; cap.visible = d === 'buse';
       this.tilt = tiltOf(d); I.rotation.z = this.tilt;
@@ -1115,7 +1115,7 @@ function bLamp() {
   for (const y of [0.04, 0.11]) { const g = new THREE.Group(); const c = new THREE.Mesh(new THREE.TorusGeometry(0.0225, 0.0035, 6, 16, Math.PI * 1.4), M.metal); c.rotation.x = Math.PI / 2; g.add(c); g.rotation.y = Math.PI; g.position.y = y; F.add(g); }
   const chg = put(F, sph(0.005, basic(0x1e5e2a)), 0.026, 0.19, -0.024, o.keepF); chg.userData.dyn = true;
   let on = false, broken = false;
-  const self = { ...o, size: [0.1, 0.24, 0.1], view: 0.32, take: true, actions: ['allumer'],
+  const self = { ...o, size: [0.1, 0.24, 0.1], view: 0.32, take: true, grip: [0, 0.09, 0], actions: ['allumer'],
     apply(d) { I.visible = d !== 'absent'; broken = d === 'panne'; self.reset(); },
     update(t) { chg.material.color.setHex((t % 2) < 0.25 ? 0x46ff70 : 0x1e5e2a); },
     action(a) {
@@ -1870,15 +1870,7 @@ function hold(st) {
   const ins = game.inspecting; st.held = true;
   const c = st.icenter;
   if (ins.vr) {
-    // Orientation calée sur le rayon de la manette : face avant vers l'utilisateur, haut vers le haut, quel que soit le modèle de manette
-    const ctrl = ins.ctrl, grip = ctrl.userData.grip;
-    grip.add(st.item); ctrl.updateMatrixWorld(true); grip.updateMatrixWorld(true);
-    const qr = ctrl.getWorldQuaternion(new THREE.Quaternion()), qg = grip.getWorldQuaternion(new THREE.Quaternion());
-    const ql = qg.clone().invert().multiply(qr);
-    st.item.quaternion.copy(ql);
-    const fwd = new THREE.Vector3(0, 0, -1).applyQuaternion(qr), up = new THREE.Vector3(0, 1, 0).applyQuaternion(qr);
-    const centerW = ctrl.getWorldPosition(new THREE.Vector3()).addScaledVector(fwd, 0.07 + st.size[2] * 0.5).addScaledVector(up, 0.02);
-    st.item.position.copy(grip.worldToLocal(centerW)).sub(c.clone().applyQuaternion(ql));
+    placeInHand(st, ins.ctrl); // tenu dans la main virtuelle, face avant vers l'utilisateur
   } else {
     viewDist = st.b.view || 0.5; viewPan = 0;
     viewPivot.rotation.set(0, 0, 0); viewPivot.add(st.item);
@@ -2161,6 +2153,40 @@ function updateModes() {
   if (locPanel.mesh.visible && (!game.running || (game.mode !== 'loc' && game.dest !== 'feu') || !renderer.xr.isPresenting)) locPanel.mesh.visible = false;
 }
 
+// ---------- Prise en main VR : l'objet est tenu par la main virtuelle ----------
+// Repère « grip » WebXR, identique pour les deux mains : creux du poing et axe des doigts refermés, mesurés sur le modèle de main
+const FIST_C = new THREE.Vector3(-0.008, -0.003, -0.028), FIST_UP = new THREE.Vector3(0, 0.52, -0.855).normalize(); // main droite (x en miroir pour la gauche)
+// Encombrement des seules parties visibles de l'objet, dans son propre repère (un faisceau éteint ou un témoin masqué ne comptent pas)
+function visibleBox(it) {
+  it.updateMatrixWorld(true);
+  const inv = it.matrixWorld.clone().invert(), bb = new THREE.Box3(), tmp = new THREE.Box3(), m4 = new THREE.Matrix4();
+  (function walk(o) {
+    if (!o.visible) return;
+    if (o.geometry && !(o.material && o.material.transparent && o.material.opacity < 0.5)) {
+      if (!o.geometry.boundingBox) o.geometry.computeBoundingBox();
+      bb.union(tmp.copy(o.geometry.boundingBox).applyMatrix4(m4.multiplyMatrices(inv, o.matrixWorld)));
+    }
+    o.children.forEach(walk);
+  })(it);
+  return bb;
+}
+// Haut de l'objet le long de l'axe du poing, face avant tournée vers l'utilisateur ;
+// point de préhension (repère objet) dans le creux du poing : point propre à l'objet (col, corps) ou bord côté paume
+function placeInHand(st, ctrl, extraQ) {
+  const it = st.item, grip = ctrl.userData.grip, side = ctrl.userData.handedness === 'left' ? -1 : 1;
+  const bb = visibleBox(it), bc = bb.getCenter(new THREE.Vector3()), bs = bb.getSize(new THREE.Vector3());
+  grip.add(it); ctrl.updateMatrixWorld(true); grip.updateMatrixWorld(true);
+  const qr = ctrl.getWorldQuaternion(new THREE.Quaternion()), qg = grip.getWorldQuaternion(new THREE.Quaternion());
+  const back = new THREE.Vector3(0, 0, 1).applyQuaternion(qg.clone().invert().multiply(qr)); // arrière du rayon, dans le repère grip
+  const up = FIST_UP.clone(), front = back.addScaledVector(up, -back.dot(up));
+  if (front.lengthSq() < 1e-4) front.set(0, 1, 0); front.normalize();
+  const q = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3().crossVectors(up, front), up, front));
+  if (extraQ) q.multiply(extraQ);
+  it.quaternion.copy(q);
+  const g = st.b.grip ? new THREE.Vector3(...st.b.grip) : new THREE.Vector3(bc.x + (bs.x > 0.1 ? side * (bs.x / 2 - 0.02) : 0), bc.y, bc.z);
+  it.position.set(FIST_C.x * side, FIST_C.y, FIST_C.z).sub(g.applyQuaternion(q));
+}
+
 /* =========================================================
    Atelier feu toilettes : déroulement, lutte, débriefing
    Séquence générique provisoire : à remplacer par la procédure de référence (une seule liste ci-dessous)
@@ -2229,15 +2255,9 @@ function takeTool(st, ctrl) {
   if (F.tool) dropTool();
   if (!st.item.visible || st.charge <= 0) { fireMsg('Cet extincteur est vide.'); return; }
   F.tool = st; st.held = true; F.used.add(st.id);
-  const it = st.item, c = st.icenter;
+  const it = st.item;
   if (ctrl) {
-    const grip = ctrl.userData.grip; grip.add(it); ctrl.updateMatrixWorld(true); grip.updateMatrixWorld(true);
-    const qr = ctrl.getWorldQuaternion(new THREE.Quaternion()), qg = grip.getWorldQuaternion(new THREE.Quaternion());
-    const ql = qg.clone().invert().multiply(qr).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.PI / 2));
-    it.quaternion.copy(ql);
-    const fwd = new THREE.Vector3(0, 0, -1).applyQuaternion(qr), up = new THREE.Vector3(0, 1, 0).applyQuaternion(qr);
-    const cw = ctrl.getWorldPosition(new THREE.Vector3()).addScaledVector(fwd, 0.08).addScaledVector(up, -0.12);
-    it.position.copy(grip.worldToLocal(cw)).sub(c.clone().applyQuaternion(ql));
+    placeInHand(st, ctrl, new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.PI / 2)); // tenu par le col, buse vers l'avant
     st.ctrl = ctrl;
   } else {
     camera.add(it); it.rotation.set(0, Math.PI / 2, 0); it.position.set(0.24, -0.58, -0.5); st.ctrl = null;
@@ -2839,7 +2859,7 @@ function updateVR(dt) {
     if (u.hand && u.inputSource && u.inputSource.gamepad) {
       const b = u.inputSource.gamepad.buttons;
       let tr = b[0] ? b[0].value : 0, sq = b[1] ? b[1].value : 0;
-      if (holdingCtrl(ctrl)) { tr = Math.max(tr, 0.55); sq = Math.max(sq, 0.75); }
+      if (holdingCtrl(ctrl) || (F.tool && F.tool.ctrl === ctrl)) { tr = Math.max(tr, 0.55); sq = Math.max(sq, 0.75); }
       u.hand.setCurl(tr, sq);
     }
     tmpM.identity().extractRotation(ctrl.matrixWorld);
