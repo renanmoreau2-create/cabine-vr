@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>Cabine VR Falcon 900B - check du matériel de sécurité (V2)</title>
+<title>Cabine VR</title>
 <link rel="icon" href="data:,">
 <style>
   html,body{margin:0;height:100%;overflow:hidden;background:#0f1318;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#e8ecf1}
@@ -53,15 +53,16 @@
 <div id="loading">Chargement de la cabine...</div>
 
 <div id="start" class="overlay" style="display:none"><div class="card">
-  <h1>Cabine VR Falcon 900B - check du matériel de sécurité</h1>
-  <p class="small">Version 2 - cabine générique - prototype de formation</p>
-  <p>Tu es sur le parking. Choisis l'avion, rejoins son escalier, puis contrôle le matériel de sécurité, objet par objet, avec les gestes de vérification : manomètre de la bouteille O2 au seuil de porte, cabine, éclairages de secours (y compris sur et sous l'aile droite). Déclare chaque équipement conforme ou non conforme, puis termine le check pour ton compte rendu.</p>
-  <h2>Avion (parking, de gauche à droite)</h2>
+  <h1>Cabine VR</h1>
+  <p class="small">Prototype de formation</p>
+  <p>Outil d'entraînement au check du matériel de sécurité PNC : mémoriser l'emplacement des équipements à bord, s'approprier les gestes de contrôle, s'exercer à détecter les anomalies et à en rendre compte. Chacun s'entraîne à son rythme, en mode apprentissage ou évaluation, en complément de la formation en salle et sur avion.</p>
+  <h2>Destination</h2>
   <div class="planes" id="planes"></div>
   <h2>Mode</h2>
   <div class="modes">
     <label><input type="radio" name="mode" value="learn" checked> Apprentissage : les points de contrôle sont affichés</label>
     <label><input type="radio" name="mode" value="eval"> Évaluation : aucun rappel</label>
+    <label id="locLabel"><input type="radio" name="mode" value="loc"> Localisation : retrouver de mémoire où se trouve chaque équipement (avion)</label>
   </div>
   <h2>Anomalies sur l'ensemble de la visite</h2>
   <p><select id="nAnom"><option>0</option><option>1</option><option>2</option><option selected>3</option><option>4</option><option>5</option></select>
@@ -72,11 +73,11 @@
     <button class="btn" id="btnPlay">Commencer</button>
     <button class="btn vr" id="btnVR" disabled>VR non disponible</button>
   </div>
-  <p class="small" style="margin-top:12px">Cabine générique. Contenu à valider par un instructeur PNC ; ne remplace ni la documentation ni les procédures en vigueur.</p>
+  <p class="small" style="margin-top:12px">Avions du parking (types et dimensions) : informations issues de sources ouvertes sur internet. La cabine est un aménagement générique et simplifié, conçu à des fins pédagogiques : elle ne constitue pas une documentation de référence et ne remplace ni la documentation ni les procédures en vigueur.</p>
 </div></div>
 
 <div id="hud">
-  <div><b>Check matériel de sécurité - Falcon 900B n°2</b></div>
+  <div><b id="hudTitle">Cabine VR</b></div>
   <div id="hudProg"></div>
   <div id="hudTime"></div>
   <div class="small" id="hudInfo"></div>
@@ -319,8 +320,8 @@ const overlay = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(innerWidth < innerHeight ? 90 : 70, innerWidth / innerHeight, 0.05, 900);
 const rig = new THREE.Group(); rig.add(camera); scene.add(rig);
 const EYE = 1.6, EYE_CROUCH = 0.95, GROUND = -1.3;
-// Parking : point de vue d'ensemble (menu) ; départ du check au pied de l'escalier du n°2
-const PANO = new THREE.Vector3(-80, GROUND, -48), PANO_YAW = Math.PI;
+// Parking : point de vue d'ensemble (menu) ; départ du check au pied de l'escalier du Falcon 900B générique
+const PANO = new THREE.Vector3(-50, GROUND, -46), PANO_YAW = Math.PI;
 const START = new THREE.Vector3(-7.5, GROUND, 1.13), START_YAW = -Math.PI / 2;
 let yaw = 0, pitch = -0.08, crouch = false, eyeH = EYE;
 camera.position.set(0, EYE, 0);
@@ -352,6 +353,7 @@ const PROF = [...HALF.map(p => ({ x: -p.x, y: p.y })), ...HALF.slice(0, -1).reve
 const Z0 = -1.9, Z1 = 10.11;
 
 const STATIC = new THREE.Group(); scene.add(STATIC);
+const OUTDOOR = [STATIC]; let SHELL = null;
 // Plan du panneau plafond du cockpit
 const OH = { rx: 1.246, p0: new THREE.Vector3(0, 1.685, -1.30) };
 OH.u = new THREE.Vector3(0, Math.cos(OH.rx), Math.sin(OH.rx));
@@ -428,7 +430,7 @@ function sweep(ring, zs, xform, holeFn, colorFn, closed) {
 
 function buildShell() {
   const zs = []; for (let z = Z0; z < Z1 - 1e-6; z += 0.04) zs.push(z); zs.push(Z1);
-  scene.add(new THREE.Mesh(sweep(PROF, zs, null, isHoleIn, null, false), new THREE.MeshLambertMaterial({ color: C.shell, side: THREE.DoubleSide })));
+  SHELL = new THREE.Mesh(sweep(PROF, zs, null, isHoleIn, null, false), new THREE.MeshLambertMaterial({ color: C.shell, side: THREE.DoubleSide })); scene.add(SHELL); OUTDOOR.push(SHELL);
   const shp = new THREE.Shape(PROF.map(p => new THREE.Vector2(p.x, p.y)));
   const back = new THREE.Mesh(new THREE.ShapeGeometry(shp), matC(0xd9d5cc)); back.position.z = Z1; back.rotation.y = Math.PI; STATIC.add(back);
   const front = new THREE.Mesh(new THREE.ShapeGeometry(shp), matC(0xd9d5cc)); front.position.z = Z0; STATIC.add(front);
@@ -436,7 +438,7 @@ function buildShell() {
   const sky = canvasTex(64, 128), sc = sky.ctx, gr = sc.createLinearGradient(0, 0, 0, 128);
   gr.addColorStop(0, '#7fb2e6'); gr.addColorStop(0.55, '#cfe3f5'); gr.addColorStop(1, '#eef3f7');
   sc.fillStyle = gr; sc.fillRect(0, 0, 64, 128); sky.tex.needsUpdate = true;
-  const paneMat = new THREE.MeshBasicMaterial({ map: sky.tex }); const PANES = new THREE.Group(); scene.add(PANES);
+  const paneMat = new THREE.MeshBasicMaterial({ map: sky.tex }); const PANES = new THREE.Group(); scene.add(PANES); OUTDOOR.push(PANES);
   for (const w of WINDOWS) {
     const ry = w.side > 0 ? -Math.PI / 2 : Math.PI / 2;
     const m = new THREE.Mesh(ringGeo, matC(C.trim)); m.scale.set(w.a, w.b, 1);
@@ -458,16 +460,14 @@ function pointInPoly(x, z, poly) {
 
 /* =========================================================
    Parking : flotte (identifications publiques, sources ouvertes) et extérieurs génériques
-   Ordre de gauche à droite vu depuis le parking. Seul le n°2 est visitable.
+   Quatre types génériques, sans identification, de gauche à droite. Cabines génériques ; seul le Falcon 900B est modélisé pour l'instant.
    ========================================================= */
+const fleetName = P => P.label;
 const FLEET = [
-  { id: 'n2', type: 'F900', label: 'Falcon 900B', num: '2', reg: 'F-RAFP', x: 0, visit: true },
-  { id: 'n4', type: 'F900', label: 'Falcon 900B', num: '4', reg: 'F-RAFQ', x: -24.5 },
-  { id: 'n145', type: 'F900', label: 'Falcon 900EX', num: '145', reg: '', x: -49 },
-  { id: 'n200', type: 'F900', label: 'Falcon 900EX', num: '200', reg: '', x: -73.5 },
-  { id: 'n68', type: 'F7X', label: 'Falcon 7X', num: '68', reg: 'F-RAFA', x: -102 },
-  { id: 'n86', type: 'F7X', label: 'Falcon 7X', num: '86', reg: 'F-RAFB', x: -133.5 },
-  { id: 'n240', type: 'A330', label: 'Airbus A330-200', num: '240', reg: 'F-RARF', x: -183, z: -3.3 }
+  { id: 'f900b', type: 'F900', label: 'Falcon 900B', x: 0, visit: true },
+  { id: 'f900ex', type: 'F900', label: 'Falcon 900EX', x: -24.5 },
+  { id: 'f7x', type: 'F7X', label: 'Falcon 7X', x: -52.3 },
+  { id: 'a330', type: 'A330', label: 'Airbus A330-200', x: -101.6, z: -3.3 }
 ];
 const F900_WIN_R = [], F7X_WIN = [], A330_WIN = [];
 for (let i = 0; i < 14; i++) { const z = 2.7 + i * 0.6; F7X_WIN.push({ side: -1, z, y: 1.12, a: 0.15, b: 0.19 }); if (z < 5.9 || z > 7.0) F7X_WIN.push({ side: 1, z, y: 1.12, a: 0.15, b: 0.19 }); }
@@ -505,7 +505,7 @@ const JETS = {
 const RING_O = [...HALFO.map(p => ({ x: p.x, y: p.y })), ...HALFO.slice(1, -1).reverse().map(p => ({ x: -p.x, y: p.y }))];
 const hullColorY = y => (y > 0.42 && y < 0.56) ? 0x34465f : (y > 0.6 && y < 0.63) ? 0x9aa6b8 : (y < -0.25) ? 0xd5d9de : 0xf3f4f6;
 const NAC_PROF = [[0.0, 0], [0.36, 0.02], [0.47, 0.25], [0.49, 1.0], [0.46, 2.2], [0.34, 2.85], [0.0, 2.86]];
-const PARK = new THREE.Group(); scene.add(PARK);
+const PARK = new THREE.Group(); scene.add(PARK); OUTDOOR.push(PARK);
 const HULL_GEOS = [];
 // Atlas : numéros de dérive et panneaux d'information (un seul matériau chacun)
 function makeAtlas(n, cw, ch, cols, draw) {
@@ -521,7 +521,6 @@ function atlasPlane(w, h, r) {
 }
 const NUM_ATLAS = makeAtlas(FLEET.length, 256, 128, 4, (c, i, w, h) => {
   c.fillStyle = '#f3f4f6'; c.fillRect(0, 0, w, h);
-  c.fillStyle = '#2a3442'; c.font = 'bold 92px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(FLEET[i].num, w / 2, h / 2 + 4);
 });
 const SIGN_ATLAS = makeAtlas(FLEET.length, 512, 340, 4, (c, i, w, h) => {
   const P = FLEET[i], ok = !!P.visit;
@@ -529,12 +528,11 @@ const SIGN_ATLAS = makeAtlas(FLEET.length, 512, 340, 4, (c, i, w, h) => {
   c.fillStyle = ok ? '#2e9d48' : '#5b636e'; c.fillRect(0, 0, w, 14); c.fillRect(0, h - 78, w, 78);
   c.textAlign = 'center'; c.textBaseline = 'middle';
   c.fillStyle = ok ? '#ffffff' : '#c4c9cf'; c.font = 'bold 54px sans-serif'; c.fillText(P.label.toUpperCase(), w / 2, 78);
-  c.font = 'bold 60px sans-serif'; c.fillText('n° ' + P.num, w / 2, 150);
-  c.fillStyle = ok ? '#cfe3f5' : '#9aa1a9'; c.font = 'bold 40px sans-serif'; c.fillText(P.reg || ' ', w / 2, 212);
+  c.font = 'bold 50px sans-serif'; c.fillText('CABINE GÉNÉRIQUE', w / 2, 165);
   c.fillStyle = '#ffffff'; c.font = 'bold 40px sans-serif'; c.fillText(ok ? 'VISITE DISPONIBLE' : 'NON MODÉLISÉ', w / 2, h - 39);
 });
-const DECALS = new THREE.Group(); scene.add(DECALS);
-const SIGNS = new THREE.Group(); scene.add(SIGNS);
+const DECALS = new THREE.Group(); scene.add(DECALS); OUTDOOR.push(DECALS);
+const SIGNS = new THREE.Group(); scene.add(SIGNS); OUTDOOR.push(SIGNS);
 const numMat = new THREE.MeshLambertMaterial({ map: NUM_ATLAS.tex });
 const signMat = new THREE.MeshBasicMaterial({ map: SIGN_ATLAS.tex });
 
@@ -584,7 +582,7 @@ function buildJet(P, idx, opt = {}) {
   // Dérive et numéro de série
   const fg = new THREE.ExtrudeGeometry(new THREE.Shape(S.fin.map(p => new THREE.Vector2(p[0], p[1]))), { depth: S.finT, bevelEnabled: false });
   fg.rotateY(-Math.PI / 2); fg.translate(S.finT / 2, 0, 0); g.add(new THREE.Mesh(fg, white));
-  for (const s of [-1, 1]) {
+  if (P.num) for (const s of [-1, 1]) {
     const nm = new THREE.Mesh(atlasPlane(S.finNum.w, S.finNum.h, NUM_ATLAS.rect(idx)), numMat);
     nm.position.set(P.x + s * (S.finT / 2 + 0.015), gy + S.finNum.y, pz + S.finNum.z); nm.rotation.y = s * Math.PI / 2; DECALS.add(nm);
   }
@@ -663,8 +661,8 @@ function addPoly(P, pts) { const ox = P.x, oz = P.z || 0; EXT_POLYS.push(pts.map
 function buildParking() {
   FLEET.forEach((P, i) => buildJet(P, i, { open: !!P.visit }));
   // Fuselages fusionnés (couleurs de sommets)
-  scene.add(new THREE.Mesh(mergeGeometries(HULL_GEOS, false), new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide })));
-  // F900B n°2 : escalier de la porte (porte ouverte)
+  { const hm = new THREE.Mesh(mergeGeometries(HULL_GEOS, false), new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide })); scene.add(hm); OUTDOOR.push(hm); }
+  // Falcon 900B générique : escalier de la porte (porte ouverte)
   const n2 = PARK;
   for (let i = 0; i < 6; i++) { const y = -0.186 * (i + 1), x = -1.43 - i * 0.26; bx(x - 0.13, x + 0.13, y - 0.035, y, 0.89, 1.38, 0x9aa0a6, { ext: true, parent: n2 }); }
   for (const z of [0.875, 1.395]) {
@@ -678,18 +676,18 @@ function buildParking() {
   c.strokeStyle = '#5f646a'; c.lineWidth = 3; c.strokeRect(1.5, 1.5, 253, 253);
   T.tex.wrapS = T.tex.wrapT = THREE.RepeatWrapping; T.tex.repeat.set(900 / 6, 700 / 6); T.tex.anisotropy = 8;
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(900, 700), new THREE.MeshLambertMaterial({ map: T.tex }));
-  ground.rotation.x = -Math.PI / 2; ground.position.set(-90, GROUND, 40); scene.add(ground);
-  const ENV = new THREE.Group(); scene.add(ENV);
-  bx(-150, 8, GROUND, GROUND + 15, 38, 80, 0xb9c0c8, { ext: true, parent: ENV });
-  bx(-152, 10, GROUND + 15, GROUND + 16.5, 36, 82, 0x8d959e, { ext: true, parent: ENV });
-  for (let i = 0; i < 8; i++) { const x0 = -146 + i * 19.2; bx(x0, x0 + 18.4, GROUND, GROUND + 12.5, 37.9, 38.0, i % 2 ? 0x7f8a96 : 0x8b96a2, { ext: true, parent: ENV }); }
-  bx(-150, 8, GROUND + 12.5, GROUND + 13.2, 37.85, 38.0, 0x4d5560, { ext: true, parent: ENV });
-  for (const x of [-12.2, -61.2, -117.5]) {
+  ground.rotation.x = -Math.PI / 2; ground.position.set(-90, GROUND, 40); scene.add(ground); OUTDOOR.push(ground);
+  const ENV = new THREE.Group(); scene.add(ENV); OUTDOOR.push(ENV);
+  bx(-150, 8, GROUND, GROUND + 15, 62, 104, 0xb9c0c8, { ext: true, parent: ENV });
+  bx(-152, 10, GROUND + 15, GROUND + 16.5, 60, 106, 0x8d959e, { ext: true, parent: ENV });
+  for (let i = 0; i < 8; i++) { const x0 = -146 + i * 19.2; bx(x0, x0 + 18.4, GROUND, GROUND + 12.5, 61.9, 62.0, i % 2 ? 0x7f8a96 : 0x8b96a2, { ext: true, parent: ENV }); }
+  bx(-150, 8, GROUND + 12.5, GROUND + 13.2, 61.85, 62.0, 0x4d5560, { ext: true, parent: ENV });
+  for (const x of [-12.2, -38.4]) {
     bx(x - 0.2, x + 0.2, GROUND, GROUND + 22, 28, 28.4, 0x9aa0a6, { ext: true, parent: ENV });
     bx(x - 1.2, x + 1.2, GROUND + 22, GROUND + 22.6, 27.6, 28.8, 0x5d6268, { ext: true, parent: ENV });
     EXT_POLYS.push([[x - 0.5, 27.7], [x + 0.5, 27.7], [x + 0.5, 28.7], [x - 0.5, 28.7]]);
   }
-  EXT_POLYS.push([[-152, 36], [10, 36], [10, 82], [-152, 82]]);
+  EXT_POLYS.push([[-152, 60], [10, 60], [10, 106], [-152, 106]]);
   bx(-270, 60, GROUND + 0.02, GROUND + 0.025, -76, -75.8, 0xe8c23a, { ext: true, parent: ENV });
   bake(ENV); bake(PARK, new Set(), false); bake(DECALS, new Set(), true); bake(SIGNS, new Set(), true);
 }
@@ -697,8 +695,8 @@ function buildParking() {
 /* =========================================================
    Cabine générique Falcon 900B
    ========================================================= */
-function chair(x, z, face, w) {
-  const ang = FACE[face], g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = ang; STATIC.add(g);
+function chair(x, z, face, w, opt = {}) {
+  const ang = FACE[face], g = new THREE.Group(); g.position.set(x, opt.y || 0, z); g.rotation.y = ang; (opt.parent || STATIC).add(g);
   const add = (W, H, D, px, py, pz, col, rx = 0, r = 0.03) => { const m = rbox(W, H, D, r, matC(col)); m.position.set(px, py, pz); m.rotation.x = rx; g.add(m); };
   add(w - 0.12, 0.3, 0.46, 0, 0.15, -0.02, 0x3a3d42, 0, 0.02);
   add(w - 0.1, 0.13, 0.54, 0, 0.375, 0.03, C.leather, 0, 0.05);
@@ -707,7 +705,7 @@ function chair(x, z, face, w) {
   for (const s of [-1, 1]) { add(0.075, 0.07, 0.5, s * (w / 2 - 0.04), 0.6, -0.02, C.leatherD, 0, 0.03); add(0.06, 0.2, 0.46, s * (w / 2 - 0.04), 0.47, -0.03, C.leather, 0, 0.02); }
   const hw = w / 2, d0 = -0.36, d1 = 0.31, cs = Math.cos(ang), sn = Math.sin(ang);
   const pts = [[-hw, d0], [hw, d0], [-hw, d1], [hw, d1]].map(([lx, lz]) => [x + lx * cs + lz * sn, z - lx * sn + lz * cs]);
-  SOLIDS.push([Math.min(...pts.map(p => p[0])), Math.max(...pts.map(p => p[0])), Math.min(...pts.map(p => p[1])), Math.max(...pts.map(p => p[1]))]);
+  (opt.solids || SOLIDS).push([Math.min(...pts.map(p => p[0])), Math.max(...pts.map(p => p[0])), Math.min(...pts.map(p => p[1])), Math.max(...pts.map(p => p[1]))]);
 }
 function table(x, z, w, dz) {
   bx(x - 0.03, x + 0.03, 0, 0.68, z - 0.03, z + 0.03, C.metal);
@@ -919,7 +917,7 @@ function emerEl(kind, x, y, z, ang, opt = {}) {
   if (kind === 'dome' || opt.down) spr.position.y = -0.06; else spr.position.z = 0.04;
   g.add(spr);
   const extra = opt.extra || null; if (extra) { extra.visible = false; scene.add(extra); }
-  const el = { name: opt.name, setLit(b) { mesh.material.color.setHex(b ? onC : offC); spr.visible = b; if (extra) extra.visible = b; } };
+  const el = { name: opt.name, group: g, setLit(b) { mesh.material.color.setHex(b ? onC : offC); spr.visible = b; if (extra) extra.visible = b; } };
   emer.els.push(el); emer.candidates.push(emer.els.length - 1);
   return el;
 }
@@ -1094,17 +1092,6 @@ function bGoggles() {
   put(I, box(0.16, 0.008, 0.01, M.black), 0, 0.045, -0.012);
   put(F, box(0.18, 0.13, 0.006, M.metal), 0, 0.065, -0.03);
   return { ...o, size: [0.2, 0.14, 0.08], view: 0.35, take: true, apply(d) { I.visible = d !== 'absent'; } };
-}
-function bKeys() {
-  const o = mk(), I = o.item, F = o.fixture;
-  put(F, rbox(0.07, 0.11, 0.012, 0.004, M.dark), 0, 0.055, -0.006);
-  put(F, staticLabel(0.06, 0.016, [{ t: 'CLÉS AVION', c: '#fff' }], '#2a2d31', null, 200), 0, 0.098, 0.0005);
-  put(F, cyl(0.003, 0.003, 0.025, M.chrome, 6), 0, 0.08, 0.012).rotation.x = Math.PI / 2;
-  put(I, new THREE.Mesh(new THREE.TorusGeometry(0.014, 0.0025, 6, 16), M.chrome), 0, 0.068, 0.02);
-  put(I, box(0.01, 0.045, 0.003, matP(0xc9a227, 60)), -0.007, 0.035, 0.024);
-  put(I, box(0.01, 0.04, 0.003, M.chrome), 0.008, 0.038, 0.024);
-  put(I, staticLabel(0.035, 0.05, [{ t: 'CLÉS', c: '#fff' }], '#c62828', null, 100), 0.026, 0.03, 0.025);
-  return { ...o, size: [0.1, 0.14, 0.06], view: 0.22, take: true, apply(d) { I.visible = d !== 'absent'; } };
 }
 function bQdMask() {
   const o = mk(), F = o.fixture;
@@ -1401,7 +1388,6 @@ const DEFS = [
   // Cockpit
   { id: 'ext_cp', name: 'Extincteur (cockpit)', b: bExt, p: [-0.50, 0.22, -0.05], face: 'fwd', mount: 'wall', ck: 'ext' },
   { id: 'gloves_cp', name: 'Gants ignifugés (cockpit)', b: bGloves, p: [-0.86, 0.92, -0.05], face: 'fwd', mount: 'wall', ck: 'gloves' },
-  { id: 'keys', name: 'Clés avion', b: bKeys, p: [-0.58, 1.12, -0.05], face: 'fwd', mount: 'wall', ck: 'simple' },
   { id: 'axe', name: 'Hache de bord', b: bAxe, p: [0.88, 0.45, -0.05], face: 'fwd', mount: 'wall', ck: 'gloves' },
   { id: 'ff', name: 'Bouteille (blanche) + masque full face', b: bFullFace, p: [0.62, 0.22, -0.05], face: 'fwd', mount: 'wall', ck: 'ff' },
   { id: 'vest_cdb', name: 'Gilet PNT (place gauche)', b: () => bVest('GILET'), p: [-0.78, 0.08, -0.97], face: 'right', mount: 'wall', ck: 'vestc' },
@@ -1446,6 +1432,76 @@ const SEATS = [
   [13, -0.97, 8.86, 'right', 0.48, 'divan'], [14, 0.97, 8.86, 'left', 0.48, 'divan']
 ];
 for (const [n, x, z, face, top, kind] of SEATS) DEFS.push({ id: 'seat' + n, name: `${n <= 8 ? 'Siège' : 'Place'} ${n} : gilet + ceinture`, b: () => bSeat(top, kind), p: [x, 0, z], face, mount: 'free', ck: 'seat' });
+DEFS.forEach(d => { d.zone = 'f900b'; });
+// Intitulés du mode localisation : l'équipement et sa zone, jamais l'emplacement exact
+const LOC_NAME = {
+  ext_cp: 'Extincteur du cockpit', gloves_cp: 'Gants ignifugés du cockpit', axe: 'Hache de bord', ff: 'Bouteille + masque full face',
+  vest_cdb: 'Gilet du pilote de gauche', vest_cop: 'Gilet du pilote de droite', lamp_cdb: 'Lampe du pilote de gauche', lamp_cop: 'Lampe du pilote de droite',
+  gog_l: 'Lunettes anti-fumée du pilote de gauche', gog_r: 'Lunettes anti-fumée du pilote de droite', emer: 'Commande d’éclairage de secours',
+  scott: 'Bouteille O2 portative', hood_cc: 'Cagoule de l’avant', vest_pnc: 'Gilet PNC', gog_cc: 'Lunettes anti-fumée PNC', belt_ext: 'Rallonge ceinture',
+  bag: 'Sac de confinement', lamp_pnc: 'Lampe PNC', qdmask: 'Masque à pose rapide PNC', o2key: 'Clé O2', o2ext: 'Manomètre de la bouteille O2 avion',
+  ext_cs: 'Extincteur de la cabine', gloves_cs: 'Gants ignifugés de la cabine', lifeline: 'Life line et épingle de l’issue d’aile',
+  raft_l: 'Canot de sauvetage (côté gauche)', raft_r: 'Canot de sauvetage (côté droit)', vestx_l: 'Gilet supplémentaire (côté gauche)', vestx_r: 'Gilet supplémentaire (côté droit)',
+  maladie: 'Kit maladie infectieuse', kit: 'Trousse de premiers secours', hood_ar: 'Cagoule de l’arrière', trauma: 'Kit trauma', aed: 'DAE'
+};
+DEFS.forEach(d => { if (LOC_NAME[d.id]) d.locName = LOC_NAME[d.id]; });
+
+/* Atelier matériel (bac à sable) : un exemplaire de chaque type d'équipement, sur son support, à hauteur de poitrine */
+const AT = { x0: 400, x1: 412, z0: -4.5, z1: 4.5, h: 3.0 };
+const AT_SOLIDS = [];
+const AT_START = new THREE.Vector3(401.0, GROUND, 0), AT_YAW = -Math.PI / 2;
+const AT_XS = [401.5, 403.3, 405.1, 406.9, 408.7, 410.5], AT_YW = GROUND + 0.95, AT_YS = GROUND + 0.9;
+{
+  const N = [['ext', 'Extincteur', bExt, 'ext'], ['gloves', 'Gants ignifugés', bGloves, 'gloves'], ['axe', 'Hache de bord', bAxe, 'gloves'],
+    ['ff', 'Bouteille + masque full face', bFullFace, 'ff'], ['scott', 'Bouteille O2 portative (+ 2 masques)', bScott, 'scott'], ['hood', 'Cagoule anti-fumée', bHood, 'hood']];
+  N.forEach(([id, name, b, ck], i) => DEFS.push({ id: 'at_' + id, name, b, p: [AT_XS[i], AT_YW, AT.z0 + 0.03], face: 'aft', mount: 'wall', ck, zone: 'atelier' }));
+  const S2 = [['bag', 'Sac de confinement', bBag, 'bag'], ['qd', 'Masque à pose rapide PNC', bQdMask, 'qd'], ['lamp', 'Lampe', bLamp, 'lamp'],
+    ['gog', 'Lunettes anti-fumée', bGoggles, 'simple'], ['vest', 'Gilet', () => bVest('GILET'), 'vestc'], ['ext2', 'Rallonge ceinture', bExtension, 'belt']];
+  S2.forEach(([id, name, b, ck], i) => DEFS.push({ id: 'at_' + id, name, b, p: id === 'ext2' ? [AT_XS[5 - i], AT_YS, AT.z1 - 0.25] : [AT_XS[5 - i], AT_YW, AT.z1 - 0.03], face: 'fwd', mount: id === 'ext2' ? 'free' : 'wall', ck, zone: 'atelier' }));
+  const E = [['kit', 'Trousse de premiers secours', () => bKit('trousse'), 'kit'], ['trauma', 'Kit trauma', () => bKit('trauma'), 'trauma'],
+    ['maladie', 'Kit maladie infectieuse', () => bKit('maladie'), 'simple'], ['aed', 'DAE', bAed, 'aed']];
+  E.forEach(([id, name, b, ck], i) => DEFS.push({ id: 'at_' + id, name, b, p: [AT.x1 - 0.32, AT_YS, -3.0 + i * 2.0], face: 'left', mount: 'free', ck, zone: 'atelier' }));
+  DEFS.push({ id: 'at_lifeline', name: 'Life line + épingle de l’issue', b: bLifeline, p: [AT.x0 + 0.3, AT_YS, -3.0], face: 'right', mount: 'free', ck: 'simple', zone: 'atelier' });
+  DEFS.push({ id: 'at_o2key', name: 'Clé O2', b: bO2Key, p: [AT.x0 + 0.03, GROUND + 1.1, -1.4], face: 'right', mount: 'wall', ck: 'simple', zone: 'atelier' });
+  DEFS.push({ id: 'at_o2ext', name: 'Manomètre bouteille O2 avion', b: bO2Ext, p: [AT.x0 + 0.03, GROUND + 1.1, 1.6], face: 'right', mount: 'wall', ck: 'o2ext', zone: 'atelier' });
+  DEFS.push({ id: 'at_raft', name: 'Canot de sauvetage', b: bRaft, p: [406.0, GROUND + 0.45, -1.2], face: 'aft', mount: 'free', ck: 'raft', zone: 'atelier' });
+  DEFS.push({ id: 'at_seat', name: 'Siège : gilet + ceinture', b: () => bSeat(0.45, 'club'), p: [406.0, GROUND, 1.7], face: 'fwd', mount: 'free', ck: 'seat', zone: 'atelier' });
+}
+function buildAtelier() {
+  const A = new THREE.Group(); scene.add(A); const G = GROUND, ext = { ext: true, parent: A };
+  bx(AT.x0, AT.x1, G - 0.05, G, AT.z0, AT.z1, 0xc3c9cf, ext);
+  bx(AT.x0, AT.x1, G + AT.h, G + AT.h + 0.05, AT.z0, AT.z1, 0xeeeeea, ext);
+  bx(AT.x0 - 0.1, AT.x1 + 0.1, G, G + AT.h, AT.z0 - 0.1, AT.z0, 0xe4e2dc, ext);
+  bx(AT.x0 - 0.1, AT.x1 + 0.1, G, G + AT.h, AT.z1, AT.z1 + 0.1, 0xe4e2dc, ext);
+  bx(AT.x0 - 0.1, AT.x0, G, G + AT.h, AT.z0, AT.z1, 0xdcdad3, ext);
+  bx(AT.x1, AT.x1 + 0.1, G, G + AT.h, AT.z0, AT.z1, 0xdcdad3, ext);
+  for (const [a, b2, c, d] of [[AT.x0, AT.x1, AT.z0, AT.z0 + 0.02], [AT.x0, AT.x1, AT.z1 - 0.02, AT.z1], [AT.x0, AT.x0 + 0.02, AT.z0, AT.z1], [AT.x1 - 0.02, AT.x1, AT.z0, AT.z1]])
+    bx(a, b2, G, G + 0.1, c, d, 0x5d6268, ext);
+  for (const x of [403, 406, 409]) for (const z of [-2, 2]) bx(x - 1.0, x + 1.0, G + AT.h - 0.02, G + AT.h, z - 0.22, z + 0.22, 0xfffbef, { ...ext, basic: true });
+  // Panneaux de présentation (murs nord et sud), étagères (est, ouest), meuble de la rallonge, socle du canot
+  for (const x of AT_XS) { bx(x - 0.6, x + 0.6, G + 0.72, G + 1.72, AT.z0, AT.z0 + 0.03, 0x9aa3ad, ext); if (x !== AT_XS[0]) bx(x - 0.6, x + 0.6, G + 0.72, G + 1.72, AT.z1 - 0.03, AT.z1, 0x9aa3ad, ext); }
+  bx(AT_XS[0] - 0.4, AT_XS[0] + 0.4, G, G + 0.9, AT.z1 - 0.45, AT.z1, 0xb08d64, ext);
+  for (let i = 0; i < 4; i++) {
+    const z = -3.0 + i * 2.0;
+    bx(AT.x1 - 0.6, AT.x1, G + 0.86, G + 0.9, z - 0.45, z + 0.45, 0xb08d64, ext); bx(AT.x1 - 0.6, AT.x1 - 0.58, G + 0.7, G + 0.86, z - 0.45, z + 0.45, 0x8a6a48, ext);
+    bx(AT.x1 - 0.6, AT.x1, G, G + 0.86, z - 0.45, z - 0.41, 0x8a6a48, ext); bx(AT.x1 - 0.6, AT.x1, G, G + 0.86, z + 0.41, z + 0.45, 0x8a6a48, ext);
+  }
+  bx(AT.x0, AT.x0 + 0.6, G + 0.86, G + 0.9, -3.45, -2.55, 0xb08d64, ext); bx(AT.x0 + 0.58, AT.x0 + 0.6, G + 0.7, G + 0.86, -3.45, -2.55, 0x8a6a48, ext);
+  bx(AT.x0, AT.x0 + 0.6, G, G + 0.86, -3.45, -3.41, 0x8a6a48, ext); bx(AT.x0, AT.x0 + 0.6, G, G + 0.86, -2.59, -2.55, 0x8a6a48, ext);
+  bx(AT.x0, AT.x0 + 0.03, G + 0.85, G + 1.5, -1.85, -0.95, 0x9aa3ad, ext);
+  bx(AT.x0, AT.x0 + 0.03, G + 0.85, G + 1.5, 1.15, 2.05, 0x9aa3ad, ext);
+  bx(405.55, 406.45, G, G + 0.45, -1.65, -0.75, 0x5d6268, ext);
+  AT_SOLIDS.push([405.4, 406.6, -1.8, -0.6], [AT.x1 - 0.7, AT.x1, -3.6, 3.6], [AT.x0, AT.x0 + 0.7, -3.6, -2.4], [AT_XS[0] - 0.5, AT_XS[0] + 0.5, AT.z1 - 0.55, AT.z1]);
+  chair(406.0, 1.7, 'fwd', 0.58, { y: G, parent: A, solids: AT_SOLIDS });
+  const title = staticLabel(3.0, 0.4, [{ t: 'ATELIER MATÉRIEL DE SÉCURITÉ', c: '#ffffff' }], '#1f2630', '#2f6fd6', 1024);
+  title.position.set(AT.x1 - 0.04, G + 2.3, 0); title.rotation.y = -Math.PI / 2; A.add(title);
+  const sub = staticLabel(3.0, 0.18, [{ t: 'Un exemplaire de chaque équipement - vise ou clique un équipement pour le contrôler', c: '#c4ccd6' }], '#1f2630', null, 1400);
+  sub.position.set(AT.x1 - 0.04, G + 1.98, 0); sub.rotation.y = -Math.PI / 2; A.add(sub);
+  bake(A); OUTDOOR_AT.push(A);
+}
+const OUTDOOR_AT = [];
+buildAtelier();
+
 
 const stations = DEFS.map(def => {
   const b = def.b(), ang = FACE[def.face], rx = def.rx || 0;
@@ -1468,12 +1524,27 @@ const stations = DEFS.map(def => {
   const edges = new THREE.LineSegments(new THREE.EdgesGeometry(hitGeo), new THREE.LineBasicMaterial({ color: 0x58c4ff }));
   edges.position.copy(hit.position); edges.visible = false; group.add(edges);
   const marker = new THREE.Mesh(new THREE.SphereGeometry(0.014, 10, 8), basic(0x4aa3ff)); marker.position.set(hc[0], hc[1] + h / 2 + 0.03, hc[2]); marker.visible = false; group.add(marker);
-  const st = { def, id: def.id, b, group, item: b.item, hit, edges, marker, defect: null, held: false, done: new Set(), anim: null,
+  const st = { def, id: def.id, zone: def.zone || 'f900b', b, group, item: b.item, hit, edges, marker, defect: null, held: false, done: new Set(), anim: null,
     homePos: b.item.position.clone(), homeQuat: b.item.quaternion.clone(), icenter, size: b.size };
   hit.userData.station = st;
   return st;
 });
 bake(STATIC);
+{
+  const PL = new THREE.Group(); scene.add(PL); OUTDOOR_AT.push(PL);
+  for (const st of stations) {
+    if (st.zone !== 'atelier') continue;
+    const d = st.def, dir = new THREE.Vector3(0, 0, 1).applyAxisAngle(new THREE.Vector3(0, 1, 0), FACE[d.face]);
+    const pl = staticLabel(0.9, 0.13, [{ t: d.name, c: '#ffffff' }], '#1f2630', '#5f6b78', 700);
+    const base = new THREE.Vector3(...d.p);
+    if (d.mount === 'wall') base.y = d.p[1] - 0.12;
+    else if (d.id === 'at_raft') { base.set(406.0, GROUND + 0.24, -0.74); }
+    else if (d.id === 'at_seat') { base.set(406.65, GROUND + 0.62, 1.55); const post = box(0.04, 0.56, 0.04, matC(0x5d6268)); post.position.set(406.65, GROUND + 0.28, 1.57); PL.add(post); }
+    else { base.addScaledVector(dir, d.id === 'at_ext2' ? 0.21 : 0.29); base.y = GROUND + 0.78; }
+    pl.position.copy(base).addScaledVector(dir, 0.006); pl.rotation.y = FACE[d.face];
+    PL.add(pl);
+  }
+}
 // Supports fixes de tous les équipements fusionnés en un seul ensemble, reconstruit à chaque nouvelle visite
 // (les pièces qui changent selon l'anomalie tirée sont intégrées dans leur état du moment ; les pièces animées restent à part)
 const FIX = new THREE.Group(); scene.add(FIX);
@@ -1508,10 +1579,14 @@ function rebuildFix() {
 }
 rebuildFix();
 // Hors de l'avion, l'intérieur n'est pas visible : on n'affiche que le matériel proche de la porte
+let lastInAt = null;
 function zoneCull(head) {
-  const outside = head.y < -0.35 || Math.abs(head.x) > 1.32;
+  const inAt = head.x > AT.x0 - 5, outside = head.y < -0.35 || Math.abs(head.x) > 1.32;
+  if (inAt !== lastInAt) { lastInAt = inAt; OUTDOOR.forEach(o => { o.visible = !inAt; }); OUTDOOR_AT.forEach(o => { o.visible = inAt; }); emer.els.forEach(e => e.group && (e.group.visible = !inAt)); }
   for (const st of stations) {
     if (st.held) { st.group.visible = true; continue; }
+    if (st.zone === 'atelier') { st.group.visible = inAt; continue; }
+    if (inAt) { st.group.visible = false; continue; }
     const p = st.group.position;
     st.group.visible = !outside || (p.x < 0 && p.z > -0.2 && p.z < 2.6);
   }
@@ -1595,17 +1670,21 @@ function placeInFront(mesh, dist, yOff = 0, xOff = 0) {
 /* =========================================================
    Logique du check
    ========================================================= */
-const game = { mode: 'learn', nAnom: 3, running: false, inspecting: null, answers: {}, t0: 0, tEnd: 0, results: null };
+const game = { mode: 'learn', nAnom: 3, dest: 'atelier', active: null, running: false, inspecting: null, answers: {}, t0: 0, tEnd: 0, results: null };
 const ctx = { temp: 20, date(exp) { return fmtMonth(exp ? addMonths(TODAY, -randInt(1, 8)) : addMonths(TODAY, randInt(4, 30))); } };
 
-function newGame(mode, nAnom) {
+function newGame(mode, nAnom, dest = game.dest) {
+  game.dest = dest; game.active = stations.filter(s => s.zone === dest);
   game.mode = mode; game.nAnom = nAnom; game.answers = {}; game.running = true; game.t0 = performance.now(); game.results = null;
   ctx.temp = randInt(8, 30);
   stations.forEach(s => { s.defect = null; s.done = new Set(); s.anim = null; if (s.held) { s.held = false; restoreItem(s); } });
-  const shuffled = [...stations].sort(() => Math.random() - 0.5);
-  for (let i = 0; i < nAnom; i++) shuffled[i].defect = pick(CK[shuffled[i].def.ck].defects);
+  if (mode !== 'loc') {
+    const shuffled = [...game.active].sort(() => Math.random() - 0.5);
+    for (let i = 0; i < Math.min(nAnom, shuffled.length); i++) shuffled[i].defect = pick(CK[shuffled[i].def.ck].defects);
+  }
   stations.forEach(s => { s.b.apply(s.defect, ctx); s.marker.visible = false; });
   rebuildFix();
+  if (mode === 'loc') locStart();
   updateHUD(true);
 }
 
@@ -1664,6 +1743,7 @@ function doAction(a) {
 }
 
 function openInspect(st, ctrl = null) {
+  if (game.running && game.mode === 'loc') { locPick(st, ctrl); return; }
   if (game.inspecting || !game.running) return;
   const vr = !!ctrl;
   game.inspecting = { st, ctrl, vr, step: 'main', fb: '' };
@@ -1739,9 +1819,10 @@ function renderInspectPanel() {
 }
 
 function computeResults() {
+  if (game.mode === 'loc') return locResults();
   let det = 0, wrong = 0, missed = 0, fa = 0, notChecked = 0, nAnom = 0;
   const rows = [], unchecked = [], report = [], gestures = [];
-  for (const st of stations) {
+  for (const st of game.active) {
     const t = st.defect, a = game.answers[st.id];
     if (t) nAnom++;
     if (a && !a.ok) report.push(`${st.def.name} : ${DEF_LABEL[a.defect]}`);
@@ -1755,7 +1836,7 @@ function computeResults() {
     const req = REQUIRED[st.def.ck];
     if (a && req && st.item.visible) { const miss = req.filter(x => !st.done.has(x)); if (miss.length) gestures.push(`${st.def.name} : ${miss.map(x => ACT_LABEL[x]).join(', ')}`); }
   }
-  return { rows, det, wrong, missed, fa, notChecked, nAnom, unchecked, report, gestures, total: stations.length, time: (game.tEnd - game.t0) / 1000, emerPos: emer.pos };
+  return { rows, det, wrong, missed, fa, notChecked, nAnom, unchecked, report, gestures, total: game.active.length, time: (game.tEnd - game.t0) / 1000, emerPos: game.dest === 'f900b' ? emer.pos : null };
 }
 function endGame() {
   if (!game.running) return;
@@ -1768,9 +1849,10 @@ function endGame() {
 const CLS_COLOR = { 'v-ok': '#5fd38d', 'v-bad': '#ff6b5e', 'v-mid': '#f2c14e', 'v-na': '#9aa5b1' };
 function showDebriefHTML(R) {
   ['hud', 'hint', 'joy'].forEach(id => $(id).style.display = 'none');
+  if (R.loc) return showLocDebriefHTML(R);
   const checked = R.total - R.notChecked;
   $('debriefCard').innerHTML = `<h1>Débriefing du check</h1>
-    <p class="small">Mode ${game.mode === 'learn' ? 'apprentissage' : 'évaluation'} - ${R.nAnom} anomalie(s) cachée(s) sur l'ensemble de la visite</p>
+    <p class="small">${DEST_LABEL[game.dest]} - mode ${MODE_LABEL[game.mode]} - ${R.nAnom} anomalie(s) cachée(s) sur l'ensemble de la visite</p>
     <div class="stats">
       <div class="stat"><b>${fmtTime(R.time)}</b>Durée</div>
       <div class="stat"><b>${checked}/${R.total}</b>Équipements contrôlés</div>
@@ -1784,14 +1866,42 @@ function showDebriefHTML(R) {
       ${R.rows.map(r => `<tr><td>${r.name}</td><td>${r.truth}</td><td>${r.ans}</td><td class="${r.cls}">${r.verdict}</td></tr>`).join('')}</table>` : '<p class="v-ok">Aucun écart sur les équipements.</p>'}
     ${R.wrong ? `<p class="v-mid">${R.wrong} anomalie(s) repérée(s) mais mal identifiée(s).</p>` : ''}
     ${R.gestures.length ? `<h2>Gestes de contrôle non réalisés</h2><ul class="rep">${R.gestures.map(g => `<li>${g}</li>`).join('')}</ul>` : ''}
-    ${R.emerPos !== 'ARM' ? `<p class="v-mid">Commande d'éclairage de secours laissée sur ${R.emerPos} (attendu : ARM).</p>` : ''}
+    ${R.emerPos && R.emerPos !== 'ARM' ? `<p class="v-mid">Commande d'éclairage de secours laissée sur ${R.emerPos} (attendu : ARM).</p>` : ''}
     ${R.unchecked.length ? `<details><summary>${R.unchecked.length} équipement(s) non contrôlé(s)</summary><p>${R.unchecked.join(' - ')}</p></details>` : ''}
     <div style="margin-top:12px"><button class="btn" id="btnReplay">Rejouer</button><button class="btn sec" id="btnMenu">Menu</button></div>`;
   $('debrief').style.display = 'flex';
-  $('btnReplay').onclick = () => { $('debrief').style.display = 'none'; startDesktop(game.mode, game.nAnom); };
+  bindDebriefButtons();
+}
+function bindDebriefButtons() {
+  $('btnReplay').onclick = () => { $('debrief').style.display = 'none'; startDesktop(game.mode, game.nAnom, game.dest); };
   $('btnMenu').onclick = () => { $('debrief').style.display = 'none'; rig.position.copy(PANO); yaw = PANO_YAW; pitch = 0.03; $('start').style.display = 'flex'; };
 }
+function showLocDebriefHTML(R) {
+  $('debriefCard').innerHTML = `<h1>Débriefing - localisation</h1>
+    <p class="small">${DEST_LABEL[game.dest]} (cabine générique) - ${R.n} équipements demandés</p>
+    <div class="stats">
+      <div class="stat"><b>${fmtTime(R.time)}</b>Durée</div>
+      <div class="stat"><b>${R.first}/${R.n}</b>Trouvés du premier coup</div>
+      <div class="stat"><b>${R.after}</b>Trouvés après erreur(s)</div>
+      <div class="stat"><b>${R.notFound}</b>Non trouvés</div>
+      <div class="stat"><b>${R.errTot}</b>Erreurs au total</div>
+    </div>
+    <h2>Détail</h2>
+    <table><tr><th>Équipement</th><th>Erreurs</th><th>Temps</th><th>Résultat</th></tr>
+    ${R.res.map(r => `<tr><td>${r.name}</td><td>${r.err}</td><td>${fmtTime(r.t)}</td><td class="${!r.found ? 'v-bad' : r.err ? 'v-mid' : 'v-ok'}">${!r.found ? 'Non trouvé' : r.err ? 'Trouvé après erreur(s)' : 'Trouvé du premier coup'}</td></tr>`).join('')}</table>
+    ${R.untried ? `<p class="small">Non tentés : ${R.rest.join(' - ')}</p>` : ''}
+    <div style="margin-top:12px"><button class="btn" id="btnReplay">Rejouer</button><button class="btn sec" id="btnMenu">Menu</button></div>`;
+  $('debrief').style.display = 'flex';
+  bindDebriefButtons();
+}
 function showDebriefVR(R) {
+  if (R.loc) {
+    const L = [{ text: `Durée ${fmtTime(R.time)} - Du premier coup ${R.first}/${R.n} - Après erreur(s) ${R.after} - Non trouvés ${R.notFound} - Erreurs ${R.errTot}`, bold: true, color: '#fff' }];
+    R.res.filter(r => !r.found || r.err).slice(0, 9).forEach(r => L.push({ text: `${r.name} : ${r.found ? r.err + ' erreur(s)' : 'non trouvé'}`, color: r.found ? '#f2c14e' : '#ff6b5e' }));
+    bigPanel.render({ title: 'Débriefing - localisation', lines: L, fontSize: 30, layout: 'row', buttons: [
+      { label: 'Rejouer', color: '#2f6fd6', action: () => startVR(game.mode, game.dest) }, { label: 'Menu', color: '#3a4656', action: vrMenu }] });
+    bigPanel.mesh.visible = true; placeInFront(bigPanel.mesh, 1.2, -0.05); return;
+  }
   const lines = [
     { text: `Durée ${fmtTime(R.time)} - Contrôlés ${R.total - R.notChecked}/${R.total} - Détectées ${R.det}/${R.nAnom} - Non détectées ${R.missed} - Fausses alertes ${R.fa}`, bold: true, color: '#fff' },
     { text: `Compte rendu : ${R.report.length ? R.report.length + ' anomalie(s) déclarée(s)' : 'RAS'}`, color: '#cfd6df' }
@@ -1799,11 +1909,81 @@ function showDebriefVR(R) {
   R.rows.slice(0, 8).forEach(r => lines.push({ text: `${r.name} : ${r.verdict}${r.truth !== 'Conforme' ? ' (' + r.truth + ')' : ''}`, color: CLS_COLOR[r.cls] }));
   if (R.rows.length > 8) lines.push({ text: `... et ${R.rows.length - 8} autre(s) écart(s)`, color: '#9aa5b1' });
   if (R.gestures.length) lines.push({ text: `Gestes non réalisés : ${R.gestures.length} équipement(s)`, color: '#f2c14e' });
-  if (R.emerPos !== 'ARM') lines.push({ text: `Commande éclairage de secours sur ${R.emerPos} (attendu : ARM)`, color: '#f2c14e' });
+  if (R.emerPos && R.emerPos !== 'ARM') lines.push({ text: `Commande éclairage de secours sur ${R.emerPos} (attendu : ARM)`, color: '#f2c14e' });
   bigPanel.render({ title: 'Débriefing du check', lines, fontSize: 30, layout: 'row', buttons: [
-    { label: 'Rejouer', color: '#2f6fd6', action: () => startVR(game.mode) },
+    { label: 'Rejouer', color: '#2f6fd6', action: () => startVR(game.mode, game.dest) },
     { label: 'Menu', color: '#3a4656', action: vrMenu }] });
   bigPanel.mesh.visible = true; placeInFront(bigPanel.mesh, 1.2, -0.05);
+}
+
+/* =========================================================
+   Destinations (atelier, avions) et mode localisation
+   ========================================================= */
+const DESTS = [{ id: 'atelier', label: 'Atelier matériel (tous les équipements)', ok: true },
+  ...FLEET.map(P => ({ id: P.id, label: `${P.label} (cabine générique)`, ok: !!P.visit }))];
+const DEST_LABEL = { atelier: 'Atelier matériel', f900b: 'Falcon 900B' };
+const MODE_LABEL = { learn: 'apprentissage', eval: 'évaluation', loc: 'localisation' };
+const LOC_N = 12;
+const loc = { list: [], i: 0, err: 0, errTot: 0, res: [], tItem: 0, msg: '', msgT: 0, wait: false };
+const beacon = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0x5fd38d, transparent: true, depthTest: false, depthWrite: false, blending: THREE.AdditiveBlending }));
+beacon.renderOrder = 998; beacon.visible = false; scene.add(beacon);
+let beaconT = 0;
+function showBeacon(st, color, dur) {
+  st.hit.getWorldPosition(beacon.position); beacon.material.color.setHex(color);
+  beacon.scale.setScalar(Math.max(0.4, Math.max(...st.size) * 1.8)); beacon.visible = true; beaconT = nowS() + dur;
+}
+const locPanel = new Panel3D(0.56, 0.1, 1000);
+camera.add(locPanel.mesh); locPanel.mesh.position.set(0, -0.2, -0.75);
+const locTarget = () => loc.list[loc.i];
+const locName = st => st.def.locName || st.def.name;
+function locStart() {
+  const pool = game.active.filter(s => s.def.locName).sort(() => Math.random() - 0.5);
+  Object.assign(loc, { list: pool.slice(0, Math.min(LOC_N, pool.length)), i: 0, err: 0, errTot: 0, res: [], tItem: performance.now(), msg: '', wait: false });
+  locRefresh();
+}
+function locMsg(m) { loc.msg = m; loc.msgT = nowS() + 2.6; locRefresh(); }
+function locHeadline() { const t = locTarget(); return t ? `Trouve : ${locName(t)} (${loc.i + 1}/${loc.list.length})` : ''; }
+function locRefresh() {
+  if (renderer.xr.isPresenting && game.running && game.mode === 'loc' && locTarget()) {
+    locPanel.render({ title: locHeadline(), lines: loc.msg ? [{ text: loc.msg, color: '#f2c14e', bold: true }] : [], fontSize: 32, layout: 'row', buttons: [] });
+    locPanel.mesh.visible = true;
+  } else locPanel.mesh.visible = false;
+  updateHUD(true);
+}
+function locPick(st, ctrl) {
+  const t = locTarget(); if (!t || loc.wait) return;
+  const tt = (performance.now() - loc.tItem) / 1000;
+  if (st === t) {
+    SFX.click(); if (ctrl) haptic(ctrl, 0.6, 70); showBeacon(st, 0x5fd38d, 1.2);
+    loc.res.push({ name: locName(t), err: loc.err, t: tt, found: true });
+    locMsg(loc.err ? `Trouvé après ${loc.err} erreur(s).` : 'Trouvé du premier coup.');
+    locNext(0.8);
+  } else {
+    loc.err++; loc.errTot++; SFX.thud(); if (ctrl) haptic(ctrl, 1, 160); showBeacon(st, 0xff6b5e, 0.9);
+    if (loc.err >= 3) {
+      loc.res.push({ name: locName(t), err: loc.err, t: tt, found: false });
+      showBeacon(t, 0xf2c14e, 3.2); locMsg('Non trouvé : son emplacement est signalé en orange.'); locNext(3.2);
+    } else locMsg(`Ce n'est pas ici (${loc.err}/3).`);
+  }
+}
+function locNext(delay) {
+  loc.wait = true;
+  setTimeout(() => {
+    loc.wait = false; loc.i++; loc.err = 0; loc.tItem = performance.now();
+    if (!game.running || game.mode !== 'loc') return;
+    if (loc.i >= loc.list.length) endGame(); else locRefresh();
+  }, delay * 1000);
+}
+function locResults() {
+  const n = loc.list.length, first = loc.res.filter(r => r.found && !r.err).length, after = loc.res.filter(r => r.found && r.err).length;
+  const notFound = loc.res.filter(r => !r.found).length, untried = n - loc.res.length;
+  return { loc: true, res: loc.res, n, first, after, notFound, untried, errTot: loc.errTot, time: (game.tEnd - game.t0) / 1000,
+    rest: loc.list.slice(loc.res.length).map(locName) };
+}
+function updateModes() {
+  if (beacon.visible && nowS() > beaconT) beacon.visible = false;
+  if (loc.msg && nowS() > loc.msgT) { loc.msg = ''; locRefresh(); }
+  if (locPanel.mesh.visible && (!game.running || game.mode !== 'loc' || !renderer.xr.isPresenting)) locPanel.mesh.visible = false;
 }
 
 /* =========================================================
@@ -1814,7 +1994,7 @@ function setHoverStation(st, vr = false) {
   if (hovered === st) return;
   if (hovered) hovered.edges.visible = false;
   hovered = st; hoverLabel.mesh.visible = false;
-  if (st) {
+  if (st && game.mode !== 'loc') {
     st.edges.visible = true;
     if (vr) {
       hoverLabel.render({ title: st.def.name, fontSize: 30 });
@@ -1825,11 +2005,17 @@ function setHoverStation(st, vr = false) {
 }
 const STAIR = { x0: -1.3, x1: -2.96 };
 function heightAt(x, z) {
+  if (x > AT.x0 - 5) return GROUND;
   if (z > DOOR.z0 && z < DOOR.z1 && x < -0.9) { if (x >= STAIR.x0) return 0; return GROUND * Math.min(1, (STAIR.x0 - x) / (STAIR.x0 - STAIR.x1)); }
   if (Math.abs(x) <= 1.0 && z > -1.9 && z < 9.45) return 0;
   return GROUND;
 }
 function walkable(x, z, r) {
+  if (x > AT.x0 - 5) {
+    if (x < AT.x0 + 0.45 + r || x > AT.x1 - 0.45 - r || z < AT.z0 + 0.5 + r || z > AT.z1 - 0.5 - r) return false;
+    for (const [x0, x1, z0, z1] of AT_SOLIDS) if (x > x0 - r && x < x1 + r && z > z0 - r && z < z1 + r) return false;
+    return true;
+  }
   if (Math.abs(x) <= 0.95 - r && z >= -1.6 + r && z <= 9.39 - r) {
     for (const [x0, x1, z0, z1] of SOLIDS) if (x > x0 - r && x < x1 + r && z > z0 - r && z < z1 + r) return false;
     return true;
@@ -1905,7 +2091,7 @@ function endPointer(e) {
   if (ptr.moved < 8 && performance.now() - ptr.t < 400 && game.running && !game.inspecting) {
     const ndc = new THREE.Vector2(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
     rig.updateMatrixWorld(true); raycaster.setFromCamera(ndc, camera); raycaster.far = 3;
-    const h = raycaster.intersectObjects(stations.map(s => s.hit), false)[0];
+    const h = raycaster.intersectObjects((game.active || stations).map(s => s.hit), false)[0];
     if (h) openInspect(h.object.userData.station);
   }
 }
@@ -1945,7 +2131,7 @@ function updateDesktop(dt) {
     if (l > 0.05) {
       if (l > 1) { mx /= l; mz /= l; }
       const fx = -Math.sin(yaw), fz = -Math.cos(yaw), rx = Math.cos(yaw), rz = -Math.sin(yaw);
-      const sp = rig.position.y < GROUND + 0.15 ? SPEED_OUT : SPEED;
+      const sp = (rig.position.y < GROUND + 0.15 && rig.position.x < AT.x0 - 5) ? SPEED_OUT : SPEED;
       const vx = (fx * mz + rx * mx) * sp * dt, vz = (fz * mz + rz * mx) * sp * dt;
       if (walkable(rig.position.x + vx, rig.position.z, 0.12)) rig.position.x += vx;
       if (walkable(rig.position.x, rig.position.z + vz, 0.12)) rig.position.z += vz;
@@ -1954,12 +2140,13 @@ function updateDesktop(dt) {
   let hint = '';
   if (game.running && !game.inspecting && !IS_TOUCH && mouseIn && ptr.id === null) {
     rig.updateMatrixWorld(true); raycaster.setFromCamera(mouse, camera); raycaster.far = 3;
-    const h = raycaster.intersectObjects(stations.map(s => s.hit), false)[0];
+    const h = raycaster.intersectObjects((game.active || stations).map(s => s.hit), false)[0];
     setHoverStation(h ? h.object.userData.station : null);
   } else if (!game.inspecting) setHoverStation(null);
   if (game.running && !game.inspecting) {
-    if (hovered) hint = `Clic ou E : contrôler « ${hovered.def.name} »`;
-    else if (rig.position.y < GROUND + 0.15 && Math.hypot(rig.position.x + 3, rig.position.z - 1.1) > 6) hint = 'Rejoins l’escalier du Falcon 900B n°2 (porte gauche, à l’avant)';
+    if (game.mode === 'loc') hint = loc.msg || (hovered ? 'Clic ou E : désigner cet emplacement' : locHeadline());
+    else if (hovered) hint = `Clic ou E : contrôler « ${hovered.def.name} »`;
+    else if (game.dest === 'f900b' && rig.position.y < GROUND + 0.15 && rig.position.x < AT.x0 - 5 && Math.hypot(rig.position.x + 3, rig.position.z - 1.1) > 6) hint = 'Rejoins l’escalier du Falcon 900B (cabine générique, porte gauche à l’avant)';
     else hint = IS_TOUCH ? 'Joystick : avancer - glisser : regarder - toucher un équipement : le contrôler'
                          : 'ZQSD ou flèches : se déplacer - cliquer-glisser : regarder - clic sur un équipement : le contrôler - C : s’accroupir';
   }
@@ -2092,7 +2279,7 @@ function snapTurn(a) {
 function vrTargets() {
   const t = [];
   for (const p of PANELS) if (p.mesh.visible && p.mesh.parent && p.buttons.length) t.push(p.mesh);
-  if (game.running && !game.inspecting && !bigPanel.mesh.visible) for (const s of stations) t.push(s.hit);
+  if (game.running && !game.inspecting && !bigPanel.mesh.visible) for (const s of (game.active || stations)) t.push(s.hit);
   return t;
 }
 const _p = new THREE.Vector3(), _h = new THREE.Vector3();
@@ -2167,29 +2354,26 @@ function updateVR(dt) {
 function showVRIntro() {
   if (game.inspecting) closeInspect();
   game.running = false;
-  bigPanel.render({ title: 'Parking - check du matériel de sécurité', fontSize: 30, layout: 'grid', cols: 2, lines: [
-    { text: 'Avions (de gauche à droite) :', bold: true, color: '#fff' },
-    ...FLEET.map(P => ({ text: `${P.visit ? '> ' : '   '}${P.label} n°${P.num}${P.reg ? ' (' + P.reg + ')' : ''} - ${P.visit ? 'visite disponible' : 'non modélisé'}`, color: P.visit ? '#7fe0a0' : '#6f7782' })),
-    ' ',
-    'Rejoins l’escalier du Falcon 900B n°2 et contrôle le matériel de sécurité, objet par objet.',
-    '- Viser un équipement + gâchette : le contrôler. Bouton latéral : le prendre directement en main.',
-    '- Viser un bouton + gâchette : valider.',
-    '- Lampe en main : gâchette de cette main pour l’allumer.',
-    '- Cagoule en main : secoue la manette de haut en bas pour la sous-peser.',
-    '- Joystick vers l’avant : viser le sol, relâcher pour se téléporter (escalier et tarmac compris). Gauche / droite : pivoter.',
-    '- Pour regarder sous l’aile : accroupis-toi physiquement.',
-    '- Menu au poignet gauche : terminer le check.',
-    { text: `Anomalies : ${game.nAnom} sur toute la visite`, color: '#9aa5b1' }],
+  bigPanel.render({ title: 'Cabine VR', fontSize: 30, layout: 'grid', cols: 2, lines: [
+    'Atelier : un exemplaire de chaque équipement, pour apprendre le contrôle.',
+    'Falcon 900B (cabine générique) : check complet ou localisation de mémoire.',
+    { text: 'Falcon 900EX, 7X et A330 : non modélisés pour l’instant.', color: '#6f7782' },
+    '- Viser un équipement + gâchette : le contrôler (ou le désigner). Bouton latéral : le prendre en main.',
+    '- Joystick avant : se téléporter. Gauche / droite : pivoter. Menu au poignet gauche : terminer.',
+    { text: `Anomalies : ${game.nAnom} (check) - Avions du parking : sources ouvertes. Cabine : aménagement générique à but pédagogique.`, color: '#9aa5b1' }],
     buttons: [
-      { label: 'Apprentissage', color: '#2f6fd6', action: () => startVR('learn') },
-      { label: 'Évaluation', color: '#7a4fd0', action: () => startVR('eval') },
+      { label: 'Atelier : apprentissage', color: '#2f6fd6', action: () => startVR('learn', 'atelier') },
+      { label: 'Atelier : évaluation', color: '#7a4fd0', action: () => startVR('eval', 'atelier') },
+      { label: '900B : apprentissage', color: '#2f6fd6', action: () => startVR('learn', 'f900b') },
+      { label: '900B : évaluation', color: '#7a4fd0', action: () => startVR('eval', 'f900b') },
+      { label: '900B : localisation', color: '#2e8b57', action: () => startVR('loc', 'f900b') },
       { label: 'Anomalies -', color: '#3a4656', action: () => { game.nAnom = Math.max(0, game.nAnom - 1); showVRIntro(); } },
       { label: 'Anomalies +', color: '#3a4656', action: () => { game.nAnom = Math.min(5, game.nAnom + 1); showVRIntro(); } }] });
   bigPanel.mesh.visible = true; placeInFront(bigPanel.mesh, 1.25, -0.2, -0.4);
 }
 function goVR(p, y) { const dir = new THREE.Vector3(); camera.getWorldDirection(dir); snapTurn(Math.PI - Math.atan2(dir.x, dir.z) + y); teleportTo(p); }
 function vrMenu() { if (game.inspecting) closeInspect(); goVR(PANO, PANO_YAW); showVRIntro(); }
-function startVR(mode) { bigPanel.mesh.visible = false; goVR(START, START_YAW); newGame(mode, game.nAnom); }
+function startVR(mode, dest = 'f900b') { bigPanel.mesh.visible = false; const at = dest === 'atelier'; goVR(at ? AT_START : START, at ? AT_YAW : START_YAW); newGame(mode, game.nAnom, dest); locRefresh(); }
 let vrFrames = 0;
 function onVRReady() {
   game.nAnom = parseInt($('nAnom').value, 10);
@@ -2204,27 +2388,38 @@ function updateHUD(force = false) {
   const n = Object.keys(game.answers).length;
   const el = Math.max(0, game.running ? (performance.now() - game.t0) / 1000 : (game.tEnd - game.t0) / 1000);
   const xr = renderer.xr.isPresenting;
-  $('hudProg').textContent = `Équipements contrôlés : ${n}/${stations.length}`;
+  const act = game.active || stations;
+  $('hudTitle').textContent = game.running || game.results ? `Cabine VR - ${DEST_LABEL[game.dest]} - ${MODE_LABEL[game.mode]}` : 'Cabine VR';
+  $('hudProg').textContent = game.mode === 'loc' ? (locHeadline() || 'Localisation terminée') : `Équipements contrôlés : ${n}/${act.length}`;
   $('hudTime').textContent = `Temps : ${fmtTime(el)}`;
-  $('hudInfo').textContent = `Température cabine : ${ctx.temp} °C - date : ${fmtDay(TODAY)}`;
+  $('hudInfo').textContent = game.mode === 'loc' ? `Erreurs : ${loc.errTot}` : `Température cabine : ${ctx.temp} °C - date : ${fmtDay(TODAY)}`;
   $('hud').style.display = (!xr && game.running) ? 'block' : 'none';
   $('joy').style.display = (!xr && game.running && IS_TOUCH && !game.inspecting) ? 'block' : 'none';
   if (xr && game.running) {
-    const key = `${n}|${fmtTime(el)}`;
+    const key = `${n}|${fmtTime(el)}|${loc.i}|${loc.errTot}`;
     if (key !== lastWrist || force) {
       lastWrist = key;
-      wristPanel.render({ title: `${n}/${stations.length} - ${fmtTime(el)} - ${ctx.temp} °C`, fontSize: 38, layout: 'row', buttons: [{ label: 'Terminer le check', color: '#b8392b', action: endGame }] });
+      wristPanel.render({ title: game.mode === 'loc' ? `${Math.min(loc.i + 1, loc.list.length)}/${loc.list.length} - ${loc.errTot} err. - ${fmtTime(el)}` : `${n}/${act.length} - ${fmtTime(el)} - ${ctx.temp} °C`, fontSize: 38, layout: 'row', buttons: [{ label: 'Terminer le check', color: '#b8392b', action: endGame }] });
     }
   }
 }
-function startDesktop(mode, nAnom) {
+function startDesktop(mode, nAnom, dest = 'f900b') {
   audio();
   $('start').style.display = 'none';
-  rig.position.copy(START); yaw = START_YAW; pitch = -0.08; crouch = false; eyeH = EYE;
-  newGame(mode, nAnom);
+  const at = dest === 'atelier';
+  rig.position.copy(at ? AT_START : START); yaw = at ? AT_YAW : START_YAW; pitch = -0.08; crouch = false; eyeH = EYE;
+  newGame(mode, nAnom, dest);
 }
-$('planes').innerHTML = FLEET.map(P => `<label class="${P.visit ? '' : 'off'}"><input type="radio" name="plane" value="${P.id}" ${P.visit ? 'checked' : 'disabled'}> ${P.label} n°${P.num}${P.reg ? ' (' + P.reg + ')' : ''}<span class="tag">${P.visit ? 'visite disponible' : 'non modélisé'}</span></label>`).join('');
-$('btnPlay').onclick = () => startDesktop(document.querySelector('input[name=mode]:checked').value, parseInt($('nAnom').value, 10));
+$('planes').innerHTML = DESTS.map(D => `<label class="${D.ok ? '' : 'off'}"><input type="radio" name="dest" value="${D.id}" ${D.id === 'atelier' ? 'checked' : ''} ${D.ok ? '' : 'disabled'}> ${D.label}${D.ok ? '' : '<span class="tag">non modélisé</span>'}</label>`).join('');
+function syncMenu() {
+  const dest = document.querySelector('input[name=dest]:checked').value, locR = document.querySelector('input[name=mode][value=loc]');
+  locR.disabled = dest === 'atelier'; $('locLabel').classList.toggle('off', dest === 'atelier');
+  if (locR.checked && locR.disabled) document.querySelector('input[name=mode][value=learn]').checked = true;
+  $('nAnom').disabled = document.querySelector('input[name=mode]:checked').value === 'loc';
+}
+document.querySelectorAll('input[name=dest], input[name=mode]').forEach(i => i.addEventListener('change', syncMenu));
+syncMenu();
+$('btnPlay').onclick = () => startDesktop(document.querySelector('input[name=mode]:checked').value, parseInt($('nAnom').value, 10), document.querySelector('input[name=dest]:checked').value);
 $('btnEnd').onclick = endGame;
 $('btnCrouch').onclick = toggleCrouch;
 $('ctrlDesc').innerHTML = (IS_TOUCH
@@ -2251,7 +2446,7 @@ renderer.xr.addEventListener('sessionstart', () => {
 });
 renderer.xr.addEventListener('sessionend', () => {
   if (game.inspecting) closeInspect();
-  bigPanel.mesh.visible = false; inspectPanel.mesh.visible = false; hoverLabel.mesh.visible = false; tpMarker.visible = false;
+  bigPanel.mesh.visible = false; inspectPanel.mesh.visible = false; hoverLabel.mesh.visible = false; tpMarker.visible = false; locPanel.mesh.visible = false;
   game.running = false; camera.position.set(0, EYE, 0); camera.quaternion.identity(); crouch = false; eyeH = EYE;
   rig.position.copy(PANO); yaw = PANO_YAW; pitch = 0.03; rig.rotation.y = yaw;
   $('start').style.display = 'flex';
@@ -2276,7 +2471,7 @@ renderer.setAnimationLoop(() => {
   }
   if (xr) { vrFrames++; if (vrFrames === 3) onVRReady(); updateVR(dt); }
   else updateDesktop(dt);
-  rig.updateMatrixWorld(true); camera.getWorldPosition(_zh); zoneCull(_zh);
+  rig.updateMatrixWorld(true); camera.getWorldPosition(_zh); zoneCull(_zh); updateModes();
   hudT += dt; if (hudT > 0.25) { hudT = 0; updateHUD(); }
   if (!xr && game.inspecting && !game.inspecting.vr && game.inspecting.st.held) {
     rig.updateMatrixWorld(true);
@@ -2294,7 +2489,7 @@ newGame('learn', 0); game.running = false;
 $('loading').style.display = 'none';
 $('start').style.display = 'flex';
 window.__setView = (y, p) => { yaw = y; pitch = p; };
-window.__cabine = { game, stations, rig, camera, renderer, newGame, openInspect, answer, endGame, controllers, walkable, heightAt, inspectPanel, bigPanel, wristPanel, doAction, emer, SOLIDS, ctx };
+window.__cabine = { game, loc, stations, rig, camera, renderer, newGame, openInspect, answer, endGame, controllers, walkable, heightAt, inspectPanel, bigPanel, wristPanel, doAction, emer, SOLIDS, ctx };
 </script>
 </body>
 </html>
