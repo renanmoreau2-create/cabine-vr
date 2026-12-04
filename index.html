@@ -1707,8 +1707,15 @@ function hold(st) {
   const ins = game.inspecting; st.held = true;
   const c = st.icenter;
   if (ins.vr) {
-    ins.ctrl.userData.grip.add(st.item);
-    st.item.quaternion.identity(); st.item.position.set(-c.x, -c.y, -c.z - 0.05);
+    // Orientation calée sur le rayon de la manette : face avant vers l'utilisateur, haut vers le haut, quel que soit le modèle de manette
+    const ctrl = ins.ctrl, grip = ctrl.userData.grip;
+    grip.add(st.item); ctrl.updateMatrixWorld(true); grip.updateMatrixWorld(true);
+    const qr = ctrl.getWorldQuaternion(new THREE.Quaternion()), qg = grip.getWorldQuaternion(new THREE.Quaternion());
+    const ql = qg.clone().invert().multiply(qr);
+    st.item.quaternion.copy(ql);
+    const fwd = new THREE.Vector3(0, 0, -1).applyQuaternion(qr), up = new THREE.Vector3(0, 1, 0).applyQuaternion(qr);
+    const centerW = ctrl.getWorldPosition(new THREE.Vector3()).addScaledVector(fwd, 0.07 + st.size[2] * 0.5).addScaledVector(up, 0.02);
+    st.item.position.copy(grip.worldToLocal(centerW)).sub(c.clone().applyQuaternion(ql));
   } else {
     viewDist = st.b.view || 0.5; viewPan = 0;
     viewPivot.rotation.set(0, 0, 0); viewPivot.add(st.item);
