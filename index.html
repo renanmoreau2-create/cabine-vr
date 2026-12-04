@@ -25,6 +25,11 @@
   select{font-size:14px;padding:6px;border-radius:8px;background:#151b23;color:#fff;border:1px solid #3a4656}
   .small{font-size:12px;color:#9aa5b1}
   .fb{color:#f2c14e;font-weight:600}
+  #fireBtns{position:fixed;right:12px;bottom:84px;z-index:11;display:none}
+  #fireBtns .btn{padding:14px 18px;font-size:15px}
+  #fireSteps{position:fixed;right:10px;top:10px;z-index:10;background:rgba(20,26,34,.88);border:1px solid #4a2a2a;border-radius:10px;padding:8px 12px;font-size:12px;line-height:1.55;max-width:330px;display:none}
+  #fireSteps .ok{color:#5fd38d} #fireSteps .next{color:#f2c14e;font-weight:bold}
+  #pbeOv{position:fixed;inset:0;z-index:5;pointer-events:none;display:none;background:radial-gradient(ellipse at center, rgba(255,190,90,.06) 45%, rgba(40,25,10,.55) 100%)}
   #hud{position:fixed;top:10px;left:10px;z-index:10;background:rgba(20,26,34,.85);border:1px solid #2f3a48;border-radius:10px;padding:8px 12px;font-size:13px;line-height:1.5;display:none}
   #hud .btn{padding:6px 10px;font-size:13px;margin-top:6px}
   #hint{position:fixed;bottom:14px;left:50%;transform:translateX(-50%);z-index:10;background:rgba(20,26,34,.85);padding:7px 12px;border-radius:8px;font-size:13px;display:none;text-align:center;max-width:70vw;pointer-events:none}
@@ -84,6 +89,9 @@
   <button class="btn sec" id="btnCrouch">S'accroupir (C)</button> <button class="btn sec" id="btnEnd">Terminer le check</button>
 </div>
 <div id="hint"></div>
+<div id="pbeOv"></div>
+<div id="fireSteps"></div>
+<div id="fireBtns"><button class="btn nok" id="btnSpray">Percuter (maintenir) - Espace</button> <button class="btn sec" id="btnPin">Retirer la goupille - G</button></div>
 <div id="inspect"></div>
 <div id="joy"><div id="knob"></div></div>
 <div id="debrief" class="overlay" style="display:none"><div class="card" id="debriefCard"></div></div>
@@ -986,7 +994,7 @@ function bExt() {
   const seal = put(I, sealTag(), -0.038, 0.38, 0.028, o.keep);
   const L = canvasTex(320, 300); put(I, curvedLabel(0.0558, 0.13, 1.7, L.tex), 0, 0.17, 0);
   strapBands(F, 0.112, 0.112, [0.08, 0.26], 0.36, 0.065);
-  return { ...o, size: [0.17, 0.44, 0.15], view: 0.55, take: true,
+  return { ...o, size: [0.17, 0.44, 0.15], view: 0.55, take: true, parts: { pin, seal },
     apply(d, c) {
       I.visible = d !== 'absent'; pin.visible = seal.visible = d !== 'plomb'; cap.visible = d === 'buse';
       this.tilt = tiltOf(d); I.rotation.z = this.tilt;
@@ -1502,6 +1510,112 @@ function buildAtelier() {
 const OUTDOOR_AT = [];
 buildAtelier();
 
+/* Atelier feu toilettes : espace générique, module toilettes, poubelle en feu */
+const FZ = { x0: 500, x1: 510, z0: -4.5, z1: 4.0, h: 3.0 };
+const FZ_SOLIDS = [];
+const FZ_START = new THREE.Vector3(507.0, GROUND, 1.6), FZ_YAW = 0.25;
+const LAV = { x0: 504.5, x1: 505.9, z0: -4.5, z1: -3.3, h: 2.1, dx0: 504.9, dx1: 505.58, dh: 1.9 };
+const FIRE_BASE = new THREE.Vector3(505.24, GROUND + 0.36, -3.78);
+const OUTDOOR_FZ = [];
+function bPhone() {
+  const o = mk(), F = o.fixture;
+  put(F, rbox(0.16, 0.26, 0.05, 0.01, matC(0x2b2f36)), 0, 0.13, 0);
+  put(F, rbox(0.05, 0.2, 0.04, 0.012, matC(0x151515)), -0.035, 0.13, 0.04);
+  for (let i = 0; i < 6; i++) put(F, box(0.022, 0.014, 0.006, matC(i === 0 ? 0xc62828 : 0xd8dbe0)), 0.04, 0.2 - i * 0.026, 0.027);
+  put(F, staticLabel(0.12, 0.03, [{ t: 'INTERPHONE', c: '#fff' }], '#2b2f36', null, 300), 0, 0.235, 0.0255);
+  return { ...o, size: [0.22, 0.3, 0.1], view: 0.35, take: false, apply() {} };
+}
+function bDoorHit() { const o = mk(); return { ...o, size: [0.7, 1.9, 0.14], view: 1.2, take: false, apply() {} }; }
+DEFS.push({ id: 'fz_phone', name: 'Interphone', b: bPhone, p: [506.55, GROUND + 1.15, FZ.z0 + 0.03], face: 'aft', mount: 'wall', ck: 'simple', zone: 'feu' });
+DEFS.push({ id: 'fz_ext', name: 'Extincteur', b: bExt, p: [507.35, GROUND + 0.95, FZ.z0 + 0.03], face: 'aft', mount: 'wall', ck: 'ext', zone: 'feu' });
+DEFS.push({ id: 'fz_gloves', name: 'Gants ignifugés', b: bGloves, p: [508.15, GROUND + 1.0, FZ.z0 + 0.03], face: 'aft', mount: 'wall', ck: 'gloves', zone: 'feu' });
+DEFS.push({ id: 'fz_hood', name: 'Cagoule anti-fumée', b: bHood, p: [509.0, GROUND + 0.95, FZ.z0 + 0.03], face: 'aft', mount: 'wall', ck: 'hood', zone: 'feu' });
+DEFS.push({ id: 'fz_ext2', name: 'Extincteur de renfort', b: bExt, p: [FZ.x0 + 0.03, GROUND + 0.95, -0.4], face: 'right', mount: 'wall', ck: 'ext', zone: 'feu' });
+DEFS.push({ id: 'fz_door', name: 'Porte des toilettes', b: bDoorHit, p: [(LAV.dx0 + LAV.dx1) / 2, GROUND, LAV.z1], face: 'aft', mount: 'free', ck: 'simple', zone: 'feu' });
+const FX = {};
+function buildFireRoom() {
+  const A = new THREE.Group(); scene.add(A); const G = GROUND, ext = { ext: true, parent: A };
+  bx(FZ.x0, FZ.x1, G - 0.05, G, FZ.z0, FZ.z1, 0x9aa0a6, ext);
+  bx(FZ.x0, FZ.x1, G + FZ.h, G + FZ.h + 0.05, FZ.z0, FZ.z1, 0xeeeeea, ext);
+  bx(FZ.x0 - 0.1, FZ.x1 + 0.1, G, G + FZ.h, FZ.z0 - 0.1, FZ.z0, 0xe4e2dc, ext);
+  bx(FZ.x0 - 0.1, FZ.x1 + 0.1, G, G + FZ.h, FZ.z1, FZ.z1 + 0.1, 0xe4e2dc, ext);
+  bx(FZ.x0 - 0.1, FZ.x0, G, G + FZ.h, FZ.z0, FZ.z1, 0xdcdad3, ext);
+  bx(FZ.x1, FZ.x1 + 0.1, G, G + FZ.h, FZ.z0, FZ.z1, 0xdcdad3, ext);
+  bx(FZ.x0, FZ.x1, G, G + 0.002, -2.2, 4.0, 0x3b404a, ext);
+  for (const x of [502.5, 507.5]) for (const z of [-1.5, 2]) bx(x - 1.0, x + 1.0, G + FZ.h - 0.02, G + FZ.h, z - 0.22, z + 0.22, 0xfffbef, { ...ext, basic: true });
+  // Module toilettes (cloisons, plafond), porte à l'avant, intérieur
+  const W = 0xd9d5cc, t = 0.04;
+  bx(LAV.x0, LAV.x0 + t, G, G + LAV.h, LAV.z0, LAV.z1, W, ext);
+  bx(LAV.x1 - t, LAV.x1, G, G + LAV.h, LAV.z0, LAV.z1, W, ext);
+  bx(LAV.x0, LAV.x1, G + LAV.h - t, G + LAV.h, LAV.z0, LAV.z1, W, ext);
+  bx(LAV.x0, LAV.dx0, G, G + LAV.h, LAV.z1 - t, LAV.z1, W, ext);
+  bx(LAV.dx1, LAV.x1, G, G + LAV.h, LAV.z1 - t, LAV.z1, W, ext);
+  bx(LAV.dx0, LAV.dx1, G + LAV.dh, G + LAV.h, LAV.z1 - t, LAV.z1, W, ext);
+  bx(LAV.x0, LAV.x1, G, G + 0.01, LAV.z0, LAV.z1, 0x8a9096, ext);
+  const toilet = rbox(0.4, 0.42, 0.55, 0.12, matC(0xf4f4f4)); toilet.position.set(504.85, G + 0.21, -4.15); A.add(toilet);
+  bx(505.46, 505.86, G + 0.75, G + 0.8, -4.46, -3.62, 0xcfc8bb, ext);
+  bx(505.46, 505.86, G, G + 0.75, -4.46, -4.2, 0xb9b2a5, ext);
+  const sink = cyl(0.13, 0.11, 0.08, matC(0xf4f4f4), 18); sink.position.set(505.66, G + 0.82, -4.0); A.add(sink);
+  bx(505.84, 505.86, G + 1.0, G + 1.7, -4.4, -3.7, 0x9fb7c9, ext);
+  const bin = cyl(0.13, 0.11, 0.34, matC(0x8a8f96), 16); bin.position.set(FIRE_BASE.x, G + 0.17, FIRE_BASE.z); A.add(bin);
+  const det = cyl(0.06, 0.06, 0.03, matC(0xf4f4f4), 14); det.position.set(505.2, G + LAV.h - t - 0.015, -3.9); A.add(det);
+  // Signalétique
+  const sign = staticLabel(0.5, 0.12, [{ t: 'TOILETTES', c: '#fff' }], '#2b2f36', null, 400); sign.position.set((LAV.dx0 + LAV.dx1) / 2, G + 1.98, LAV.z1 + 0.003); A.add(sign);
+  for (const x of [506.55, 507.35, 508.15, 509.0]) bx(x - 0.38, x + 0.38, G + 0.75, G + 1.6, FZ.z0, FZ.z0 + 0.03, 0x9aa3ad, ext);
+  bx(FZ.x0, FZ.x0 + 0.03, G + 0.75, G + 1.6, -0.8, 0.0, 0x9aa3ad, ext);
+  const title = staticLabel(2.8, 0.38, [{ t: 'ATELIER FEU TOILETTES', c: '#ffffff' }], '#5a1f1f', '#c62828', 1024);
+  title.position.set(FZ.x1 - 0.04, G + 2.3, 0); title.rotation.y = -Math.PI / 2; A.add(title);
+  const sub = staticLabel(2.8, 0.16, [{ t: 'Espace générique - séquence à valider par la procédure de référence', c: '#e6c9c9' }], '#3a1d1d', null, 1300);
+  sub.position.set(FZ.x1 - 0.04, G + 2.0, 0); sub.rotation.y = -Math.PI / 2; A.add(sub);
+  FZ_SOLIDS.push([LAV.x0 - 0.05, LAV.x1 + 0.05, LAV.z0, LAV.z1 + 0.05]);
+  bake(A); OUTDOOR_FZ.push(A);
+  // Porte battante (pivot côté gauche), ouverture vers l'extérieur
+  const D = new THREE.Group(); scene.add(D); OUTDOOR_FZ.push(D);
+  const pivot = new THREE.Group(); pivot.position.set(LAV.dx0, G, LAV.z1 - 0.02); D.add(pivot);
+  const dw = LAV.dx1 - LAV.dx0;
+  const panel = box(dw - 0.01, LAV.dh - 0.02, 0.035, matC(0xe9e5dc)); panel.position.set(dw / 2, LAV.dh / 2, 0); pivot.add(panel);
+  const handle = box(0.03, 0.14, 0.03, matC(0xa4abb2)); handle.position.set(dw - 0.08, 1.0, 0.03); pivot.add(handle);
+  const occ = staticLabel(0.12, 0.04, [{ t: 'OCCUPIED', c: '#fff' }], '#c62828', null, 160); occ.position.set(dw - 0.08, 1.2, 0.019); pivot.add(occ);
+  FX.pivot = pivot;
+  // Flammes, lumière du feu, fumée, jet d'extincteur
+  const flameMat = c => new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false });
+  FX.flames = [];
+  [[0xff6a00, 0.11, 0.5, 0, 0], [0xffa31a, 0.08, 0.38, 0.04, 0.02], [0xffd34d, 0.05, 0.26, -0.03, -0.02]].forEach(([c, r, h, dx, dz]) => {
+    const m = new THREE.Mesh(new THREE.ConeGeometry(r, h, 10, 1, true), flameMat(c)); m.userData = { h, dx, dz }; m.position.set(FIRE_BASE.x + dx, FIRE_BASE.y + h / 2, FIRE_BASE.z + dz); scene.add(m); FX.flames.push(m); OUTDOOR_FZ.push(m);
+  });
+  const ft = canvasTex(64, 128), fc = ft.ctx;
+  const fg = fc.createRadialGradient(32, 96, 2, 32, 80, 60);
+  fg.addColorStop(0, 'rgba(255,250,200,1)'); fg.addColorStop(0.25, 'rgba(255,200,60,0.95)'); fg.addColorStop(0.55, 'rgba(255,110,20,0.7)'); fg.addColorStop(1, 'rgba(200,40,0,0)');
+  fc.fillStyle = fg; fc.beginPath(); fc.moveTo(32, 2); fc.bezierCurveTo(52, 50, 62, 90, 32, 126); fc.bezierCurveTo(2, 90, 12, 50, 32, 2); fc.fill(); ft.tex.needsUpdate = true;
+  FX.fsprites = [];
+  for (let i = 0; i < 5; i++) {
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: ft.tex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
+    sp.center.set(0.5, 0.05); sp.userData = { dx: (Math.random() - 0.5) * 0.14, dz: (Math.random() - 0.5) * 0.12, ph: Math.random() * 6 };
+    sp.position.set(FIRE_BASE.x + sp.userData.dx, FIRE_BASE.y - 0.02, FIRE_BASE.z + sp.userData.dz); scene.add(sp); FX.fsprites.push(sp); OUTDOOR_FZ.push(sp);
+  }
+  FX.flames.forEach(f => { f.material.opacity = 0.45; });
+  FX.glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0xff7a26, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
+  FX.glow.position.copy(FIRE_BASE).add(new THREE.Vector3(0, 0.25, 0)); scene.add(FX.glow); OUTDOOR_FZ.push(FX.glow);
+  FX.light = new THREE.PointLight(0xff7a30, 0, 4, 1.6); FX.light.position.copy(FIRE_BASE).add(new THREE.Vector3(0, 0.4, 0.2)); scene.add(FX.light);
+  const sm = canvasTex(64, 64), sc = sm.ctx, gr = sc.createRadialGradient(32, 32, 0, 32, 32, 32);
+  gr.addColorStop(0, 'rgba(90,90,90,0.9)'); gr.addColorStop(0.6, 'rgba(70,70,70,0.45)'); gr.addColorStop(1, 'rgba(60,60,60,0)');
+  sc.fillStyle = gr; sc.fillRect(0, 0, 64, 64); sm.tex.needsUpdate = true;
+  FX.smoke = [];
+  for (let i = 0; i < 46; i++) {
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: sm.tex, transparent: true, opacity: 0, depthWrite: false, color: 0x777777 }));
+    sp.visible = false; sp.userData = { life: 0, max: 1, v: new THREE.Vector3() }; scene.add(sp); FX.smoke.push(sp); OUTDOOR_FZ.push(sp);
+  }
+  const N = 260, pos = new Float32Array(N * 3), g2 = new THREE.BufferGeometry();
+  g2.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  FX.spray = new THREE.Points(g2, new THREE.PointsMaterial({ color: 0xf4f6f8, size: 0.12, map: glowTex, transparent: true, opacity: 0.7, depthWrite: false }));
+  FX.spray.frustumCulled = false; FX.spray.userData = { p: [], N }; scene.add(FX.spray); OUTDOOR_FZ.push(FX.spray);
+  // Effet cagoule (vision) en VR
+  FX.visor = new THREE.Mesh(new THREE.SphereGeometry(0.25, 16, 10), new THREE.MeshBasicMaterial({ color: 0xffb347, transparent: true, opacity: 0.14, side: THREE.BackSide, depthTest: false, depthWrite: false, fog: false }));
+  FX.visor.renderOrder = 996; FX.visor.visible = false; camera.add(FX.visor);
+}
+buildFireRoom();
+
+
 
 const stations = DEFS.map(def => {
   const b = def.b(), ang = FACE[def.face], rx = def.rx || 0;
@@ -1579,13 +1693,20 @@ function rebuildFix() {
 }
 rebuildFix();
 // Hors de l'avion, l'intérieur n'est pas visible : on n'affiche que le matériel proche de la porte
-let lastInAt = null;
+let lastZone = null;
+const FOG_DEF = { color: 0xb8cde0, near: 160, far: 650 };
 function zoneCull(head) {
-  const inAt = head.x > AT.x0 - 5, outside = head.y < -0.35 || Math.abs(head.x) > 1.32;
-  if (inAt !== lastInAt) { lastInAt = inAt; OUTDOOR.forEach(o => { o.visible = !inAt; }); OUTDOOR_AT.forEach(o => { o.visible = inAt; }); emer.els.forEach(e => e.group && (e.group.visible = !inAt)); }
+  const zone = head.x > FZ.x0 - 5 ? 'feu' : head.x > AT.x0 - 5 ? 'atelier' : 'avion', inAt = zone !== 'avion';
+  const outside = head.y < -0.35 || Math.abs(head.x) > 1.32;
+  if (zone !== lastZone) {
+    lastZone = zone;
+    OUTDOOR.forEach(o => { o.visible = !inAt; }); OUTDOOR_AT.forEach(o => { o.visible = zone === 'atelier'; }); OUTDOOR_FZ.forEach(o => { o.visible = zone === 'feu'; });
+    emer.els.forEach(e => e.group && (e.group.visible = !inAt));
+    if (zone !== 'feu') { scene.fog.color.setHex(FOG_DEF.color); scene.fog.near = FOG_DEF.near; scene.fog.far = FOG_DEF.far; scene.background.setHex(FOG_DEF.color); }
+  }
   for (const st of stations) {
     if (st.held) { st.group.visible = true; continue; }
-    if (st.zone === 'atelier') { st.group.visible = inAt; continue; }
+    if (st.zone === 'atelier' || st.zone === 'feu') { st.group.visible = st.zone === zone; continue; }
     if (inAt) { st.group.visible = false; continue; }
     const p = st.group.position;
     st.group.visible = !outside || (p.x < 0 && p.z > -0.2 && p.z < 2.6);
@@ -1604,7 +1725,7 @@ class Panel3D {
   constructor(wM, hM, px = 900) {
     this.W = px; this.H = Math.round(px * hM / wM);
     Object.assign(this, canvasTex(this.W, this.H));
-    this.mesh = new THREE.Mesh(new THREE.PlaneGeometry(wM, hM), new THREE.MeshBasicMaterial({ map: this.tex, transparent: true, depthTest: false, depthWrite: false, side: THREE.DoubleSide }));
+    this.mesh = new THREE.Mesh(new THREE.PlaneGeometry(wM, hM), new THREE.MeshBasicMaterial({ map: this.tex, transparent: true, depthTest: false, depthWrite: false, side: THREE.DoubleSide, fog: false }));
     this.mesh.renderOrder = 999; this.mesh.visible = false; this.mesh.userData.panel = this;
     this.buttons = []; this.hover = -1; this.spec = null;
   }
@@ -1678,13 +1799,14 @@ function newGame(mode, nAnom, dest = game.dest) {
   game.mode = mode; game.nAnom = nAnom; game.answers = {}; game.running = true; game.t0 = performance.now(); game.results = null;
   ctx.temp = randInt(8, 30);
   stations.forEach(s => { s.defect = null; s.done = new Set(); s.anim = null; if (s.held) { s.held = false; restoreItem(s); } });
-  if (mode !== 'loc') {
+  if (mode !== 'loc' && dest !== 'feu') {
     const shuffled = [...game.active].sort(() => Math.random() - 0.5);
     for (let i = 0; i < Math.min(nAnom, shuffled.length); i++) shuffled[i].defect = pick(CK[shuffled[i].def.ck].defects);
   }
   stations.forEach(s => { s.b.apply(s.defect, ctx); s.marker.visible = false; });
   rebuildFix();
   if (mode === 'loc') locStart();
+  if (dest === 'feu') fireStart(); else fireStop();
   updateHUD(true);
 }
 
@@ -1751,6 +1873,7 @@ function doAction(a) {
 
 function openInspect(st, ctrl = null) {
   if (game.running && game.mode === 'loc') { locPick(st, ctrl); return; }
+  if (game.running && game.dest === 'feu') { openFireInspect(st, ctrl); return; }
   if (game.inspecting || !game.running) return;
   const vr = !!ctrl;
   game.inspecting = { st, ctrl, vr, step: 'main', fb: '' };
@@ -1769,7 +1892,7 @@ function answer(ok, defect = null) {
   game.answers[st.id] = { ok, defect: ok ? null : defect };
   st.marker.visible = true; closeInspect();
 }
-function renderInspect() { const ins = game.inspecting; if (!ins) return; if (ins.vr) renderInspectPanel(); else renderInspectHTML(); }
+function renderInspect() { const ins = game.inspecting; if (!ins) return; if (ins.step === 'fire') return renderFire(); if (ins.vr) renderInspectPanel(); else renderInspectHTML(); }
 
 function infoLines(st) {
   const L = [];
@@ -1827,6 +1950,7 @@ function renderInspectPanel() {
 
 function computeResults() {
   if (game.mode === 'loc') return locResults();
+  if (game.dest === 'feu') return fireResults();
   let det = 0, wrong = 0, missed = 0, fa = 0, notChecked = 0, nAnom = 0;
   const rows = [], unchecked = [], report = [], gestures = [];
   for (const st of game.active) {
@@ -1849,7 +1973,7 @@ function endGame() {
   if (!game.running) return;
   if (game.inspecting) closeInspect();
   game.running = false; game.tEnd = performance.now();
-  game.results = computeResults(); setHoverStation(null);
+  game.results = computeResults(); setHoverStation(null); fireStop();
   if (renderer.xr.isPresenting) showDebriefVR(game.results); else showDebriefHTML(game.results);
   updateHUD(true);
 }
@@ -1857,6 +1981,7 @@ const CLS_COLOR = { 'v-ok': '#5fd38d', 'v-bad': '#ff6b5e', 'v-mid': '#f2c14e', '
 function showDebriefHTML(R) {
   ['hud', 'hint', 'joy'].forEach(id => $(id).style.display = 'none');
   if (R.loc) return showLocDebriefHTML(R);
+  if (R.fire) return showFireDebriefHTML(R);
   const checked = R.total - R.notChecked;
   $('debriefCard').innerHTML = `<h1>Débriefing du check</h1>
     <p class="small">${DEST_LABEL[game.dest]} - mode ${MODE_LABEL[game.mode]} - ${R.nAnom} anomalie(s) cachée(s) sur l'ensemble de la visite</p>
@@ -1902,6 +2027,7 @@ function showLocDebriefHTML(R) {
   bindDebriefButtons();
 }
 function showDebriefVR(R) {
+  if (R.fire) return showFireDebriefVR(R);
   if (R.loc) {
     const L = [{ text: `Durée ${fmtTime(R.time)} - Du premier coup ${R.first}/${R.n} - Après erreur(s) ${R.after} - Non trouvés ${R.notFound} - Erreurs ${R.errTot}`, bold: true, color: '#fff' }];
     R.res.filter(r => !r.found || r.err).slice(0, 9).forEach(r => L.push({ text: `${r.name} : ${r.found ? r.err + ' erreur(s)' : 'non trouvé'}`, color: r.found ? '#f2c14e' : '#ff6b5e' }));
@@ -1926,9 +2052,9 @@ function showDebriefVR(R) {
 /* =========================================================
    Destinations (atelier, avions) et mode localisation
    ========================================================= */
-const DESTS = [{ id: 'atelier', label: 'Atelier matériel (tous les équipements)', ok: true },
+const DESTS = [{ id: 'atelier', label: 'Atelier matériel (tous les équipements)', ok: true }, { id: 'feu', label: 'Atelier feu toilettes (espace générique)', ok: true },
   ...FLEET.map(P => ({ id: P.id, label: `${P.label} (cabine générique)`, ok: !!P.visit }))];
-const DEST_LABEL = { atelier: 'Atelier matériel', f900b: 'Falcon 900B' };
+const DEST_LABEL = { atelier: 'Atelier matériel', f900b: 'Falcon 900B', feu: 'Atelier feu toilettes' };
 const MODE_LABEL = { learn: 'apprentissage', eval: 'évaluation', loc: 'localisation' };
 const LOC_N = 12;
 const loc = { list: [], i: 0, err: 0, errTot: 0, res: [], tItem: 0, msg: '', msgT: 0, wait: false };
@@ -1990,8 +2116,289 @@ function locResults() {
 function updateModes() {
   if (beacon.visible && nowS() > beaconT) beacon.visible = false;
   if (loc.msg && nowS() > loc.msgT) { loc.msg = ''; locRefresh(); }
-  if (locPanel.mesh.visible && (!game.running || game.mode !== 'loc' || !renderer.xr.isPresenting)) locPanel.mesh.visible = false;
+  if (locPanel.mesh.visible && (!game.running || (game.mode !== 'loc' && game.dest !== 'feu') || !renderer.xr.isPresenting)) locPanel.mesh.visible = false;
 }
+
+/* =========================================================
+   Atelier feu toilettes : déroulement, lutte, débriefing
+   Séquence générique provisoire : à remplacer par la procédure de référence (une seule liste ci-dessous)
+   ========================================================= */
+const FIRE_STEPS = [
+  { id: 'alerte', t: 'Donner l’alerte au poste de pilotage (interphone)' },
+  { id: 'pbe', t: 'Mettre la cagoule' },
+  { id: 'gants', t: 'Mettre les gants ignifugés' },
+  { id: 'ext', t: 'Prendre l’extincteur et retirer la goupille' },
+  { id: 'test', t: 'Tester la température de la porte (dos de la main)' },
+  { id: 'entrouvrir', t: 'Entrouvrir la porte' },
+  { id: 'percuter', t: 'Percuter à la base du feu' },
+  { id: 'fermer', t: 'Refermer la porte' },
+  { id: 'controle', t: 'Contrôler l’absence de reprise de feu' },
+  { id: 'cr', t: 'Rendre compte au poste de pilotage' }
+];
+const FIRE_DUR = 10; // secondes de jet par extincteur
+const F = { running: false };
+const fireOn = () => game.running && game.dest === 'feu' && F.running;
+const fireNow = () => (performance.now() - game.t0) / 1000;
+function fireStart() {
+  Object.assign(F, { running: true, I: 0.22, door: 'closed', ang: 0, pbe: false, gloves: false, tool: null, spray: false, out: false, outT: 0, reign: false,
+    S: 0, exposeT: 0, sprayT: 0, effT: 0, topT: 0, done: {}, seq: [], dev: [], msg: '', msgT: 0, beepT: 0, breathT: 0, coughT: 0, fail: false, success: false, used: new Set(), extinguishedT: 0 });
+  ['fz_ext', 'fz_ext2'].forEach(id => { const st = stations.find(s => s.id === id); st.charge = 1; st.pinOut = false; if (st.b.parts) st.b.parts.pin.visible = st.b.parts.seal.visible = true; });
+  ['fz_hood', 'fz_gloves'].forEach(id => { stations.find(s => s.id === id).item.visible = true; });
+  FX.visor.visible = false; $('pbeOv').style.display = 'none'; if (typeof SKIN !== 'undefined') SKIN.color.setHex(0xe0b08e);
+  FX.spray.userData.p = [];
+  fireMsg('Alarme fumée dans les toilettes !');
+  fireUI();
+}
+function fireStop() {
+  if (!F.running) return;
+  F.running = false; F.spray = false;
+  if (F.tool) dropTool();
+  FX.visor.visible = false; $('pbeOv').style.display = 'none'; FX.light.intensity = 0;
+  FX.flames.forEach(f => f.visible = false); FX.fsprites.forEach(f => f.visible = false); FX.glow.visible = false; FX.smoke.forEach(s => s.visible = false); FX.spray.visible = false;
+  if (typeof SKIN !== 'undefined') SKIN.color.setHex(0xe0b08e);
+  $('fireBtns').style.display = 'none'; $('fireSteps').style.display = 'none';
+  scene.fog.color.setHex(FOG_DEF.color); scene.fog.near = FOG_DEF.near; scene.fog.far = FOG_DEF.far; scene.background.setHex(FOG_DEF.color);
+}
+function fireLog(id) { if (!F.done[id]) { F.done[id] = fireNow(); F.seq.push(id); fireUI(); } }
+function fireDev(txt) { if (!F.dev.includes(txt)) F.dev.push(txt); }
+function fireMsg(m) { F.msg = m; F.msgT = nowS() + 3; fireUI(); }
+function nextStep() { return FIRE_STEPS.find(s => !F.done[s.id]); }
+function fireUI() {
+  if (!F.running) return;
+  const learn = game.mode === 'learn';
+  if (!renderer.xr.isPresenting) {
+    $('fireBtns').style.display = F.tool ? 'block' : 'none';
+    if (F.tool) $('btnPin').style.display = F.tool.pinOut ? 'none' : 'inline-block';
+    $('fireSteps').style.display = learn ? 'block' : 'none';
+    if (learn) $('fireSteps').innerHTML = '<b>Séquence (générique, provisoire)</b>' + FIRE_STEPS.map(s => `<div class="${F.done[s.id] ? 'ok' : s === nextStep() ? 'next' : ''}">${F.done[s.id] ? '[x]' : '[ ]'} ${s.t}</div>`).join('');
+  } else {
+    const n = nextStep(), lines = [];
+    if (F.msg) lines.push({ text: F.msg, color: '#f2c14e', bold: true });
+    if (learn && n) lines.push({ text: 'Étape suivante : ' + n.t, color: '#cfd6df' });
+    if (F.tool) lines.push({ text: F.tool.pinOut ? `Extincteur ${Math.round(F.tool.charge * 100)} % - gâchette : percuter` : 'Bouton latéral : retirer la goupille', color: '#9aa5b1' });
+    locPanel.render({ title: F.out ? 'Feu éteint' : 'Feu dans les toilettes', lines, fontSize: 28, layout: 'row', buttons: [] });
+    locPanel.mesh.visible = true;
+  }
+  updateHUD(true);
+}
+// Prise et dépose de l'extincteur (en main : buse vers l'avant)
+function takeTool(st, ctrl) {
+  if (F.tool) dropTool();
+  if (!st.item.visible || st.charge <= 0) { fireMsg('Cet extincteur est vide.'); return; }
+  F.tool = st; st.held = true; F.used.add(st.id);
+  const it = st.item, c = st.icenter;
+  if (ctrl) {
+    const grip = ctrl.userData.grip; grip.add(it); ctrl.updateMatrixWorld(true); grip.updateMatrixWorld(true);
+    const qr = ctrl.getWorldQuaternion(new THREE.Quaternion()), qg = grip.getWorldQuaternion(new THREE.Quaternion());
+    const ql = qg.clone().invert().multiply(qr).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.PI / 2));
+    it.quaternion.copy(ql);
+    const fwd = new THREE.Vector3(0, 0, -1).applyQuaternion(qr), up = new THREE.Vector3(0, 1, 0).applyQuaternion(qr);
+    const cw = ctrl.getWorldPosition(new THREE.Vector3()).addScaledVector(fwd, 0.08).addScaledVector(up, -0.12);
+    it.position.copy(grip.worldToLocal(cw)).sub(c.clone().applyQuaternion(ql));
+    st.ctrl = ctrl;
+  } else {
+    camera.add(it); it.rotation.set(0, Math.PI / 2, 0); it.position.set(0.24, -0.58, -0.5); st.ctrl = null;
+  }
+  fireMsg(st.pinOut ? 'Extincteur en main.' : 'Extincteur en main : retire la goupille (G ou bouton latéral).');
+}
+function dropTool() { const st = F.tool; if (!st) return; F.tool = null; F.spray = false; st.held = false; st.ctrl = null; restoreItem(st); if (st.b.parts) st.b.parts.pin.visible = st.b.parts.seal.visible = !st.pinOut; fireUI(); }
+function firePin() {
+  const st = F.tool; if (!st || st.pinOut) return;
+  st.pinOut = true; if (st.b.parts) { st.b.parts.pin.visible = false; st.b.parts.seal.visible = false; }
+  SFX.click(); fireLog('ext'); fireMsg('Goupille retirée : prêt à percuter.');
+}
+function sprayRay(o, d) {
+  const st = F.tool; if (!st) return false;
+  st.item.updateMatrixWorld(true);
+  o.copy(st.item.localToWorld(new THREE.Vector3(0.1, 0.377, 0)));
+  if (st.ctrl) d.set(0, 0, -1).applyQuaternion(st.ctrl.getWorldQuaternion(new THREE.Quaternion()));
+  else {
+    camera.getWorldDirection(d); const cp = camera.getWorldPosition(new THREE.Vector3());
+    const D = Math.max(1, Math.min(4, FIRE_BASE.clone().sub(cp).dot(d)));
+    d.copy(cp.addScaledVector(d, D).sub(o)).normalize();
+  }
+  return true;
+}
+const _fzo = new THREE.Vector3(), _fzd = new THREE.Vector3(), _fzv = new THREE.Vector3();
+function sprayEff() {
+  if (!sprayRay(_fzo, _fzd) || F.door === 'closed' || F.I <= 0) return { eff: 0, top: false };
+  const near = (pt, r) => { _fzv.copy(pt).sub(_fzo); const t = _fzv.dot(_fzd); if (t < 0.15 || t > 3.6) return false; return _fzv.addScaledVector(_fzd, -t).length() < r; };
+  const k = F.door === 'ajar' ? 0.75 : 1;
+  if (near(FIRE_BASE, 0.26)) return { eff: k, top: false };
+  if (near(FIRE_BASE.clone().add(new THREE.Vector3(0, 0.45, 0)), 0.32)) return { eff: 0.3 * k, top: true };
+  return { eff: 0, top: false };
+}
+// Panneau d'actions sur un élément de l'atelier feu
+function fireActions(st) {
+  const A = [];
+  if (st.id === 'fz_phone') { A.push({ l: 'Alerter le poste de pilotage', f: () => { fireLog('alerte'); SFX.click(); fireMsg('Poste de pilotage prévenu : feu dans les toilettes.'); } });
+    A.push({ l: 'Rendre compte au poste de pilotage', f: fireReport }); }
+  if (st.id === 'fz_hood' && !F.pbe) A.push({ l: 'Mettre la cagoule', f: () => { F.pbe = true; st.item.visible = false; FX.visor.visible = true; if (!renderer.xr.isPresenting) $('pbeOv').style.display = 'block'; fireLog('pbe'); fireMsg('Cagoule en place : alimentation en oxygène.'); } });
+  if (st.id === 'fz_gloves' && !F.gloves) A.push({ l: 'Mettre les gants', f: () => { F.gloves = true; st.item.visible = false; if (typeof SKIN !== 'undefined') SKIN.color.setHex(0x4b4f55); fireLog('gants'); fireMsg('Gants ignifugés en place.'); } });
+  if ((st.id === 'fz_ext' || st.id === 'fz_ext2') && F.tool !== st) A.push({ l: 'Prendre l’extincteur', f: ctrl => takeTool(st, ctrl) });
+  if (st.id === 'fz_door') {
+    A.push({ l: 'Tester la température (dos de la main)', f: () => { fireLog('test'); fireMsg(F.I > 0.3 ? 'Porte chaude : feu actif derrière.' : F.I > 0 ? 'Porte tiède.' : 'Porte à température normale.'); } });
+    if (F.door === 'closed') {
+      A.push({ l: 'Entrouvrir la porte', f: () => openDoor('ajar') });
+      A.push({ l: 'Ouvrir la porte en grand', f: () => openDoor('open') });
+    } else {
+      if (F.door === 'ajar') A.push({ l: 'Ouvrir la porte en grand', f: () => openDoor('open') });
+      A.push({ l: 'Refermer la porte', f: () => { F.door = 'closed'; if (F.done.percuter) fireLog('fermer'); SFX.thud(); } });
+      A.push({ l: 'Contrôler l’intérieur (reprise de feu)', f: () => { if (F.out) { fireLog('controle'); fireMsg('Aucune reprise de feu visible.'); } else fireMsg(F.I > 0 ? 'Le feu est toujours actif.' : 'Rien d’anormal.'); } });
+    }
+  }
+  return A;
+}
+function openDoor(mode) {
+  if (F.door === 'closed') {
+    if (!F.pbe) fireDev('Porte ouverte sans cagoule');
+    if (!F.gloves) fireDev('Porte ouverte sans gants ignifugés');
+    if (!F.done.test) fireDev('Porte ouverte sans test de température');
+    if (!F.tool || !F.tool.pinOut) fireDev('Porte ouverte sans extincteur prêt en main');
+  }
+  if (mode === 'open') fireDev('Porte ouverte en grand (apport d’air au feu)');
+  F.door = mode; if (mode === 'ajar') fireLog('entrouvrir');
+  fireMsg(mode === 'ajar' ? 'Porte entrouverte.' : 'Porte ouverte en grand.');
+}
+function fireReport() {
+  if (!(F.out && !F.I)) { fireMsg('Le feu n’est pas maîtrisé : poursuis la lutte.'); return; }
+  if (!F.done.controle) fireDev('Compte rendu sans contrôle de la reprise de feu');
+  fireLog('cr'); F.success = true; fireMsg('Compte rendu transmis : feu éteint, surveillance en cours.');
+  setTimeout(() => { if (game.running && game.dest === 'feu') endGame(); }, 1800);
+}
+function openFireInspect(st, ctrl) {
+  if (game.inspecting) return;
+  game.inspecting = { st, ctrl, vr: !!ctrl, step: 'fire', fb: '' };
+  setHoverStation(null);
+  if (ctrl) { inspectPanel.mesh.visible = true; placeInFront(inspectPanel.mesh, 0.62, -0.1, ctrl.userData.handedness === 'left' ? 0.22 : -0.22); }
+  renderFire();
+}
+function renderFire() {
+  const ins = game.inspecting; if (!ins) return;
+  const st = ins.st, acts = fireActions(st);
+  const run = a => { const ctrl = ins.ctrl; closeInspect(); a.f(ctrl); };
+  if (ins.vr) {
+    inspectPanel.render({ title: st.def.name, lines: acts.length ? [] : ['Aucune action disponible.'], layout: 'column', fontSize: 34,
+      buttons: [...acts.map(a => ({ label: a.l, color: '#a8342a', action: () => run(a) })), { label: 'Fermer', color: '#3a4656', action: closeInspect }] });
+  } else {
+    const el = $('inspect');
+    el.innerHTML = `<h3>${st.def.name}</h3>` + (acts.length ? '' : '<p>Aucune action disponible.</p>') +
+      acts.map((a, i) => `<button class="btn nok full" data-i="${i}">${a.l}</button>`).join('') + '<button class="btn sec" data-a="close">Fermer</button>';
+    el.style.display = 'block';
+    el.querySelectorAll('button').forEach(b => b.onclick = () => { if (b.dataset.a === 'close') closeInspect(); else run(acts[+b.dataset.i]); });
+  }
+}
+// Boucle : croissance du feu, jet, fumée, alarme, effets
+function fireUpdate(dt) {
+  if (!fireOn()) { if (F.running && !game.running) fireStop(); return; }
+  const t = fireNow(), T = nowS();
+  // Porte
+  const target = F.door === 'closed' ? 0 : F.door === 'ajar' ? 0.45 : 1.45;
+  F.ang += (target - F.ang) * Math.min(1, dt * 4); FX.pivot.rotation.y = -F.ang;
+  // Croissance (plus rapide porte ouverte : apport d'air)
+  if (F.I > 0) F.I = Math.min(1, F.I + (F.door === 'closed' ? 0.0045 : F.door === 'ajar' ? 0.009 : 0.02) * dt);
+  // Jet d'extincteur
+  const st = F.tool; let spraying = false;
+  if (F.spray && st) {
+    if (!st.pinOut) { if (T > (F.pinMsgT || 0)) { fireMsg('Goupille en place : retire-la d’abord.'); F.pinMsgT = T + 2; } }
+    else if (st.charge <= 0) { if (T > (F.emptyMsgT || 0)) { fireMsg('Extincteur vide.'); F.emptyMsgT = T + 2; } }
+    else {
+      spraying = true; st.charge = Math.max(0, st.charge - dt / FIRE_DUR); F.sprayT += dt; fireLog('percuter');
+      const e = sprayEff();
+      if (e.eff > 0) { F.I = Math.max(0, F.I - 0.2 * e.eff * dt); if (e.top) F.topT += dt; else F.effT += dt; }
+      if (st.charge <= 0) fireMsg(F.I > 0 ? 'Extincteur vide : prends l’extincteur de renfort.' : 'Extincteur vide.');
+      if ((T * 4 | 0) !== ((T - dt) * 4 | 0)) fireUI();
+    }
+  }
+  if (F.I <= 0 && !F.out) { F.I = 0; F.out = true; F.outT = t; if (!F.extinguishedT) F.extinguishedT = t; fireMsg('Feu éteint : referme, surveille la reprise de feu, rends compte.'); }
+  if (F.out && !F.reign && !F.done.controle && t - F.outT > 40) { F.reign = true; F.out = false; F.I = 0.3; fireDev('Reprise de feu faute de contrôle'); fireMsg('Reprise de feu !'); }
+  if (F.I >= 1 && !F.fail) { F.fail = true; fireMsg('Feu non maîtrisé.'); setTimeout(() => { if (game.running && game.dest === 'feu') endGame(); }, 1200); }
+  // Fumée et exposition
+  const leak = F.I * (F.door === 'closed' ? 0.12 : F.door === 'ajar' ? 0.55 : 1);
+  F.S = Math.max(0, Math.min(1, F.S + (leak * 0.06 - 0.012) * dt));
+  if (!F.pbe && F.S > 0.22) { F.exposeT += dt; if (T > F.coughT) { F.coughT = T + 3.5; noise({ dur: 0.25, freq: 300, q: 0.6, type: 'lowpass', gain: 0.5 }); } }
+  scene.fog.color.setHex(0x7d7d7d); scene.background.setHex(0x7d7d7d); scene.fog.near = 0.6; scene.fog.far = 60 - 55 * Math.min(1, F.S * 1.3);
+  // Alarme et respiration sous cagoule
+  if ((F.I > 0 || !F.out) && T > F.beepT) { F.beepT = T + 1.1; const ac = audio(); if (ac) { const o = ac.createOscillator(), g = ac.createGain(); o.type = 'square'; o.frequency.value = 2900; g.gain.value = 0.035; o.connect(g).connect(ac.destination); o.start(); o.stop(ac.currentTime + 0.16); } }
+  if (F.pbe && T > F.breathT) { F.breathT = T + 3.6; noise({ dur: 1.1, freq: 700, q: 0.9, type: 'bandpass', gain: 0.06 }); }
+  // Flammes, lueur, lumière
+  const on = F.I > 0;
+  FX.flames.forEach((f, i) => { f.visible = on; if (on) { const k = 0.35 + F.I * 1.4, fl = 1 + 0.18 * Math.sin(T * (11 + i * 3) + i); f.scale.set(k * (0.9 + 0.1 * fl), k * fl, k * (0.9 + 0.1 * fl)); f.position.y = FIRE_BASE.y + f.userData.h * k * fl / 2; } });
+  FX.fsprites.forEach((sp, i) => { sp.visible = on; if (on) { const u = sp.userData, k = 0.25 + F.I * 0.9, fl = 0.75 + 0.35 * Math.abs(Math.sin(T * (7 + i * 2.3) + u.ph)); sp.scale.set(k * 0.55, k * fl * 1.3, 1); } });
+  FX.glow.visible = on; FX.glow.scale.setScalar(0.6 + F.I * 1.4); FX.light.intensity = on ? (1.2 + F.I * 3) * (0.85 + 0.15 * Math.sin(T * 17)) : 0;
+  // Particules de fumée
+  for (const sp of FX.smoke) {
+    const u = sp.userData;
+    if (u.life > 0) { u.life -= dt; sp.position.addScaledVector(u.v, dt); sp.scale.multiplyScalar(1 + dt * 0.5); sp.material.opacity = Math.max(0, Math.min(0.55, u.life / u.max * 0.6)); if (u.life <= 0) sp.visible = false; }
+    else if (on && Math.random() < dt * (2 + F.I * 8) / FX.smoke.length * 6) {
+      u.max = u.life = 2.5 + Math.random() * 2; sp.visible = true; sp.scale.setScalar(0.25);
+      if (F.door === 'closed') { sp.position.set(LAV.dx0 + Math.random() * (LAV.dx1 - LAV.dx0), GROUND + 0.03, LAV.z1 + 0.05); u.v.set((Math.random() - 0.5) * 0.15, 0.08, 0.18); }
+      else if (Math.random() < 0.5) { sp.position.set(LAV.dx0 + 0.15 + Math.random() * (LAV.dx1 - LAV.dx0) * (F.door === 'ajar' ? 0.3 : 0.9) + (F.door === 'ajar' ? 0.35 : 0), GROUND + 1.6 + Math.random() * 0.3, LAV.z1 + 0.05); u.v.set((Math.random() - 0.5) * 0.3, 0.12, 0.35); }
+      else { sp.position.copy(FIRE_BASE).add(new THREE.Vector3((Math.random() - 0.5) * 0.1, 0.4, 0)); u.v.set((Math.random() - 0.5) * 0.1, 0.45, 0.05); }
+    }
+  }
+  // Jet (particules)
+  const P = FX.spray.userData.p, arr = FX.spray.geometry.attributes.position.array;
+  if (spraying && sprayRay(_fzo, _fzd)) for (let k = 0; k < 9; k++) {
+    if (P.length >= FX.spray.userData.N) P.shift();
+    const dv = _fzd.clone().multiplyScalar(5 + Math.random() * 2).add(new THREE.Vector3((Math.random() - 0.5) * 0.9, (Math.random() - 0.5) * 0.9, (Math.random() - 0.5) * 0.9));
+    P.push({ p: _fzo.clone(), v: dv, life: 0.55 });
+  }
+  for (let i = P.length - 1; i >= 0; i--) { const q = P[i]; q.life -= dt; q.v.multiplyScalar(1 - dt * 2.2); q.p.addScaledVector(q.v, dt); if (q.life <= 0) P.splice(i, 1); }
+  for (let i = 0; i < FX.spray.userData.N; i++) { const q = P[i]; arr[i * 3] = q ? q.p.x : 0; arr[i * 3 + 1] = q ? q.p.y : -999; arr[i * 3 + 2] = q ? q.p.z : 0; }
+  FX.spray.geometry.attributes.position.needsUpdate = true; FX.spray.visible = P.length > 0;
+  if (F.msg && T > F.msgT) { F.msg = ''; fireUI(); }
+}
+function fireResults() {
+  const t = (game.tEnd - game.t0) / 1000, order = [];
+  let last = -1, outOfOrder = 0;
+  for (const id of F.seq) { const i = FIRE_STEPS.findIndex(s => s.id === id); if (i < last) outOfOrder++; last = Math.max(last, i); }
+  const dev = [...F.dev];
+  if (!F.done.alerte) dev.push('Poste de pilotage non alerté');
+  if (F.done.alerte && F.done.entrouvrir && F.done.alerte > F.done.entrouvrir) dev.push('Alerte donnée après l’ouverture de la porte');
+  if (F.exposeT > 3) dev.push(`Exposition aux fumées sans cagoule : ${Math.round(F.exposeT)} s`);
+  if (F.sprayT > 1 && F.effT / F.sprayT < 0.5) dev.push('Jet insuffisamment dirigé vers la base du feu');
+  if (F.out && !F.done.fermer && F.door !== 'closed') dev.push('Porte laissée ouverte après l’extinction');
+  if (F.out && !F.done.cr) dev.push('Pas de compte rendu au poste de pilotage');
+  return { fire: true, t, success: F.success, fail: F.fail, out: F.out && !F.I, alerteT: F.done.alerte, firstT: F.done.percuter, outT: F.extinguishedT || null,
+    pctBase: F.sprayT > 0 ? Math.round(100 * F.effT / F.sprayT) : 0, used: F.used.size, seq: F.seq.map(id => ({ t: F.done[id], txt: FIRE_STEPS.find(s => s.id === id).t })),
+    missing: FIRE_STEPS.filter(s => !F.done[s.id]).map(s => s.t), outOfOrder, dev, exposeT: Math.round(F.exposeT) };
+}
+const fmtS = v => v == null ? '-' : fmtTime(v);
+function showFireDebriefHTML(R) {
+  const res = R.success ? 'Feu éteint, compte rendu transmis' : R.fail ? 'Feu non maîtrisé' : R.out ? 'Feu éteint (exercice interrompu avant le compte rendu)' : 'Exercice interrompu, feu actif';
+  $('debriefCard').innerHTML = `<h1>Débriefing - feu toilettes</h1>
+    <p class="small">Mode ${MODE_LABEL[game.mode]} - séquence générique provisoire, à remplacer par la procédure de référence</p>
+    <p class="${R.success ? 'v-ok' : R.fail ? 'v-bad' : 'v-mid'}"><b>${res}</b></p>
+    <div class="stats">
+      <div class="stat"><b>${fmtTime(R.t)}</b>Durée</div>
+      <div class="stat"><b>${fmtS(R.alerteT)}</b>Alerte du poste</div>
+      <div class="stat"><b>${fmtS(R.firstT)}</b>1re percussion</div>
+      <div class="stat"><b>${fmtS(R.outT)}</b>Extinction</div>
+      <div class="stat"><b>${R.pctBase} %</b>Jet dirigé à la base</div>
+      <div class="stat"><b>${R.used}</b>Extincteur(s) utilisé(s)</div>
+    </div>
+    <h2>Séquence réalisée</h2>
+    ${R.seq.length ? `<ol class="rep">${R.seq.map(s => `<li>${fmtTime(s.t)} - ${s.txt}</li>`).join('')}</ol>` : '<p>Aucune action.</p>'}
+    ${R.outOfOrder ? `<p class="v-mid">${R.outOfOrder} action(s) réalisée(s) hors de l’ordre de la séquence.</p>` : ''}
+    ${R.missing.length ? `<h2>Étapes non réalisées</h2><ul class="rep">${R.missing.map(m => `<li>${m}</li>`).join('')}</ul>` : ''}
+    ${R.dev.length ? `<h2>Écarts</h2><ul class="rep">${R.dev.map(d => `<li class="v-bad">${d}</li>`).join('')}</ul>` : '<p class="v-ok">Aucun écart relevé.</p>'}
+    <div style="margin-top:12px"><button class="btn" id="btnReplay">Rejouer</button><button class="btn sec" id="btnMenu">Menu</button></div>`;
+  $('debrief').style.display = 'flex';
+  bindDebriefButtons();
+}
+function showFireDebriefVR(R) {
+  const L = [{ text: `${R.success ? 'Feu éteint, compte rendu transmis' : R.fail ? 'Feu non maîtrisé' : 'Exercice interrompu'} - durée ${fmtTime(R.t)}`, bold: true, color: R.success ? '#5fd38d' : R.fail ? '#ff6b5e' : '#f2c14e' },
+    { text: `Alerte ${fmtS(R.alerteT)} - 1re percussion ${fmtS(R.firstT)} - extinction ${fmtS(R.outT)} - jet à la base ${R.pctBase} %`, color: '#cfd6df' }];
+  R.dev.slice(0, 6).forEach(d => L.push({ text: d, color: '#ff6b5e' }));
+  if (R.missing.length) L.push({ text: `Étapes non réalisées : ${R.missing.length}`, color: '#f2c14e' });
+  bigPanel.render({ title: 'Débriefing - feu toilettes', lines: L, fontSize: 30, layout: 'row', buttons: [
+    { label: 'Rejouer', color: '#2f6fd6', action: () => startVR(game.mode, 'feu') }, { label: 'Menu', color: '#3a4656', action: vrMenu }] });
+  bigPanel.mesh.visible = true; placeInFront(bigPanel.mesh, 1.2, -0.05);
+}
+// Commandes PC / mobile : Espace = percuter (maintenir), G = goupille
+addEventListener('keydown', e => { if (!fireOn() || renderer.xr.isPresenting) return; if (e.code === 'Space') { F.spray = true; e.preventDefault(); } if (e.code === 'KeyG') firePin(); });
+addEventListener('keyup', e => { if (e.code === 'Space') F.spray = false; });
 
 /* =========================================================
    Survol, hauteur du sol, collisions (cabine, escalier, tarmac)
@@ -2018,6 +2425,12 @@ function heightAt(x, z) {
   return GROUND;
 }
 function walkable(x, z, r) {
+  if (x > FZ.x0 - 5) {
+    if (x < FZ.x0 + 0.45 + r || x > FZ.x1 - 0.45 - r || z < FZ.z0 + 0.5 + r || z > FZ.z1 - 0.45 - r) return false;
+    for (const [x0, x1, z0, z1] of FZ_SOLIDS) if (x > x0 - r && x < x1 + r && z > z0 - r && z < z1 + r) return false;
+    if (F.running && F.door !== 'closed' && x > LAV.dx0 - 0.1 && x < LAV.dx0 + 0.75 && z > LAV.z1 && z < LAV.z1 + 0.7) return false;
+    return true;
+  }
   if (x > AT.x0 - 5) {
     if (x < AT.x0 + 0.45 + r || x > AT.x1 - 0.45 - r || z < AT.z0 + 0.5 + r || z > AT.z1 - 0.5 - r) return false;
     for (const [x0, x1, z0, z1] of AT_SOLIDS) if (x > x0 - r && x < x1 + r && z > z0 - r && z < z1 + r) return false;
@@ -2152,6 +2565,7 @@ function updateDesktop(dt) {
   } else if (!game.inspecting) setHoverStation(null);
   if (game.running && !game.inspecting) {
     if (game.mode === 'loc') hint = loc.msg || (hovered ? 'Clic ou E : désigner cet emplacement' : locHeadline());
+    else if (game.dest === 'feu') hint = F.msg || (hovered ? `Clic ou E : agir sur « ${hovered.def.name} »` : (F.tool ? (F.tool.pinOut ? 'Maintiens Espace (ou le bouton) pour percuter, vise la base du feu' : 'G : retirer la goupille') : 'Clique sur un équipement, la porte ou l’interphone'));
     else if (hovered) hint = `Clic ou E : contrôler « ${hovered.def.name} »`;
     else if (game.dest === 'f900b' && rig.position.y < GROUND + 0.15 && rig.position.x < AT.x0 - 5 && Math.hypot(rig.position.x + 3, rig.position.z - 1.1) > 6) hint = 'Rejoins l’escalier du Falcon 900B (cabine générique, porte gauche à l’avant)';
     else hint = IS_TOUCH ? 'Joystick : avancer - glisser : regarder - toucher un équipement : le contrôler'
@@ -2163,7 +2577,7 @@ function updateDesktop(dt) {
 const FOC = { t: 0, st: null, pos: new THREE.Vector3(), look: new THREE.Vector3(), q0: new THREE.Quaternion(), p0: new THREE.Vector3() };
 const _fm = new THREE.Matrix4(), _fq = new THREE.Quaternion(), _fd = new THREE.Vector3();
 function applyFocus(dt) {
-  const ins = game.inspecting, on = !!(ins && !ins.vr);
+  const ins = game.inspecting, on = !!(ins && !ins.vr && game.dest !== 'feu');
   if (on && FOC.st !== ins.st) {
     const st = ins.st; FOC.st = st;
     st.hit.getWorldPosition(FOC.look);
@@ -2258,6 +2672,7 @@ for (let i = 0; i < 2; i++) {
   ctrl.addEventListener('disconnected', () => { ctrl.userData.connected = false; });
   ctrl.addEventListener('selectstart', () => onSelect(ctrl));
   ctrl.addEventListener('squeezestart', () => onSqueeze(ctrl));
+  ctrl.addEventListener('selectend', () => { if (F.tool && F.tool.ctrl === ctrl) F.spray = false; });
   controllers.push(ctrl);
 }
 function holdingCtrl(ctrl) { const ins = game.inspecting; return ins && ins.vr && ins.ctrl === ctrl && ins.st.held; }
@@ -2265,11 +2680,13 @@ function onSelect(ctrl) {
   audio();
   const h = ctrl.userData.hover;
   if (h && h.obj.userData.panel) { h.obj.userData.panel.click(h.uv); return; }
+  if (fireOn() && F.tool && F.tool.ctrl === ctrl) { F.spray = true; return; }
   if (holdingCtrl(ctrl)) { const st = game.inspecting.st; if (st.b.actions && st.b.actions.includes('allumer')) doAction('allumer'); return; }
   if (h && h.obj.userData.station && game.running && !game.inspecting) openInspect(h.obj.userData.station, ctrl);
 }
 function onSqueeze(ctrl) {
   audio();
+  if (fireOn() && F.tool && F.tool.ctrl === ctrl) { firePin(); fireUI(); return; }
   const h = ctrl.userData.hover;
   if (h && h.obj.userData.station && game.running && !game.inspecting) {
     const st = h.obj.userData.station; openInspect(st, ctrl);
@@ -2363,7 +2780,7 @@ function showVRIntro() {
   game.running = false;
   bigPanel.render({ title: 'Cabine VR', fontSize: 30, layout: 'grid', cols: 2, lines: [
     'Atelier : un exemplaire de chaque équipement, pour apprendre le contrôle.',
-    'Falcon 900B (cabine générique) : check complet ou localisation de mémoire.',
+    'Falcon 900B (cabine générique) : check complet ou localisation de mémoire. Atelier feu toilettes : lutte contre un feu.',
     { text: 'Falcon 900EX, 7X et A330 : non modélisés pour l’instant.', color: '#6f7782' },
     '- Viser un équipement + gâchette : le contrôler (ou le désigner). Bouton latéral : le prendre en main.',
     '- Joystick avant : se téléporter. Gauche / droite : pivoter. Menu au poignet gauche : terminer.',
@@ -2374,13 +2791,15 @@ function showVRIntro() {
       { label: '900B : apprentissage', color: '#2f6fd6', action: () => startVR('learn', 'f900b') },
       { label: '900B : évaluation', color: '#7a4fd0', action: () => startVR('eval', 'f900b') },
       { label: '900B : localisation', color: '#2e8b57', action: () => startVR('loc', 'f900b') },
+      { label: 'Feu toilettes : apprentissage', color: '#a8342a', action: () => startVR('learn', 'feu') },
+      { label: 'Feu toilettes : évaluation', color: '#7a2a24', action: () => startVR('eval', 'feu') },
       { label: 'Anomalies -', color: '#3a4656', action: () => { game.nAnom = Math.max(0, game.nAnom - 1); showVRIntro(); } },
       { label: 'Anomalies +', color: '#3a4656', action: () => { game.nAnom = Math.min(5, game.nAnom + 1); showVRIntro(); } }] });
   bigPanel.mesh.visible = true; placeInFront(bigPanel.mesh, 1.25, -0.2, -0.4);
 }
 function goVR(p, y) { const dir = new THREE.Vector3(); camera.getWorldDirection(dir); snapTurn(Math.PI - Math.atan2(dir.x, dir.z) + y); teleportTo(p); }
 function vrMenu() { if (game.inspecting) closeInspect(); goVR(PANO, PANO_YAW); showVRIntro(); }
-function startVR(mode, dest = 'f900b') { bigPanel.mesh.visible = false; const at = dest === 'atelier'; goVR(at ? AT_START : START, at ? AT_YAW : START_YAW); newGame(mode, game.nAnom, dest); locRefresh(); }
+function startVR(mode, dest = 'f900b') { bigPanel.mesh.visible = false; const P = dest === 'atelier' ? [AT_START, AT_YAW] : dest === 'feu' ? [FZ_START, FZ_YAW] : [START, START_YAW]; goVR(P[0], P[1]); newGame(mode, game.nAnom, dest); locRefresh(); if (dest === 'feu') fireUI(); }
 let vrFrames = 0;
 function onVRReady() {
   game.nAnom = parseInt($('nAnom').value, 10);
@@ -2397,37 +2816,40 @@ function updateHUD(force = false) {
   const xr = renderer.xr.isPresenting;
   const act = game.active || stations;
   $('hudTitle').textContent = game.running || game.results ? `Cabine VR - ${DEST_LABEL[game.dest]} - ${MODE_LABEL[game.mode]}` : 'Cabine VR';
-  $('hudProg').textContent = game.mode === 'loc' ? (locHeadline() || 'Localisation terminée') : `Équipements contrôlés : ${n}/${act.length}`;
+  $('hudProg').textContent = game.dest === 'feu' && F.running ? `Feu : ${F.out ? 'éteint' : 'en cours'}${F.tool ? ' - extincteur ' + Math.round(F.tool.charge * 100) + ' %' : ''}` : game.mode === 'loc' ? (locHeadline() || 'Localisation terminée') : `Équipements contrôlés : ${n}/${act.length}`;
   $('hudTime').textContent = `Temps : ${fmtTime(el)}`;
-  $('hudInfo').textContent = game.mode === 'loc' ? `Erreurs : ${loc.errTot}` : `Température cabine : ${ctx.temp} °C - date : ${fmtDay(TODAY)}`;
+  $('hudInfo').textContent = game.dest === 'feu' && F.running ? `Cagoule : ${F.pbe ? 'portée' : 'non'} - Gants : ${F.gloves ? 'portés' : 'non'}` : game.mode === 'loc' ? `Erreurs : ${loc.errTot}` : `Température cabine : ${ctx.temp} °C - date : ${fmtDay(TODAY)}`;
   $('hud').style.display = (!xr && game.running) ? 'block' : 'none';
   $('joy').style.display = (!xr && game.running && IS_TOUCH && !game.inspecting) ? 'block' : 'none';
   if (xr && game.running) {
     const key = `${n}|${fmtTime(el)}|${loc.i}|${loc.errTot}`;
     if (key !== lastWrist || force) {
       lastWrist = key;
-      wristPanel.render({ title: game.mode === 'loc' ? `${Math.min(loc.i + 1, loc.list.length)}/${loc.list.length} - ${loc.errTot} err. - ${fmtTime(el)}` : `${n}/${act.length} - ${fmtTime(el)} - ${ctx.temp} °C`, fontSize: 38, layout: 'row', buttons: [{ label: 'Terminer le check', color: '#b8392b', action: endGame }] });
+      wristPanel.render({ title: game.dest === 'feu' && F.running ? `Feu ${F.out ? 'éteint' : 'en cours'} - ${fmtTime(el)}` : game.mode === 'loc' ? `${Math.min(loc.i + 1, loc.list.length)}/${loc.list.length} - ${loc.errTot} err. - ${fmtTime(el)}` : `${n}/${act.length} - ${fmtTime(el)} - ${ctx.temp} °C`, fontSize: 38, layout: 'row', buttons: [{ label: 'Terminer le check', color: '#b8392b', action: endGame }] });
     }
   }
 }
 function startDesktop(mode, nAnom, dest = 'f900b') {
   audio();
   $('start').style.display = 'none';
-  const at = dest === 'atelier';
-  rig.position.copy(at ? AT_START : START); yaw = at ? AT_YAW : START_YAW; pitch = -0.08; crouch = false; eyeH = EYE;
+  const P = dest === 'atelier' ? [AT_START, AT_YAW] : dest === 'feu' ? [FZ_START, FZ_YAW] : [START, START_YAW];
+  rig.position.copy(P[0]); yaw = P[1]; pitch = -0.08; crouch = false; eyeH = EYE;
   newGame(mode, nAnom, dest);
 }
 $('planes').innerHTML = DESTS.map(D => `<label class="${D.ok ? '' : 'off'}"><input type="radio" name="dest" value="${D.id}" ${D.id === 'atelier' ? 'checked' : ''} ${D.ok ? '' : 'disabled'}> ${D.label}${D.ok ? '' : '<span class="tag">non modélisé</span>'}</label>`).join('');
 function syncMenu() {
   const dest = document.querySelector('input[name=dest]:checked').value, locR = document.querySelector('input[name=mode][value=loc]');
-  locR.disabled = dest === 'atelier'; $('locLabel').classList.toggle('off', dest === 'atelier');
+  locR.disabled = dest !== 'f900b'; $('locLabel').classList.toggle('off', dest !== 'f900b');
   if (locR.checked && locR.disabled) document.querySelector('input[name=mode][value=learn]').checked = true;
-  $('nAnom').disabled = document.querySelector('input[name=mode]:checked').value === 'loc';
+  $('nAnom').disabled = document.querySelector('input[name=mode]:checked').value === 'loc' || dest === 'feu';
 }
 document.querySelectorAll('input[name=dest], input[name=mode]').forEach(i => i.addEventListener('change', syncMenu));
 syncMenu();
 $('btnPlay').onclick = () => startDesktop(document.querySelector('input[name=mode]:checked').value, parseInt($('nAnom').value, 10), document.querySelector('input[name=dest]:checked').value);
 $('btnEnd').onclick = endGame;
+{ const b = $('btnSpray'), on = e => { e.preventDefault(); F.spray = true; }, off = () => { F.spray = false; };
+  b.addEventListener('pointerdown', on); b.addEventListener('pointerup', off); b.addEventListener('pointerleave', off); b.addEventListener('pointercancel', off);
+  $('btnPin').onclick = () => { firePin(); fireUI(); }; }
 $('btnCrouch').onclick = toggleCrouch;
 $('ctrlDesc').innerHTML = (IS_TOUCH
   ? 'Téléphone : joystick en bas à gauche pour avancer, glisser pour regarder, toucher un équipement pour le contrôler.'
@@ -2478,7 +2900,7 @@ renderer.setAnimationLoop(() => {
   }
   if (xr) { vrFrames++; if (vrFrames === 3) onVRReady(); updateVR(dt); }
   else updateDesktop(dt);
-  rig.updateMatrixWorld(true); camera.getWorldPosition(_zh); zoneCull(_zh); updateModes();
+  rig.updateMatrixWorld(true); camera.getWorldPosition(_zh); zoneCull(_zh); updateModes(); fireUpdate(dt);
   hudT += dt; if (hudT > 0.25) { hudT = 0; updateHUD(); }
   if (!xr && game.inspecting && !game.inspecting.vr && game.inspecting.st.held) {
     rig.updateMatrixWorld(true);
@@ -2496,7 +2918,7 @@ newGame('learn', 0); game.running = false;
 $('loading').style.display = 'none';
 $('start').style.display = 'flex';
 window.__setView = (y, p) => { yaw = y; pitch = p; };
-window.__cabine = { game, loc, stations, rig, camera, renderer, newGame, openInspect, answer, endGame, controllers, walkable, heightAt, inspectPanel, bigPanel, wristPanel, doAction, emer, SOLIDS, ctx };
+window.__cabine = { game, loc, F, stations, rig, camera, renderer, newGame, openInspect, answer, endGame, controllers, walkable, heightAt, inspectPanel, bigPanel, wristPanel, doAction, emer, SOLIDS, ctx };
 </script>
 </body>
 </html>
