@@ -379,6 +379,16 @@ function bx(x0, x1, y0, y1, z0, z1, color, opt = {}) {
   return mesh;
 }
 const FACE = { aft: 0, fwd: Math.PI, right: Math.PI / 2, left: -Math.PI / 2 };
+// Siège pilote (face vers l'avant, -z) : glissières, pied arrière, assise sur plateau, vide sous l'avant de l'assise (housse du gilet PNT)
+function pilotSeat(xc, y0, zf, opt = {}) {
+  for (const t of [-1, 1]) bx(xc + t * 0.19, xc + t * 0.22, y0, y0 + 0.03, zf + 0.02, zf + 0.6, 0x2a2d31, opt);
+  bx(xc - 0.13, xc + 0.13, y0, y0 + 0.27, zf + 0.3, zf + 0.52, C.cockpit, opt);
+  bx(xc - 0.25, xc + 0.25, y0 + 0.27, y0 + 0.32, zf + 0.02, zf + 0.52, C.cockpit, opt);
+  bx(xc - 0.25, xc + 0.25, y0 + 0.215, y0 + 0.27, zf + 0.02, zf + 0.045, C.cockpit, opt);
+  bx(xc - 0.25, xc + 0.25, y0 + 0.32, y0 + 0.45, zf, zf + 0.54, 0x4a4d52, opt);
+  bx(xc - 0.25, xc + 0.25, y0 + 0.45, y0 + 1.15, zf + 0.5, zf + 0.62, 0x4a4d52, opt);
+  bx(xc - 0.14, xc + 0.14, y0 + 1.15, y0 + 1.3, zf + 0.5, zf + 0.6, 0x4a4d52, opt);
+}
 
 // Cloison épousant le profil intérieur, avec passage central (open = demi-largeur)
 function partition(z, thick, open, openTop, color) {
@@ -812,10 +822,7 @@ function buildCabin() {
     const col = cyl(0.025, 0.03, 0.75, matC(0x2a2d31), 10); col.position.set(0, 0.375, 0); yk.add(col);
     const bar = box(0.3, 0.035, 0.035, M.black); bar.position.set(0, 0.78, 0.03); yk.add(bar);
     for (const t of [-1, 1]) { const h = box(0.035, 0.11, 0.035, M.black); h.position.set(t * 0.15, 0.82, 0.03); yk.add(h); }
-    bx(s * 0.25, s * 0.75, 0, 0.32, -1.28, -0.78, C.cockpit);
-    bx(s * 0.25, s * 0.75, 0.32, 0.45, -1.3, -0.76, 0x4a4d52);
-    bx(s * 0.25, s * 0.75, 0.45, 1.15, -0.8, -0.68, 0x4a4d52);
-    bx(s * 0.36, s * 0.64, 1.15, 1.3, -0.8, -0.7, 0x4a4d52);
+    pilotSeat(s * 0.5, 0, -1.3);
     SOLIDS.push([Math.min(s * 0.25, s * 0.75), Math.max(s * 0.25, s * 0.75), -1.3, -0.68]);
   }
   // Panneau plafond (overhead) incliné : face vers le bas et l'arrière
@@ -1039,6 +1046,36 @@ function bVest(txt = 'GILET') {
   put(F, box(0.27, 0.17, 0.008, M.metal), 0, 0.085, -0.04);
   return { ...o, size: [0.28, 0.18, 0.1], view: 0.45, take: true,
     apply(d) { I.visible = d !== 'absent'; torn.visible = d === 'abime'; this.tilt = tiltOf(d, 0.09); I.rotation.z = this.tilt; } };
+}
+// Gilet PNT dans sa housse, sous l'avant de l'assise du siège pilote : contrôle au toucher (présence, état) et en tirant (arrimage)
+function bVestPnt() {
+  const o = mk(), I = o.item;
+  put(I, rbox(0.26, 0.075, 0.17, 0.015, matC(0x2c3442)), 0, 0.0375, 0);
+  put(I, staticLabel(0.12, 0.03, [{ t: 'GILET', c: '#f2c200' }], '#2c3442', null, 200), 0, 0.04, 0.0855);
+  put(I, box(0.2, 0.012, 0.02, matC(0x1d2025)), 0, 0.081, -0.04);
+  const torn = put(I, rbox(0.06, 0.03, 0.02, 0.006, M.yellow), 0.08, 0.045, 0.08, o.keep);
+  return { ...o, size: [0.44, 0.2, 0.36], hitC: [0, 0.04, 0], markerY: 0.3, view: 0.45, take: false, actions: ['palper', 'tirer'], feel: true,
+    apply(d) { this.defect = d; I.visible = d !== 'absent'; torn.visible = d === 'abime'; I.rotation.x = d === 'arrimage' ? 0.22 : 0; },
+    action(a, ax) {
+      if (a !== 'palper' && a !== 'tirer') return '';
+      const st = game.inspecting && game.inspecting.st;
+      if (st && !renderer.xr.isPresenting) {
+        const p = st.hit.getWorldPosition(new THREE.Vector3());
+        if (Math.hypot(rig.position.x - p.x, rig.position.z - p.z) > 1.35) return { skip: true, fb: 'Trop loin : approche-toi du siège pour te pencher dessus.' };
+      }
+      const d = this.defect;
+      if (a === 'palper') {
+        noise({ dur: 0.35, freq: 420, q: 0.6, type: 'lowpass', gain: d === 'absent' ? 0.12 : 0.55 });
+        if (d === 'absent') { ax.haptic(0.15, 30); return 'Au toucher : rien sous l’assise.'; }
+        if (d === 'abime') { ax.haptic(0.6, 40); ax.haptic(0.25, 30, 90); ax.haptic(0.6, 40, 160); return 'Au toucher : housse présente, mais tu sens une déchirure.'; }
+        ax.haptic(0.6, 50); ax.haptic(0.6, 50, 120);
+        return 'Au toucher : housse présente, tissu intact.';
+      }
+      if (d === 'absent') { ax.haptic(0.1, 30); return 'Rien à tirer : aucune housse sous l’assise.'; }
+      if (d === 'arrimage') { SFX.rattle(); ax.haptic(0.3, 60); ax.haptic(0.3, 60, 120); ax.haptic(0.3, 60, 240); return 'Tu tires : la housse vient, elle est mal fixée sous l’assise.'; }
+      noise({ dur: 0.12, freq: 160, q: 0.7, type: 'lowpass', gain: 0.7 }); ax.haptic(0.9, 90);
+      return 'Tu tires : la housse résiste, elle est bien fixée.';
+    } };
 }
 function crackMesh() {
   const L = canvasTex(128, 128), x2 = L.ctx;
@@ -1362,6 +1399,7 @@ const CK = {
   gloves: { checks: ['Présence', 'Bon état général', 'Bon arrimage sur son support'], defects: ['absent', 'arrimage'] },
   vestc: { checks: ['Présence', 'Bon état général', 'Bon arrimage', 'Validité : contrôlée par la maintenance'], defects: ['absent', 'abime', 'arrimage'] },
   vestp: { checks: ['Présence', 'Bon état général'], defects: ['absent', 'abime'] },
+  vestpnt: { checks: ['Se pencher sur le siège et passer la main sous l’assise', 'Présence du gilet dans sa housse (au toucher)', 'État de la housse (au toucher)', 'Arrimage : tirer légèrement sur la housse'], defects: ['absent', 'abime', 'arrimage'] },
   ff: { checks: ['Bouteille : présence, retirer du support, état général', 'Ouvrir puis fermer la bouteille', 'Vider le tuyau de raccord (bouton vert du détendeur)', 'Masque : état général, état de la visière', 'Étanchéité : masque sur le visage sans les sangles, inspirer et lâcher', 'Fixation du raccord sur la bouteille', 'Remonter la bouteille, bon arrimage bouteille et masque'], defects: ['absent', 'arrimage', 'visiere', 'etanch'] },
   lamp: { checks: ['Présence', 'Bon état général', 'Bon fonctionnement', 'Bon arrimage (recharge sur le support)'], defects: ['absent', 'panne'] },
   simple: { checks: ['Présence et état'], defects: ['absent'] },
@@ -1386,8 +1424,8 @@ const DEF_LABEL = { absent: 'Absent', arrimage: 'Mal arrimé', mano: 'Aiguille h
   elt: "Un élément ne s'allume pas" };
 const ACT_LABEL = { prendre: 'Prendre en main', reposer: 'Reposer', arrimage: "Vérifier l'arrimage", secouer: 'Secouer (sous-peser)', allumer: 'Allumer / éteindre',
   ouvrir: 'Ouvrir puis fermer la bouteille', purge: 'Vider le tuyau (bouton vert)', etanch: "Test d'étanchéité", emer: 'Appuyer sur EMER (PRESS TO CHECK)',
-  sw_OFF: 'OFF', sw_ON: 'ON', sw_ARM: 'ARM', zin: 'Zoom +', zout: 'Zoom -', pup: 'Voir plus haut', pdown: 'Voir plus bas' };
-const REQUIRED = { hood: ['secouer'], lamp: ['allumer'], qd: ['emer'], ff: ['ouvrir', 'purge', 'etanch'], scott: ['prendre'], emer: ['sw_ON'] };
+  sw_OFF: 'OFF', sw_ON: 'ON', sw_ARM: 'ARM', palper: 'Passer la main sous le siège', tirer: 'Tirer sur la housse (arrimage)', zin: 'Zoom +', zout: 'Zoom -', pup: 'Voir plus haut', pdown: 'Voir plus bas' };
+const REQUIRED = { vestpnt: ['palper', 'tirer'], hood: ['secouer'], lamp: ['allumer'], qd: ['emer'], ff: ['ouvrir', 'purge', 'etanch'], scott: ['prendre'], emer: ['sw_ON'] };
 
 /* Emplacements F900B
    mount : wall = contre une paroi (p sur la paroi) ; inset = rangé derrière un plan d'ouverture (étagère, sous banquette, niche) ;
@@ -1398,8 +1436,8 @@ const DEFS = [
   { id: 'gloves_cp', name: 'Gants ignifugés (cockpit)', b: bGloves, p: [-0.86, 0.92, -0.05], face: 'fwd', mount: 'wall', ck: 'gloves' },
   { id: 'axe', name: 'Hache de bord', b: bAxe, p: [0.88, 0.45, -0.05], face: 'fwd', mount: 'wall', ck: 'gloves' },
   { id: 'ff', name: 'Bouteille (blanche) + masque full face', b: bFullFace, p: [0.62, 0.22, -0.05], face: 'fwd', mount: 'wall', ck: 'ff' },
-  { id: 'vest_cdb', name: 'Gilet PNT (place gauche)', b: () => bVest('GILET'), p: [-0.78, 0.08, -0.97], face: 'right', mount: 'wall', ck: 'vestc' },
-  { id: 'vest_cop', name: 'Gilet PNT (place droite)', b: () => bVest('GILET'), p: [0.78, 0.08, -0.97], face: 'left', mount: 'wall', ck: 'vestc' },
+  { id: 'vest_cdb', name: 'Gilet PNT (sous le siège gauche)', b: bVestPnt, p: [-0.5, 0.19, -1.14], face: 'fwd', mount: 'free', ck: 'vestpnt', lean: [0.2, 1.15, 0.5] },
+  { id: 'vest_cop', name: 'Gilet PNT (sous le siège droit)', b: bVestPnt, p: [0.5, 0.19, -1.14], face: 'fwd', mount: 'free', ck: 'vestpnt', lean: [-0.2, 1.15, 0.5] },
   { id: 'lamp_cdb', name: 'Lampe PNT (place gauche)', b: bLamp, p: [-0.89, 0.55, -0.61], face: 'right', mount: 'free', ck: 'lamp' },
   { id: 'lamp_cop', name: 'Lampe PNT (place droite)', b: bLamp, p: [0.89, 0.55, -0.61], face: 'left', mount: 'free', ck: 'lamp' },
   { id: 'gog_l', name: 'Lunettes anti-fumée (cockpit gauche)', b: bGoggles, p: [-1, 0.9, -0.58], face: 'right', mount: 'side', ck: 'simple' },
@@ -1473,6 +1511,7 @@ const AT_XS = [401.5, 403.3, 405.1, 406.9, 408.7, 410.5], AT_YW = GROUND + 0.95,
   DEFS.push({ id: 'at_o2key', name: 'Clé O2', b: bO2Key, p: [AT.x0 + 0.03, GROUND + 1.1, -1.4], face: 'right', mount: 'wall', ck: 'simple', zone: 'atelier' });
   DEFS.push({ id: 'at_o2ext', name: 'Manomètre bouteille O2 avion', b: bO2Ext, p: [AT.x0 + 0.03, GROUND + 1.1, 1.6], face: 'right', mount: 'wall', ck: 'o2ext', zone: 'atelier' });
   DEFS.push({ id: 'at_raft', name: 'Canot de sauvetage', b: bRaft, p: [406.0, GROUND + 0.45, -1.2], face: 'aft', mount: 'free', ck: 'raft', zone: 'atelier' });
+  DEFS.push({ id: 'at_vestpnt', name: 'Gilet PNT (sous un siège pilote)', b: bVestPnt, p: [408.6, GROUND + 0.19, 1.36], face: 'fwd', mount: 'free', ck: 'vestpnt', zone: 'atelier', lean: [-0.2, 1.15, 0.5] });
   DEFS.push({ id: 'at_seat', name: 'Siège : gilet + ceinture', b: () => bSeat(0.45, 'club'), p: [406.0, GROUND, 1.7], face: 'fwd', mount: 'free', ck: 'seat', zone: 'atelier' });
 }
 function buildAtelier() {
@@ -1501,6 +1540,7 @@ function buildAtelier() {
   bx(405.55, 406.45, G, G + 0.45, -1.65, -0.75, 0x5d6268, ext);
   AT_SOLIDS.push([405.4, 406.6, -1.8, -0.6], [AT.x1 - 0.7, AT.x1, -3.6, 3.6], [AT.x0, AT.x0 + 0.7, -3.6, -2.4], [AT_XS[0] - 0.5, AT_XS[0] + 0.5, AT.z1 - 0.55, AT.z1]);
   chair(406.0, 1.7, 'fwd', 0.58, { y: G, parent: A, solids: AT_SOLIDS });
+  pilotSeat(408.6, G, 1.2, ext); AT_SOLIDS.push([408.35, 408.85, 1.2, 1.82]);
   const title = staticLabel(3.0, 0.4, [{ t: 'ATELIER MATÉRIEL DE SÉCURITÉ', c: '#ffffff' }], '#1f2630', '#2f6fd6', 1024);
   title.position.set(AT.x1 - 0.04, G + 2.3, 0); title.rotation.y = -Math.PI / 2; A.add(title);
   const sub = staticLabel(3.0, 0.18, [{ t: 'Un exemplaire de chaque équipement - vise ou clique un équipement pour le contrôler', c: '#c4ccd6' }], '#1f2630', null, 1400);
@@ -1637,7 +1677,7 @@ const stations = DEFS.map(def => {
   const hit = new THREE.Mesh(hitGeo, new THREE.MeshBasicMaterial({ visible: false })); hit.position.set(...hc); group.add(hit);
   const edges = new THREE.LineSegments(new THREE.EdgesGeometry(hitGeo), new THREE.LineBasicMaterial({ color: 0x58c4ff }));
   edges.position.copy(hit.position); edges.visible = false; group.add(edges);
-  const marker = new THREE.Mesh(new THREE.SphereGeometry(0.014, 10, 8), basic(0x4aa3ff)); marker.position.set(hc[0], hc[1] + h / 2 + 0.03, hc[2]); marker.visible = false; group.add(marker);
+  const marker = new THREE.Mesh(new THREE.SphereGeometry(0.014, 10, 8), basic(0x4aa3ff)); marker.position.set(hc[0], b.markerY != null ? b.markerY : hc[1] + h / 2 + 0.03, hc[2]); marker.visible = false; group.add(marker);
   const st = { def, id: def.id, zone: def.zone || 'f900b', b, group, item: b.item, hit, edges, marker, defect: null, held: false, done: new Set(), anim: null,
     homePos: b.item.position.clone(), homeQuat: b.item.quaternion.clone(), icenter, size: b.size };
   hit.userData.station = st;
@@ -1653,6 +1693,7 @@ bake(STATIC);
     const base = new THREE.Vector3(...d.p);
     if (d.mount === 'wall') base.y = d.p[1] - 0.12;
     else if (d.id === 'at_raft') { base.set(406.0, GROUND + 0.24, -0.74); }
+    else if (d.id === 'at_vestpnt') { base.set(409.25, GROUND + 0.62, 1.45); const post = box(0.04, 0.56, 0.04, matC(0x5d6268)); post.position.set(409.25, GROUND + 0.28, 1.47); PL.add(post); }
     else if (d.id === 'at_seat') { base.set(406.65, GROUND + 0.62, 1.55); const post = box(0.04, 0.56, 0.04, matC(0x5d6268)); post.position.set(406.65, GROUND + 0.28, 1.57); PL.add(post); }
     else { base.addScaledVector(dir, d.id === 'at_ext2' ? 0.21 : 0.29); base.y = GROUND + 0.78; }
     pl.position.copy(base).addScaledVector(dir, 0.006); pl.rotation.y = FACE[d.face];
@@ -1816,7 +1857,7 @@ function availActions(st) {
     if (st.held) { (b.actions || []).forEach(a => { if (['secouer', 'allumer', 'ouvrir', 'purge', 'etanch'].includes(a)) A.push(a); }); A.push('reposer'); }
     else { A.push('prendre'); A.push('arrimage'); }
   }
-  (b.actions || []).forEach(a => { if (a === 'emer' || a.startsWith('sw_')) A.push(a); });
+  (b.actions || []).forEach(a => { if (a === 'emer' || a.startsWith('sw_') || ((a === 'palper' || a === 'tirer') && !renderer.xr.isPresenting)) A.push(a); });
   return A;
 }
 
@@ -1867,7 +1908,7 @@ function doAction(a) {
   else if (a === 'ouvrir') { SFX.hiss(0.7); fb = 'Bouteille ouverte puis refermée.'; }
   else if (a === 'purge') { SFX.hiss(0.4); fb = 'Tuyau de raccord vidé (bouton vert).'; }
   else if (a === 'etanch') { SFX.hiss(0.3); fb = st.defect === 'etanch' ? 'Le masque ne reste pas plaqué : fuite.' : "Le masque reste plaqué : étanchéité correcte."; }
-  else fb = b.action ? b.action(a, actx) : '';
+  else { const r = b.action ? b.action(a, actx) : ''; if (r && r.skip) { ins.fb = r.fb; renderInspect(); return; } fb = r; }
   st.done.add(a); ins.fb = fb; renderInspect();
 }
 
@@ -1934,6 +1975,7 @@ function renderInspectPanel() {
     else lines.push("Contrôle l'équipement, puis donne ton verdict.");
     infoLines(st).forEach(l => lines.push({ text: l, color: '#9aa5b1' }));
     if (st.held && st.b.actions && st.b.actions.includes('secouer')) lines.push({ text: 'Astuce : secoue la manette de haut en bas.', color: '#9aa5b1' });
+    if (st.b.feel) lines.push({ text: 'Penche-toi sur le siège et passe la main sous l’assise. Main dessous + bouton latéral : tirer sur la housse.', color: '#f2c14e', bold: true });
     if (st.held && st.def.ck === 'ff') lines.push({ text: 'Astuce : approche le masque de ton visage 1 s pour le test d’étanchéité.', color: '#9aa5b1' });
     if (ins.fb) lines.push({ text: ins.fb, color: '#f2c14e', bold: true });
     const buttons = availActions(st).map(a => ({ label: ACT_LABEL[a], color: '#3a6ea5', action: () => doAction(a) }));
@@ -2135,13 +2177,13 @@ const FIRE_STEPS = [
   { id: 'controle', t: 'Contrôler l’absence de reprise de feu' },
   { id: 'cr', t: 'Rendre compte au poste de pilotage' }
 ];
-const FIRE_DUR = 10; // secondes de jet par extincteur
+const FIRE_DUR = 12; // secondes de jet par extincteur (ordre de grandeur réel : 10 à 15 s)
 const F = { running: false };
 const fireOn = () => game.running && game.dest === 'feu' && F.running;
 const fireNow = () => (performance.now() - game.t0) / 1000;
 function fireStart() {
   Object.assign(F, { running: true, I: 0.22, door: 'closed', ang: 0, pbe: false, gloves: false, tool: null, spray: false, out: false, outT: 0, reign: false,
-    S: 0, exposeT: 0, sprayT: 0, effT: 0, topT: 0, done: {}, seq: [], dev: [], msg: '', msgT: 0, beepT: 0, breathT: 0, coughT: 0, fail: false, success: false, used: new Set(), extinguishedT: 0 });
+    S: 0, exposeT: 0, sprayT: 0, effT: 0, topT: 0, done: {}, seq: [], dev: [], msg: '', msgT: 0, beepT: 0, breathT: 0, coughT: 0, fail: false, success: false, used: new Set(), extinguishedT: 0, lastNow: 0 });
   ['fz_ext', 'fz_ext2'].forEach(id => { const st = stations.find(s => s.id === id); st.charge = 1; st.pinOut = false; if (st.b.parts) st.b.parts.pin.visible = st.b.parts.seal.visible = true; });
   ['fz_hood', 'fz_gloves'].forEach(id => { stations.find(s => s.id === id).item.visible = true; });
   FX.visor.visible = false; $('pbeOv').style.display = 'none'; if (typeof SKIN !== 'undefined') SKIN.color.setHex(0xe0b08e);
@@ -2151,7 +2193,7 @@ function fireStart() {
 }
 function fireStop() {
   if (!F.running) return;
-  F.running = false; F.spray = false;
+  F.running = false; F.spray = false; spraySound(false);
   if (F.tool) dropTool();
   FX.visor.visible = false; $('pbeOv').style.display = 'none'; FX.light.intensity = 0;
   FX.flames.forEach(f => f.visible = false); FX.fsprites.forEach(f => f.visible = false); FX.glow.visible = false; FX.smoke.forEach(s => s.visible = false); FX.spray.visible = false;
@@ -2168,7 +2210,8 @@ function fireUI() {
   const learn = game.mode === 'learn';
   if (!renderer.xr.isPresenting) {
     $('fireBtns').style.display = F.tool ? 'block' : 'none';
-    if (F.tool) $('btnPin').style.display = F.tool.pinOut ? 'none' : 'inline-block';
+    if (F.tool) { $('btnPin').style.display = F.tool.pinOut ? 'none' : 'inline-block';
+      $('btnSpray').textContent = F.tool.charge <= 0 ? 'Extincteur vide' : `Percuter (maintenir)${IS_TOUCH ? '' : ' - Espace'} - charge ${Math.round(F.tool.charge * 100)} %`; }
     $('fireSteps').style.display = learn ? 'block' : 'none';
     if (learn) $('fireSteps').innerHTML = '<b>Séquence (générique, provisoire)</b>' + FIRE_STEPS.map(s => `<div class="${F.done[s.id] ? 'ok' : s === nextStep() ? 'next' : ''}">${F.done[s.id] ? '[x]' : '[ ]'} ${s.t}</div>`).join('');
   } else {
@@ -2220,6 +2263,28 @@ function sprayRay(o, d) {
   return true;
 }
 const _fzo = new THREE.Vector3(), _fzd = new THREE.Vector3(), _fzv = new THREE.Vector3();
+// Distance (plan horizontal) au battant de la porte, selon son angle courant
+function doorLeafDist(x, z, out) {
+  const c = Math.cos(F.ang || 0), s = Math.sin(F.ang || 0), L = LAV.dx1 - LAV.dx0;
+  const px = x - LAV.dx0, pz = z - (LAV.z1 - 0.02), t = Math.max(0, Math.min(L, px * c + pz * s));
+  const dx = px - t * c, dz = pz - t * s;
+  if (out) { const d = Math.hypot(dx, dz); if (d > 1e-4) out.set(dx / d, 0, dz / d); else out.set(-s, 0, c); }
+  return Math.hypot(dx, dz);
+}
+// Son continu de décharge (souffle) tant que l'extincteur percute
+const SPRAY_SND = { src: null, g: null };
+function spraySound(on) {
+  if (!on) { if (SPRAY_SND.src) { try { SPRAY_SND.src.stop(); } catch (e) {} SPRAY_SND.src = null; } return; }
+  if (SPRAY_SND.src) return;
+  const ac = audio(); if (!ac) return;
+  const n = ac.createBuffer(1, ac.sampleRate, ac.sampleRate), d = n.getChannelData(0);
+  for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  const src = ac.createBufferSource(); src.buffer = n; src.loop = true;
+  const f = ac.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 2200; f.Q.value = 0.5;
+  const g = ac.createGain(); g.gain.value = 0.22;
+  src.connect(f).connect(g).connect(ac.destination); src.start();
+  SPRAY_SND.src = src; SPRAY_SND.g = g;
+}
 function sprayEff() {
   if (!sprayRay(_fzo, _fzd) || F.door === 'closed' || F.I <= 0) return { eff: 0, top: false };
   const near = (pt, r) => { _fzv.copy(pt).sub(_fzo); const t = _fzv.dot(_fzd); if (t < 0.15 || t > 3.6) return false; return _fzv.addScaledVector(_fzd, -t).length() < r; };
@@ -2289,12 +2354,16 @@ function renderFire() {
   }
 }
 // Boucle : croissance du feu, jet, fumée, alarme, effets
-function fireUpdate(dt) {
+function fireUpdate(dtFrame) {
   if (!fireOn()) { if (F.running && !game.running) fireStop(); return; }
+  // Temps réel (et non le pas d'image plafonné) : la durée du jet et l'évolution du feu ne dépendent pas de la fluidité de l'affichage
+  const now = performance.now(), dt = F.lastNow ? Math.min(0.25, (now - F.lastNow) / 1000) : dtFrame; F.lastNow = now;
   const t = fireNow(), T = nowS();
   // Porte
   const target = F.door === 'closed' ? 0 : F.door === 'ajar' ? 0.45 : 1.45;
   F.ang += (target - F.ang) * Math.min(1, dt * 4); FX.pivot.rotation.y = -F.ang;
+  // Le battant repousse le joueur (PC / téléphone) au lieu de l'enfermer
+  if (!renderer.xr.isPresenting && F.ang > 0.02) { const d = doorLeafDist(rig.position.x, rig.position.z, _fzv); if (d < 0.2) { rig.position.x += _fzv.x * (0.2 - d); rig.position.z += _fzv.z * (0.2 - d); } }
   // Croissance (plus rapide porte ouverte : apport d'air)
   if (F.I > 0) F.I = Math.min(1, F.I + (F.door === 'closed' ? 0.0045 : F.door === 'ajar' ? 0.009 : 0.02) * dt);
   // Jet d'extincteur
@@ -2306,7 +2375,7 @@ function fireUpdate(dt) {
       spraying = true; st.charge = Math.max(0, st.charge - dt / FIRE_DUR); F.sprayT += dt; fireLog('percuter');
       const e = sprayEff();
       if (e.eff > 0) { F.I = Math.max(0, F.I - 0.2 * e.eff * dt); if (e.top) F.topT += dt; else F.effT += dt; }
-      if (st.charge <= 0) fireMsg(F.I > 0 ? 'Extincteur vide : prends l’extincteur de renfort.' : 'Extincteur vide.');
+      if (st.charge <= 0) { fireMsg(F.I > 0 ? 'Extincteur vide : prends l’extincteur de renfort.' : 'Extincteur vide.'); SFX.click(); }
       if ((T * 4 | 0) !== ((T - dt) * 4 | 0)) fireUI();
     }
   }
@@ -2339,6 +2408,7 @@ function fireUpdate(dt) {
   }
   // Jet (particules)
   const P = FX.spray.userData.p, arr = FX.spray.geometry.attributes.position.array;
+  spraySound(spraying);
   if (spraying && sprayRay(_fzo, _fzd)) for (let k = 0; k < 9; k++) {
     if (P.length >= FX.spray.userData.N) P.shift();
     const dv = _fzd.clone().multiplyScalar(5 + Math.random() * 2).add(new THREE.Vector3((Math.random() - 0.5) * 0.9, (Math.random() - 0.5) * 0.9, (Math.random() - 0.5) * 0.9));
@@ -2428,7 +2498,7 @@ function walkable(x, z, r) {
   if (x > FZ.x0 - 5) {
     if (x < FZ.x0 + 0.45 + r || x > FZ.x1 - 0.45 - r || z < FZ.z0 + 0.5 + r || z > FZ.z1 - 0.45 - r) return false;
     for (const [x0, x1, z0, z1] of FZ_SOLIDS) if (x > x0 - r && x < x1 + r && z > z0 - r && z < z1 + r) return false;
-    if (F.running && F.door !== 'closed' && x > LAV.dx0 - 0.1 && x < LAV.dx0 + 0.75 && z > LAV.z1 && z < LAV.z1 + 0.7) return false;
+    if (F.running && F.ang > 0.02 && doorLeafDist(x, z) < r + 0.05) return false;
     return true;
   }
   if (x > AT.x0 - 5) {
@@ -2553,8 +2623,10 @@ function updateDesktop(dt) {
       const fx = -Math.sin(yaw), fz = -Math.cos(yaw), rx = Math.cos(yaw), rz = -Math.sin(yaw);
       const sp = (rig.position.y < GROUND + 0.15 && rig.position.x < AT.x0 - 5) ? SPEED_OUT : SPEED;
       const vx = (fx * mz + rx * mx) * sp * dt, vz = (fz * mz + rz * mx) * sp * dt;
-      if (walkable(rig.position.x + vx, rig.position.z, 0.12)) rig.position.x += vx;
-      if (walkable(rig.position.x, rig.position.z + vz, 0.12)) rig.position.z += vz;
+      // Filet de sécurité : si la position courante n'est plus praticable (obstacle mobile), on laisse sortir
+      const free = !walkable(rig.position.x, rig.position.z, 0.12);
+      if (free || walkable(rig.position.x + vx, rig.position.z, 0.12)) rig.position.x += vx;
+      if (free || walkable(rig.position.x, rig.position.z + vz, 0.12)) rig.position.z += vz;
     }
   }
   let hint = '';
@@ -2585,6 +2657,7 @@ function applyFocus(dt) {
     const dist = Math.max(0.32, Math.max(...st.size) * 1.5);
     FOC.pos.copy(FOC.look).addScaledVector(_fd, dist); FOC.pos.y += dist * 0.3;
     if (FOC.pos.y < 0.12) FOC.pos.y = 0.12;
+    if (st.def.lean) FOC.pos.copy(FOC.look).add(_fd.set(...st.def.lean)); // se pencher au-dessus du siège
   }
   if (!on) FOC.st = null;
   FOC.t = Math.max(0, Math.min(1, FOC.t + (on ? dt : -dt) / 0.35));
@@ -2687,6 +2760,7 @@ function onSelect(ctrl) {
 function onSqueeze(ctrl) {
   audio();
   if (fireOn() && F.tool && F.tool.ctrl === ctrl) { firePin(); fireUI(); return; }
+  if (ctrl.userData.feelSt && feelPull(ctrl)) return;
   const h = ctrl.userData.hover;
   if (h && h.obj.userData.station && game.running && !game.inspecting) {
     const st = h.obj.userData.station; openInspect(st, ctrl);
@@ -2725,6 +2799,34 @@ function vrGestures(ctrl, dt) {
     camera.getWorldPosition(_h);
     if (_p.distanceTo(_h) < 0.22) { u.faceT += dt; if (u.faceT > 1.0 && u.faceT - dt <= 1.0) doAction('etanch'); } else u.faceT = 0;
   }
+}
+// Contrôle au toucher (gilets PNT sous les sièges) : la main reste 0,4 s sous l'assise
+let FEEL = null;
+function vrFeel(dt) {
+  if (!FEEL) FEEL = stations.filter(s => s.b.feel).map(st => ({ st, box: new THREE.Box3().setFromObject(st.hit).expandByScalar(0.07) }));
+  for (const ctrl of controllers) {
+    const u = ctrl.userData; if (!u.connected) continue;
+    let cur = null;
+    if (game.running && game.mode !== 'loc' && game.dest !== 'feu') {
+      _p.setFromMatrixPosition(u.grip.matrixWorld);
+      for (const f of FEEL) if ((game.active || stations).includes(f.st) && f.box.containsPoint(_p)) { cur = f.st; break; }
+    }
+    const now = performance.now();
+    if (cur !== u.feelSt) { u.feelSt = cur; u.feelT0 = now; u.feelDone = false; }
+    if (!cur || u.feelDone || now - u.feelT0 < 400) continue;
+    u.feelDone = true;
+    if (game.inspecting && game.inspecting.st !== cur) continue;
+    if (!game.inspecting) openInspect(cur, ctrl);
+    if (game.inspecting && game.inspecting.st === cur) { game.inspecting.ctrl = ctrl; doAction('palper'); }
+  }
+}
+// Bouton latéral, main sous l'assise : tirer sur la housse (arrimage)
+function feelPull(ctrl) {
+  const st = ctrl.userData.feelSt;
+  if (game.inspecting && game.inspecting.st !== st) return false;
+  if (!game.inspecting) openInspect(st, ctrl);
+  if (!game.inspecting || game.inspecting.st !== st) return false;
+  game.inspecting.ctrl = ctrl; doAction('tirer'); return true;
 }
 function updateVR(dt) {
   tpMarker.visible = false;
@@ -2767,6 +2869,7 @@ function updateVR(dt) {
     u.line.scale.z = hit ? hit.distance : 1.5; u.line.material.color.setHex(hit ? 0x58c4ff : 0xffffff);
     if (hit) { const p = hit.object.userData.panel; if (p) panelHover.set(p, p.pick(hit.uv)); else if (hit.object.userData.station) hovSt = hit.object.userData.station; }
   }
+  vrFeel(dt);
   for (const p of PANELS) p.setHover(panelHover.has(p) ? panelHover.get(p) : -1);
   setHoverStation(hovSt, true);
   if (!wristAttached) { const c = controllers.find(c => c.userData.connected); if (c) attachWrist(c.userData.grip); }
