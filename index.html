@@ -9,6 +9,11 @@
   html,body{margin:0;height:100%;overflow:hidden;background:#0f1318;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#e8ecf1}
   canvas{display:block;touch-action:none}
   .overlay{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(10,14,20,.9);z-index:20;padding:14px;box-sizing:border-box}
+  #start{background:rgba(10,14,20,.35)}
+  @media (min-width:900px){ #start{justify-content:flex-start} #start .card{margin-left:2vw;max-width:560px} }
+  .planes label{display:block;margin:3px 0}
+  .planes label.off{opacity:.42}
+  .planes .tag{font-size:11px;color:#9aa5b1;margin-left:6px}
   .card{max-width:640px;width:100%;background:#1c232d;border:1px solid #2f3a48;border-radius:14px;padding:20px;box-shadow:0 10px 40px rgba(0,0,0,.4);max-height:94vh;overflow:auto;box-sizing:border-box}
   h1{font-size:20px;margin:0 0 6px}
   h2{font-size:15px;margin:14px 0 6px;color:#fff}
@@ -50,7 +55,9 @@
 <div id="start" class="overlay" style="display:none"><div class="card">
   <h1>Cabine VR Falcon 900B - check du matériel de sécurité</h1>
   <p class="small">Version 2 - cabine générique - prototype de formation</p>
-  <p>Tu es dans l'avion, à l'entrée. Visite la cabine et contrôle le matériel de sécurité, objet par objet, avec les gestes de vérification. Tu peux descendre l'escalier pour le manomètre de la bouteille O2 et les éclairages de secours de l'aile droite. Déclare chaque équipement conforme ou non conforme, puis termine le check pour ton compte rendu.</p>
+  <p>Tu es sur le parking. Choisis l'avion, rejoins son escalier, puis contrôle le matériel de sécurité, objet par objet, avec les gestes de vérification : manomètre de la bouteille O2 au seuil de porte, cabine, éclairages de secours (y compris sur et sous l'aile droite). Déclare chaque équipement conforme ou non conforme, puis termine le check pour ton compte rendu.</p>
+  <h2>Avion (parking, de gauche à droite)</h2>
+  <div class="planes" id="planes"></div>
   <h2>Mode</h2>
   <div class="modes">
     <label><input type="radio" name="mode" value="learn" checked> Apprentissage : les points de contrôle sont affichés</label>
@@ -69,7 +76,7 @@
 </div></div>
 
 <div id="hud">
-  <div><b>Check matériel de sécurité - F900B</b></div>
+  <div><b>Check matériel de sécurité - Falcon 900B n°2</b></div>
   <div id="hudProg"></div>
   <div id="hudTime"></div>
   <div class="small" id="hudInfo"></div>
@@ -307,14 +314,17 @@ if (IS_TOUCH) document.body.classList.add('touch');
 
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0xb8cde0);
+scene.fog = new THREE.Fog(0xb8cde0, 160, 650);
 const overlay = new THREE.Scene();
-const camera = new THREE.PerspectiveCamera(innerWidth < innerHeight ? 90 : 70, innerWidth / innerHeight, 0.02, 160);
+const camera = new THREE.PerspectiveCamera(innerWidth < innerHeight ? 90 : 70, innerWidth / innerHeight, 0.05, 900);
 const rig = new THREE.Group(); rig.add(camera); scene.add(rig);
 const EYE = 1.6, EYE_CROUCH = 0.95, GROUND = -1.3;
-const START = new THREE.Vector3(0, 0, 1.95);
+// Parking : point de vue d'ensemble (menu) ; départ du check au pied de l'escalier du n°2
+const PANO = new THREE.Vector3(-80, GROUND, -48), PANO_YAW = Math.PI;
+const START = new THREE.Vector3(-7.5, GROUND, 1.13), START_YAW = -Math.PI / 2;
 let yaw = 0, pitch = -0.08, crouch = false, eyeH = EYE;
 camera.position.set(0, EYE, 0);
-rig.position.copy(START); rig.rotation.y = yaw;
+yaw = PANO_YAW; pitch = 0.03; rig.position.copy(PANO); rig.rotation.y = yaw;
 
 scene.add(new THREE.HemisphereLight(0xffffff, 0x8a8f96, 2.2));
 const sun = new THREE.DirectionalLight(0xfff4e6, 1.1); sun.position.set(3, 8, 2); scene.add(sun);
@@ -437,9 +447,6 @@ function buildShell() {
   bake(PANES, new Set(), true);
 }
 
-/* =========================================================
-   Extérieur : fuselage, nez, cône arrière, dérive, 3 réacteurs, ailes, train
-   ========================================================= */
 function pointInPoly(x, z, poly) {
   let inside = false;
   for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
@@ -448,92 +455,243 @@ function pointInPoly(x, z, poly) {
   }
   return inside;
 }
-function buildExterior() {
-  const EXT = new THREE.Group(); scene.add(EXT); const keepX = new Set();
-  const ring = [...HALFO.map(p => ({ x: p.x, y: p.y })), ...HALFO.slice(1, -1).reverse().map(p => ({ x: -p.x, y: p.y }))];
-  const hullColor = (r, p) => {
-    if (p.y > 0.42 && p.y < 0.56) return 0x34465f;
-    if (p.y > 0.6 && p.y < 0.63) return 0x9aa6b8;
-    if (p.y < -0.25) return 0xd5d9de;
-    return 0xf3f4f6;
-  };
-  const hullMat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
-  const zs = []; for (let z = Z0; z < Z1 - 1e-6; z += 0.05) zs.push(z); zs.push(Z1);
-  { const h = new THREE.Mesh(sweep(ring, zs, null, isHoleOut, hullColor, true), hullMat); EXT.add(h); keepX.add(h); }
-  // Nez (pare-brise teinté)
+
+/* =========================================================
+   Parking : flotte (identifications publiques, sources ouvertes) et extérieurs génériques
+   Ordre de gauche à droite vu depuis le parking. Seul le n°2 est visitable.
+   ========================================================= */
+const FLEET = [
+  { id: 'n2', type: 'F900', label: 'Falcon 900B', num: '2', reg: 'F-RAFP', x: 0, visit: true },
+  { id: 'n4', type: 'F900', label: 'Falcon 900B', num: '4', reg: 'F-RAFQ', x: -24.5 },
+  { id: 'n145', type: 'F900', label: 'Falcon 900EX', num: '145', reg: '', x: -49 },
+  { id: 'n200', type: 'F900', label: 'Falcon 900EX', num: '200', reg: '', x: -73.5 },
+  { id: 'n68', type: 'F7X', label: 'Falcon 7X', num: '68', reg: 'F-RAFA', x: -102 },
+  { id: 'n86', type: 'F7X', label: 'Falcon 7X', num: '86', reg: 'F-RAFB', x: -133.5 },
+  { id: 'n240', type: 'A330', label: 'Airbus A330-200', num: '240', reg: 'F-RARF', x: -183, z: -3.3 }
+];
+const F900_WIN_R = [], F7X_WIN = [], A330_WIN = [];
+for (let i = 0; i < 14; i++) { const z = 2.7 + i * 0.6; F7X_WIN.push({ side: -1, z, y: 1.12, a: 0.15, b: 0.19 }); if (z < 5.9 || z > 7.0) F7X_WIN.push({ side: 1, z, y: 1.12, a: 0.15, b: 0.19 }); }
+for (const s of [-1, 1]) F7X_WIN.push({ side: s, z: -1.33, y: 1.2, a: 0.2, b: 0.14 });
+const A330_DOORS = [1.6, 9.4, 24.9, 32.4];
+for (let z = 2.6; z < 33.6; z += 0.53) if (A330_DOORS.every(d => Math.abs(z - d) > 0.85)) for (const s of [-1, 1]) A330_WIN.push({ side: s, z, y: 1.27, a: 0.11, b: 0.16 });
+
+const JETS = {
+  F900: { k: 1, Z0: -1.9, Z1: 10.11, noseL: 3.5, noseP: 0.9, noseDrop: 0.45, tailL: 5.1, tailS: 0.22, tailRise: 0.95, belly: 0.58, zStep: 0.05,
+    windows: () => WINDOWS,
+    doors: [{ side: -1, z0: 0.86, z1: 1.41, y0: -0.05, y1: 1.74, main: true }, { side: 1, z0: 5.22, z1: 5.86, y0: 0.53, y1: 1.43 }],
+    fin: [[12.6, 1.95], [15.3, 1.95], [16.9, 6.1], [16.0, 6.1]], finT: 0.22, finNum: { z: 15.4, y: 4.3, w: 0.95, h: 0.48 },
+    stab: { y: 3.3, plan: [[0, 15.0], [3.7, 16.6], [3.7, 17.25], [0, 16.7]], t: 0.09, dih: 0 },
+    eng: [{ kind: 'rear', x: 1.78, y: 1.5, z: 11.5, s: 1, L: 1, py: [0.95, 1.4, 1.45, 1.58, 12.1, 13.7] }, { kind: 'center', z: 12.9, zi: 11.99, y: 2.15, L: 1.8 }],
+    wing: { rootX: 0.92, y: -0.41, t: 0.16, dih: 0.06, plan: [[0, 4.35], [8.45, 8.6], [8.45, 10.0], [0, 8.25]], block: true },
+    gear: { nose: { z: -3.1, r: 0.22, w: 0.14, dx: 0.12 }, main: { x: 2.2, z: 7.6, r: 0.33, w: 0.2, dx: 0.16, n: 2 } } },
+  F7X: { k: 1, Z0: -1.9, Z1: 12.4, noseL: 3.7, noseP: 0.9, noseDrop: 0.45, tailL: 5.7, tailS: 0.2, tailRise: 0.98, belly: 0.6, zStep: 0.05,
+    windows: () => F7X_WIN,
+    doors: [{ side: -1, z0: 0.86, z1: 1.41, y0: -0.05, y1: 1.74, main: true }, { side: 1, z0: 6.15, z1: 6.75, y0: 0.53, y1: 1.43 }],
+    fin: [[14.3, 1.95], [17.7, 1.95], [19.8, 6.7], [18.6, 6.7]], finT: 0.24, finNum: { z: 17.8, y: 4.6, w: 1.0, h: 0.5 },
+    stab: { y: 2.75, plan: [[0, 16.4], [4.4, 18.3], [4.4, 19.0], [0, 18.2]], t: 0.1, dih: 0 },
+    eng: [{ kind: 'rear', x: 1.82, y: 1.5, z: 13.4, s: 1.05, L: 1.05, py: [0.95, 1.4, 1.45, 1.58, 14.0, 15.7] }, { kind: 'center', z: 14.9, zi: 13.95, y: 2.15, L: 1.9 }],
+    wing: { rootX: 0.92, y: -0.41, t: 0.18, dih: 0.055, plan: [[0, 4.2], [12.2, 11.6], [12.2, 12.9], [0, 8.6]], block: true },
+    gear: { nose: { z: -3.2, r: 0.23, w: 0.14, dx: 0.12 }, main: { x: 2.4, z: 8.1, r: 0.36, w: 0.22, dx: 0.17, n: 2 } } },
+  A330: { k: 2.2, Z0: 0, Z1: 34, noseL: 6.4, noseP: 0.5, noseDrop: 0.3, tailL: 18.5, tailS: 0.12, tailRise: 0.95, belly: 1.75, zStep: 0.25,
+    windows: () => A330_WIN,
+    doors: A330_DOORS.flatMap(z => [-1, 1].map(side => ({ side, z0: z - 0.54, z1: z + 0.54, y0: -0.27, y1: 1.66 }))),
+    fin: [[42.5, 3.0], [52.0, 3.0], [57.6, 13.25], [54.0, 13.25]], finT: 0.55, finNum: { z: 51.8, y: 8.4, w: 3.2, h: 1.6 },
+    stab: { y: 1.9, plan: [[0, 45.5], [9.7, 51.2], [9.7, 53.2], [0, 51.5]], t: 0.3, dih: 0.1 },
+    eng: [{ kind: 'wing', x: 9.6, y: -2.3, z: 16.0, s: 2.65, L: 1.95, py: [9.42, 9.78, -1.6, -1.1, 18.0, 23.0] }],
+    wing: { rootX: 1.6, y: -2.0, t: 0.5, dih: 0.1, plan: [[0, 15.5], [28.5, 32.0], [28.5, 34.6], [0, 26.6]], winglet: 2.7, block: false },
+    gear: { nose: { z: 5.0, r: 0.55, w: 0.3, dx: 0.3 }, main: { x: 5.4, z: 24.5, r: 0.63, w: 0.4, dx: 0.42, n: 4 } } }
+};
+
+const RING_O = [...HALFO.map(p => ({ x: p.x, y: p.y })), ...HALFO.slice(1, -1).reverse().map(p => ({ x: -p.x, y: p.y }))];
+const hullColorY = y => (y > 0.42 && y < 0.56) ? 0x34465f : (y > 0.6 && y < 0.63) ? 0x9aa6b8 : (y < -0.25) ? 0xd5d9de : 0xf3f4f6;
+const NAC_PROF = [[0.0, 0], [0.36, 0.02], [0.47, 0.25], [0.49, 1.0], [0.46, 2.2], [0.34, 2.85], [0.0, 2.86]];
+const PARK = new THREE.Group(); scene.add(PARK);
+const HULL_GEOS = [];
+// Atlas : numéros de dérive et panneaux d'information (un seul matériau chacun)
+function makeAtlas(n, cw, ch, cols, draw) {
+  const rows = Math.ceil(n / cols), T = canvasTex(cw * cols, ch * rows);
+  for (let i = 0; i < n; i++) { const cx = (i % cols) * cw, cy = Math.floor(i / cols) * ch; T.ctx.save(); T.ctx.translate(cx, cy); draw(T.ctx, i, cw, ch); T.ctx.restore(); }
+  T.tex.needsUpdate = true;
+  return { tex: T.tex, rect: i => { const c = i % cols, r = Math.floor(i / cols); return [c / cols, 1 - (r + 1) / rows, (c + 1) / cols, 1 - r / rows]; } };
+}
+function atlasPlane(w, h, r) {
+  const g = new THREE.PlaneGeometry(w, h), uv = g.attributes.uv;
+  for (let i = 0; i < uv.count; i++) uv.setXY(i, r[0] + uv.getX(i) * (r[2] - r[0]), r[1] + uv.getY(i) * (r[3] - r[1]));
+  return g;
+}
+const NUM_ATLAS = makeAtlas(FLEET.length, 256, 128, 4, (c, i, w, h) => {
+  c.fillStyle = '#f3f4f6'; c.fillRect(0, 0, w, h);
+  c.fillStyle = '#2a3442'; c.font = 'bold 92px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(FLEET[i].num, w / 2, h / 2 + 4);
+});
+const SIGN_ATLAS = makeAtlas(FLEET.length, 512, 340, 4, (c, i, w, h) => {
+  const P = FLEET[i], ok = !!P.visit;
+  c.fillStyle = '#1f2630'; c.fillRect(0, 0, w, h);
+  c.fillStyle = ok ? '#2e9d48' : '#5b636e'; c.fillRect(0, 0, w, 14); c.fillRect(0, h - 78, w, 78);
+  c.textAlign = 'center'; c.textBaseline = 'middle';
+  c.fillStyle = ok ? '#ffffff' : '#c4c9cf'; c.font = 'bold 54px sans-serif'; c.fillText(P.label.toUpperCase(), w / 2, 78);
+  c.font = 'bold 60px sans-serif'; c.fillText('n° ' + P.num, w / 2, 150);
+  c.fillStyle = ok ? '#cfe3f5' : '#9aa1a9'; c.font = 'bold 40px sans-serif'; c.fillText(P.reg || ' ', w / 2, 212);
+  c.fillStyle = '#ffffff'; c.font = 'bold 40px sans-serif'; c.fillText(ok ? 'VISITE DISPONIBLE' : 'NON MODÉLISÉ', w / 2, h - 39);
+});
+const DECALS = new THREE.Group(); scene.add(DECALS);
+const SIGNS = new THREE.Group(); scene.add(SIGNS);
+const numMat = new THREE.MeshLambertMaterial({ map: NUM_ATLAS.tex });
+const signMat = new THREE.MeshBasicMaterial({ map: SIGN_ATLAS.tex });
+
+function buildJet(P, idx, opt = {}) {
+  const S = JETS[P.type], k = S.k, sc = (x, y) => ({ x: x * k, y: 0.68 + (y - 0.68) * k });
+  const outerK = y => k * outerX(0.68 + (y - 0.68) / k);
+  const gy = GROUND + S.belly - (0.68 - 1.4 * k), Gl = GROUND - gy, pz = P.z || 0;
+  const g = new THREE.Group(); g.position.set(P.x, gy, pz); PARK.add(g);
+  const white = matC(0xf3f4f6), black = matC(0x151515);
+  const hullCol = (r) => hullColorY(r.y);
+  // Fuselage, nez, cône arrière (couleurs de sommets, fusionnés plus tard)
+  const zs = [];
+  for (let z = S.Z0; z < S.Z1 - 1e-6;) { zs.push(z); z += (opt.open && z > DOOR.z0 - 0.15 && z < DOOR.z1 + 0.1) ? S.zStep : S.zStep * 4; }
+  zs.push(S.Z1);
+  const hull = sweep(RING_O, zs, (p, kk, z) => { const q = sc(p.x, p.y); return { x: q.x, y: q.y, z }; }, opt.open ? (x, y, z) => isHoleOut(x, y, z) : null, hullCol, true);
   const nz = []; for (let i = 0; i <= 16; i++) nz.push(i / 16);
-  const nose = sweep(ring, nz, (p, k, t) => {
-    const s = Math.sqrt(Math.max(0, 1 - Math.pow(t, 1.8))), cy = 0.68 - 0.28 * t;
-    return { x: p.x * s, y: cy + (p.y - 0.68) * s, z: Z0 - 2.8 * t };
-  }, null, (r, p, k) => {
-    const t = nz[k]; const rel = r.y - 0.68;
-    if (t > 0.04 && t < 0.3 && rel > 0.95 && Math.abs(r.x) < 1.02) return 0x1d2a38;
-    return hullColor(r, { y: r.y });
-  }, true);
-  { const h = new THREE.Mesh(nose, hullMat); EXT.add(h); keepX.add(h); }
-  // Cône arrière relevé
+  const nose = sweep(RING_O, nz, (p, kk, t) => {
+    const s = Math.pow(Math.max(0, Math.cos(t * Math.PI / 2)), S.noseP), cy = 0.68 - S.noseDrop * k * Math.pow(t, 1.5);
+    return { x: p.x * k * s, y: cy + (p.y - 0.68) * k * s, z: S.Z0 - S.noseL * t };
+  }, null, (r, p, kk) => { const t = nz[kk]; return (t > 0.02 && t < 0.3 && r.y - 0.68 > 0.72 - t && Math.abs(r.x) < 1.12) ? 0x1d2a38 : hullColorY(r.y); }, true);
   const tz = []; for (let i = 0; i <= 18; i++) tz.push(i / 18);
-  const tail = sweep(ring, tz, (p, k, t) => {
-    const s = 1 - 0.78 * Math.pow(t, 1.2), cy = 0.68 + 0.95 * Math.pow(t, 1.5);
-    return { x: p.x * s, y: cy + (p.y - 0.68) * s, z: Z1 + 5.6 * t };
-  }, null, (r) => hullColor(r, r), true);
-  { const h = new THREE.Mesh(tail, hullMat); EXT.add(h); keepX.add(h); }
-  const exh = cyl(0.27, 0.27, 0.05, M.black, 20); exh.rotation.x = Math.PI / 2; exh.position.set(0, 0.68 + 0.95, Z1 + 5.62); EXT.add(exh);
-  const white = matC(0xf3f4f6);
-  // Hublots vus de l'extérieur
-  const winOut = new THREE.CircleGeometry(1, 24), winMat = matP(0x1d2a38, 90);
-  for (const w of WINDOWS) {
+  const tail = sweep(RING_O, tz, (p, kk, t) => {
+    const s = 1 - (1 - S.tailS) * Math.pow(t, 1.2), cy = 0.68 + S.tailRise * k * Math.pow(t, 1.5);
+    return { x: p.x * k * s, y: cy + (p.y - 0.68) * k * s, z: S.Z1 + S.tailL * t };
+  }, null, hullCol, true);
+  for (const h of [hull, nose, tail]) { h.translate(P.x, gy, pz); HULL_GEOS.push(h); }
+  const tailEnd = { y: 0.68 + S.tailRise * k, r: 1.4 * k * S.tailS * 0.6, z: S.Z1 + S.tailL };
+  if (P.type !== 'A330') { const exh = cyl(0.27, 0.27, 0.05, black, 20); exh.rotation.x = Math.PI / 2; exh.position.set(0, tailEnd.y, tailEnd.z + 0.02); g.add(exh); }
+  else { const apu = cyl(0.25, 0.25, 0.05, black, 16); apu.rotation.x = Math.PI / 2; apu.position.set(0, tailEnd.y, tailEnd.z + 0.02); g.add(apu); }
+  // Hublots
+  const winOut = new THREE.CircleGeometry(1, 20), winMat = matP(0x1d2a38, 90);
+  for (const w of S.windows()) {
     const m = new THREE.Mesh(winOut, winMat); m.scale.set(w.a * 0.85, w.b * 0.85, 1);
-    m.position.set(w.side * (outerX(w.y) + 0.004), w.y, w.z); m.rotation.y = w.side > 0 ? Math.PI / 2 : -Math.PI / 2; EXT.add(m);
+    m.position.set(w.side * (outerK(w.y) + 0.015), w.y, w.z); m.rotation.y = w.side > 0 ? Math.PI / 2 : -Math.PI / 2; g.add(m);
   }
-  // Dérive
-  const fin = new THREE.Shape([[12.6, 1.95], [15.3, 1.95], [16.9, 6.1], [16.0, 6.1]].map(p => new THREE.Vector2(p[0], p[1])));
-  const fg = new THREE.ExtrudeGeometry(fin, { depth: 0.22, bevelEnabled: false }); fg.rotateY(-Math.PI / 2); fg.translate(0.11, 0, 0);
-  EXT.add(new THREE.Mesh(fg, white));
-  // Plan horizontal (en croix sur la dérive)
-  for (const s of [-1, 1]) {
-    const hs = new THREE.Shape([[0, 15.0], [s * 3.7, 16.6], [s * 3.7, 17.25], [0, 16.7]].map(p => new THREE.Vector2(p[0], -p[1])));
-    const hg = new THREE.ExtrudeGeometry(hs, { depth: 0.09, bevelEnabled: false }); hg.rotateX(-Math.PI / 2);
-    const h = new THREE.Mesh(hg, new THREE.MeshLambertMaterial({ color: 0xf3f4f6, side: THREE.DoubleSide })); h.position.y = 3.3; EXT.add(h);
+  // Contours de portes et d'issues (fermées), suivant la courbure du fuselage
+  const frameC = 0x4d5560;
+  for (const d of S.doors) {
+    if (d.main && opt.open) continue;
+    const segs = 6, bar = 0.03 * Math.max(1, k * 0.7);
+    for (let i = 0; i < segs; i++) {
+      const y0 = d.y0 + (d.y1 - d.y0) * i / segs, y1 = d.y0 + (d.y1 - d.y0) * (i + 1) / segs, xo = d.side * (Math.min(outerK(y0), outerK(y1)) + 0.016);
+      for (const z of [d.z0, d.z1 - bar]) bx(xo - 0.006, xo + 0.006, y0, y1, z, z + bar, frameC, { ext: true, parent: g });
+    }
+    for (const y of [d.y0, d.y1 - bar]) { const xo = d.side * (outerK(y + bar / 2) + 0.016); bx(xo - 0.006, xo + 0.006, y, y + bar, d.z0, d.z1, frameC, { ext: true, parent: g }); }
   }
-  // Réacteurs latéraux + réacteur central (entrée d'air en S sur le dos)
-  const nacProf = [[0.0, 0], [0.36, 0.02], [0.47, 0.25], [0.49, 1.0], [0.46, 2.2], [0.34, 2.85], [0.0, 2.86]].map(p => new THREE.Vector2(p[0], p[1]));
+  // Dérive et numéro de série
+  const fg = new THREE.ExtrudeGeometry(new THREE.Shape(S.fin.map(p => new THREE.Vector2(p[0], p[1]))), { depth: S.finT, bevelEnabled: false });
+  fg.rotateY(-Math.PI / 2); fg.translate(S.finT / 2, 0, 0); g.add(new THREE.Mesh(fg, white));
   for (const s of [-1, 1]) {
-    const ng = new THREE.LatheGeometry(nacProf, 24); ng.rotateX(Math.PI / 2);
-    const n = new THREE.Mesh(ng, white); n.position.set(s * 1.78, 1.5, 11.5); EXT.add(n);
-    const inl = new THREE.Mesh(new THREE.CircleGeometry(0.37, 24), M.black); inl.position.set(s * 1.78, 1.5, 11.505); inl.rotation.y = Math.PI; EXT.add(inl);
-    bx(s * 0.95, s * 1.4, 1.45, 1.58, 12.1, 13.7, 0xf3f4f6, { ext: true, parent: EXT });
+    const nm = new THREE.Mesh(atlasPlane(S.finNum.w, S.finNum.h, NUM_ATLAS.rect(idx)), numMat);
+    nm.position.set(P.x + s * (S.finT / 2 + 0.015), gy + S.finNum.y, pz + S.finNum.z); nm.rotation.y = s * Math.PI / 2; DECALS.add(nm);
   }
-  const duct = new THREE.Mesh(new RoundedBoxGeometry(0.8, 0.55, 1.8, 3, 0.2), white); duct.position.set(0, 2.15, 12.9); EXT.add(duct);
-  const din = new THREE.Mesh(new THREE.CircleGeometry(0.26, 20), M.black); din.scale.x = 1.3; din.position.set(0, 2.18, 11.99); din.rotation.y = Math.PI; EXT.add(din);
-  // Ailes (dièdre)
+  // Plan horizontal
+  const stabMat = new THREE.MeshLambertMaterial({ color: 0xf3f4f6, side: THREE.DoubleSide });
   for (const s of [-1, 1]) {
-    const plan = [[0, 4.35], [8.45, 8.6], [8.45, 10.0], [0, 8.25]];
-    const wg = new THREE.ExtrudeGeometry(new THREE.Shape(plan.map(p => new THREE.Vector2(s * p[0], -p[1]))), { depth: 0.16, bevelEnabled: false });
+    const hs = new THREE.Shape(S.stab.plan.map(p => new THREE.Vector2(s * p[0], -p[1])));
+    const hg = new THREE.ExtrudeGeometry(hs, { depth: S.stab.t, bevelEnabled: false }); hg.rotateX(-Math.PI / 2);
+    const sg = new THREE.Group(); sg.position.y = S.stab.y; sg.rotation.z = s * S.stab.dih; g.add(sg); sg.add(new THREE.Mesh(hg, stabMat));
+  }
+  // Réacteurs
+  for (const e of S.eng) {
+    if (e.kind === 'center') {
+      const duct = new THREE.Mesh(new RoundedBoxGeometry(0.8, 0.55, e.L, 3, 0.2), white); duct.position.set(0, e.y, e.z); g.add(duct);
+      const din = new THREE.Mesh(new THREE.CircleGeometry(0.26, 20), black); din.scale.x = 1.3; din.position.set(0, e.y + 0.03, e.zi); din.rotation.y = Math.PI; g.add(din);
+      continue;
+    }
+    for (const s of [-1, 1]) {
+      const ng = new THREE.LatheGeometry(NAC_PROF.map(p => new THREE.Vector2(p[0] * e.s, p[1] * e.L)), 24); ng.rotateX(Math.PI / 2);
+      const n = new THREE.Mesh(ng, e.kind === 'wing' ? matC(0xe9ecef) : white); n.position.set(s * e.x, e.y, e.z); g.add(n);
+      const inl = new THREE.Mesh(new THREE.CircleGeometry(0.37 * e.s, 24), black); inl.position.set(s * e.x, e.y, e.z + 0.005); inl.rotation.y = Math.PI; g.add(inl);
+      const [x0, x1, y0, y1, z0, z1] = e.py; bx(s * x0, s * x1, y0, y1, z0, z1, 0xf3f4f6, { ext: true, parent: g });
+      if (e.kind === 'wing') { const r = 0.49 * e.s; addRect(P, s * e.x - r - 0.2, s * e.x + r + 0.2, e.z - 0.3, e.z + 2.86 * e.L + 0.3); }
+    }
+  }
+  // Ailes (dièdre), saumons
+  const W = S.wing, wingMat = new THREE.MeshLambertMaterial({ color: 0xe6e9ed, side: THREE.DoubleSide });
+  for (const s of [-1, 1]) {
+    const wg = new THREE.ExtrudeGeometry(new THREE.Shape(W.plan.map(p => new THREE.Vector2(s * p[0], -p[1]))), { depth: W.t, bevelEnabled: false });
     wg.rotateX(-Math.PI / 2);
-    const g = new THREE.Group(); g.position.set(s * 0.92, -0.41, 0); g.rotation.z = s * 0.06; EXT.add(g);
-    g.add(new THREE.Mesh(wg, new THREE.MeshLambertMaterial({ color: 0xe6e9ed, side: THREE.DoubleSide })));
-    EXT_POLYS.push([[s * 1.0, 4.15], [s * 9.8, 8.4], [s * 9.8, 10.2], [s * 1.0, 8.45]]);
-    // Train principal
-    const leg = cyl(0.06, 0.06, 0.95, M.metal, 10); leg.position.set(s * 2.2, -0.85, 7.6); EXT.add(leg);
-    for (const dx of [-0.16, 0.16]) { const w = cyl(0.33, 0.33, 0.2, M.rubber, 20); w.rotation.z = Math.PI / 2; w.position.set(s * 2.2 + dx, GROUND + 0.33, 7.6); EXT.add(w); }
+    const wgp = new THREE.Group(); wgp.position.set(s * W.rootX, W.y, 0); wgp.rotation.z = s * W.dih; g.add(wgp);
+    wgp.add(new THREE.Mesh(wg, wingMat));
+    if (W.winglet) {
+      const tip = W.plan[1], tipT = W.plan[2];
+      const wl = new THREE.Shape([[tip[1] + 0.3, 0], [tipT[1], 0], [tipT[1] + 0.6, W.winglet], [tipT[1] - 0.5, W.winglet]].map(p => new THREE.Vector2(p[0], p[1])));
+      const wlg = new THREE.ExtrudeGeometry(wl, { depth: 0.12, bevelEnabled: false }); wlg.rotateY(-Math.PI / 2);
+      const wm = new THREE.Mesh(wlg, wingMat); wm.position.set(s * tip[0] + 0.06, W.t, 0); wm.rotation.z = -s * 0.12; wgp.add(wm);
+    }
+    if (W.block) {
+      const [r0, t0, t1, r1] = W.plan;
+      addPoly(P, [[s * (W.rootX + 0.08), r0[1] - 0.2], [s * (W.rootX + t0[0] + 0.4), t0[1] - 0.2], [s * (W.rootX + t1[0] + 0.4), t1[1] + 0.2], [s * (W.rootX + 0.08), r1[1] + 0.2]]);
+    }
   }
-  // Train avant
-  const nl = cyl(0.05, 0.05, 0.7, M.metal, 10); nl.position.set(0, -0.95, -3.1); EXT.add(nl);
-  for (const dx of [-0.12, 0.12]) { const w = cyl(0.22, 0.22, 0.14, M.rubber, 18); w.rotation.z = Math.PI / 2; w.position.set(dx, GROUND + 0.22, -3.1); EXT.add(w); }
-  // Sol (tarmac) et marquage
-  const ground = new THREE.Mesh(new THREE.PlaneGeometry(160, 160), matC(0x70757a)); ground.rotation.x = -Math.PI / 2; ground.position.y = GROUND; EXT.add(ground);
-  bx(-4.2, -4.05, GROUND + 0.003, GROUND + 0.006, -20, 30, 0xe8c23a, { ext: true, parent: EXT });
-  // Escalier (porte-escalier ouverte), marches et rampes
-  for (let i = 0; i < 6; i++) { const y = -0.186 * (i + 1), x = -1.43 - i * 0.26; bx(x - 0.13, x + 0.13, y - 0.035, y, 0.89, 1.38, 0x9aa0a6, { ext: true, parent: EXT }); }
+  // Train d'atterrissage
+  const G = S.gear, metal = matC(0xa4abb2), rub = matP(0x1b1b1b, 20);
+  const wheel = (x, z, r, w) => { const m = cyl(r, r, w, rub, 20); m.rotation.z = Math.PI / 2; m.position.set(x, Gl + r, z); g.add(m); };
+  {
+    const top = 0.68 - 1.2 * k, len = top - (Gl + G.nose.r);
+    const leg = cyl(0.05 * k, 0.05 * k, len, metal, 10); leg.position.set(0, Gl + G.nose.r + len / 2, G.nose.z); g.add(leg);
+    for (const dx of [-G.nose.dx, G.nose.dx]) wheel(dx, G.nose.z, G.nose.r, G.nose.w);
+  }
+  for (const s of [-1, 1]) {
+    const M2 = G.main, top = W.y + Math.abs(M2.x - W.rootX) * Math.tan(W.dih), len = top - (Gl + M2.r);
+    const leg = cyl(0.07 * k, 0.07 * k, len, metal, 10); leg.position.set(s * M2.x, Gl + M2.r + len / 2, M2.z); g.add(leg);
+    const zs2 = M2.n === 4 ? [M2.z - 0.75, M2.z + 0.75] : [M2.z];
+    for (const zz of zs2) for (const dx of [-M2.dx, M2.dx]) wheel(s * M2.x + dx, zz, M2.r, M2.w);
+    if (M2.n === 4) { const bg = box(0.15, 0.15, 1.8, metal); bg.position.set(s * M2.x, Gl + M2.r, M2.z); g.add(bg); }
+    if (!W.block || k > 1) addRect(P, s * M2.x - 0.9, s * M2.x + 0.9, M2.z - 1.6, M2.z + 1.6);
+  }
+  // Emprise du fuselage (collisions)
+  if (!opt.open) addRect(P, -(1.27 * k + 0.18), 1.27 * k + 0.18, S.Z0 - S.noseL - 0.2, S.Z1 + S.tailL + 0.3);
+  // Ligne d'entrée jaune et barre d'arrêt, panneau d'information
+  const noseZ = pz + S.Z0 - S.noseL, nzG = pz + G.nose.z;
+  bx(P.x - 0.08, P.x + 0.08, GROUND + 0.02, GROUND + 0.025, -75, nzG - 0.4, 0xe8c23a, { ext: true, parent: PARK });
+  bx(P.x - 1.6, P.x + 1.6, GROUND + 0.02, GROUND + 0.025, nzG - 0.55, nzG - 0.4, 0xe8c23a, { ext: true, parent: PARK });
+  const sx = P.x + 1.27 * k + 1.8, sz = noseZ - 3.5;
+  bx(sx - 0.05, sx + 0.05, GROUND, GROUND + 1.55, sz + 0.02, sz + 0.12, 0x5d6268, { ext: true, parent: PARK });
+  bx(sx - 0.74, sx + 0.74, GROUND + 1.05, GROUND + 2.05, sz + 0.12, sz + 0.16, 0x2b2f36, { ext: true, parent: PARK });
+  const sm = new THREE.Mesh(atlasPlane(1.42, 0.94, SIGN_ATLAS.rect(idx)), signMat); sm.rotation.y = Math.PI; sm.position.set(sx, GROUND + 1.55, sz + 0.11); SIGNS.add(sm);
+  addRect(P, 1.27 * k + 1.4, 1.27 * k + 2.2, sz - pz - 0.2, sz - pz + 0.4);
+  return g;
+}
+function addRect(P, x0, x1, z0, z1) { const ox = P.x, oz = P.z || 0; EXT_POLYS.push([[ox + x0, oz + z0], [ox + x1, oz + z0], [ox + x1, oz + z1], [ox + x0, oz + z1]]); }
+function addPoly(P, pts) { const ox = P.x, oz = P.z || 0; EXT_POLYS.push(pts.map(([x, z]) => [ox + x, oz + z])); }
+
+function buildParking() {
+  FLEET.forEach((P, i) => buildJet(P, i, { open: !!P.visit }));
+  // Fuselages fusionnés (couleurs de sommets)
+  scene.add(new THREE.Mesh(mergeGeometries(HULL_GEOS, false), new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide })));
+  // F900B n°2 : escalier de la porte (porte ouverte)
+  const n2 = PARK;
+  for (let i = 0; i < 6; i++) { const y = -0.186 * (i + 1), x = -1.43 - i * 0.26; bx(x - 0.13, x + 0.13, y - 0.035, y, 0.89, 1.38, 0x9aa0a6, { ext: true, parent: n2 }); }
   for (const z of [0.875, 1.395]) {
-    const sg = box(1.85, 0.08, 0.03, matC(0x8a9096)); sg.position.set(-2.12, -0.68, z); sg.rotation.z = 0.62; EXT.add(sg);
-    const hr = cyl(0.012, 0.012, 1.95, matC(0x5d6268), 8); hr.position.set(-2.12, 0.18, z); hr.rotation.z = Math.PI / 2 + 0.62; EXT.add(hr);
+    const sg = box(1.85, 0.08, 0.03, matC(0x8a9096)); sg.position.set(-2.12, -0.68, z); sg.rotation.z = 0.62; n2.add(sg);
+    const hr = cyl(0.012, 0.012, 1.95, matC(0x5d6268), 8); hr.position.set(-2.12, 0.18, z); hr.rotation.z = Math.PI / 2 + 0.62; n2.add(hr);
   }
-  // Contour extérieur de l'issue d'aile
-  const ox = outerX(0.95) + 0.003;
-  for (const [y0, y1, z0, z1] of [[0.53, 0.56, 5.22, 5.86], [1.40, 1.43, 5.22, 5.86], [0.53, 1.43, 5.22, 5.25], [0.53, 1.43, 5.83, 5.86]]) bx(ox - 0.004, ox + 0.004, y0, y1, z0, z1, 0x4d5560, { ext: true, parent: EXT });
-  bake(EXT, keepX);
+  // Tarmac (dalles de béton), bordure, hangar, mâts d'éclairage
+  const T = canvasTex(256, 256), c = T.ctx;
+  c.fillStyle = '#7b8086'; c.fillRect(0, 0, 256, 256);
+  for (let i = 0; i < 1400; i++) { const v = 105 + Math.floor(Math.random() * 40); c.fillStyle = `rgb(${v},${v + 3},${v + 7})`; c.fillRect(Math.random() * 256, Math.random() * 256, 2, 2); }
+  c.strokeStyle = '#5f646a'; c.lineWidth = 3; c.strokeRect(1.5, 1.5, 253, 253);
+  T.tex.wrapS = T.tex.wrapT = THREE.RepeatWrapping; T.tex.repeat.set(900 / 6, 700 / 6); T.tex.anisotropy = 8;
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(900, 700), new THREE.MeshLambertMaterial({ map: T.tex }));
+  ground.rotation.x = -Math.PI / 2; ground.position.set(-90, GROUND, 40); scene.add(ground);
+  const ENV = new THREE.Group(); scene.add(ENV);
+  bx(-150, 8, GROUND, GROUND + 15, 38, 80, 0xb9c0c8, { ext: true, parent: ENV });
+  bx(-152, 10, GROUND + 15, GROUND + 16.5, 36, 82, 0x8d959e, { ext: true, parent: ENV });
+  for (let i = 0; i < 8; i++) { const x0 = -146 + i * 19.2; bx(x0, x0 + 18.4, GROUND, GROUND + 12.5, 37.9, 38.0, i % 2 ? 0x7f8a96 : 0x8b96a2, { ext: true, parent: ENV }); }
+  bx(-150, 8, GROUND + 12.5, GROUND + 13.2, 37.85, 38.0, 0x4d5560, { ext: true, parent: ENV });
+  for (const x of [-12.2, -61.2, -117.5]) {
+    bx(x - 0.2, x + 0.2, GROUND, GROUND + 22, 28, 28.4, 0x9aa0a6, { ext: true, parent: ENV });
+    bx(x - 1.2, x + 1.2, GROUND + 22, GROUND + 22.6, 27.6, 28.8, 0x5d6268, { ext: true, parent: ENV });
+    EXT_POLYS.push([[x - 0.5, 27.7], [x + 0.5, 27.7], [x + 0.5, 28.7], [x - 0.5, 28.7]]);
+  }
+  EXT_POLYS.push([[-152, 36], [10, 36], [10, 82], [-152, 82]]);
+  bx(-270, 60, GROUND + 0.02, GROUND + 0.025, -76, -75.8, 0xe8c23a, { ext: true, parent: ENV });
+  bake(ENV); bake(PARK, new Set(), false); bake(DECALS, new Set(), true); bake(SIGNS, new Set(), true);
 }
 
 /* =========================================================
@@ -723,7 +881,7 @@ function buildCabin() {
   bx(0.05, 0.65, 0.05, 1.78, 9.384, 9.39, 0xc9c2b5);
 }
 buildCabin();
-buildExterior();
+buildParking();
 
 /* =========================================================
    Éclairage de secours (12 éléments) - commande OFF / ON / ARM
@@ -787,7 +945,7 @@ function setEmer(p) { emer.pos = p; emer.els.forEach((e, i) => e.setLit(p === 'O
   p1.rotation.x = -Math.PI / 2; p1.position.set(2.2, -0.17, 6.6);
   emerEl('lamp', outerX(0.25) + 0.02, 0.25, 6.0, Math.PI / 2, { name: 'éclairage extérieur sur l’aile droite', extra: p1, glow: 0.5 });
   const p2 = new THREE.Mesh(new THREE.PlaneGeometry(2.8, 2.4), new THREE.MeshBasicMaterial({ map: glowTex, color: 0xfff1c0, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false }));
-  p2.rotation.x = -Math.PI / 2; p2.position.set(2.0, GROUND + 0.012, 8.3);
+  p2.rotation.x = -Math.PI / 2; p2.position.set(2.0, GROUND + 0.025, 8.3);
   emerEl('lamp', 1.6, -0.47, 7.7, 0, { name: 'éclairage extérieur sous l’aile droite', extra: p2, glow: 0.5, down: true });
 }
 function drawSwitch(L, pos) {
@@ -1218,7 +1376,7 @@ const CK = {
   hood: { checks: ['Présence', 'Sous-peser la boîte : la secouer de haut en bas', 'État général de la boîte', 'Témoin vert apparent', 'État du plombage', 'Bon arrimage sur son support'], defects: ['absent', 'temoin', 'leger', 'plomb', 'arrimage'] },
   bag: { checks: ['Présence', 'Bon état général', 'Présence des gants', 'Protection velcro en place, languette côté fermeture éclair', 'Bon positionnement du harnais', 'Bon arrimage sur son support'], defects: ['absent', 'gants', 'velcro', 'arrimage'] },
   belt: { checks: ['Présence', 'Bon état général', 'Bon arrimage'], defects: ['absent'] },
-  o2ext: { checks: ['Manomètre au seuil de porte, à gauche en montant', 'Pression mini 1 500 PSI à 20 °C', 'Robinet de la bouteille manœuvré uniquement sur ordre du CDB'], defects: ['pression'] },
+  o2ext: { checks: ['Manomètre au seuil de porte, montant arrière de l’encadrement (à droite en montant)', 'Pression mini 1 500 PSI à 20 °C', 'Robinet de la bouteille manœuvré uniquement sur ordre du CDB'], defects: ['pression'] },
   raft: { checks: ['Présence', 'Bon état général'], defects: ['absent'] },
   kit: { checks: ['Présence', 'Bon état général', 'Film plastique / plomb intact', "Date d'expiration", 'Bon arrimage'], defects: ['absent', 'film', 'date'] },
   trauma: { checks: ['Présence', 'Bon état général (film intact)', 'Date de validité', 'Bon arrimage'], defects: ['absent', 'film', 'date'] },
@@ -1265,7 +1423,7 @@ const DEFS = [
   { id: 'qdmask', name: 'Masque à pose rapide PNC', b: bQdMask, p: [0.30, 1.12, 0.56], face: 'left', mount: 'inset', ck: 'qd' },
   { id: 'o2key', name: 'Clé O2 (emplacement à définir)', b: bO2Key, p: [0.30, 1.16, 0.2], face: 'left', mount: 'inset', ck: 'simple' },
   // Porte principale : manomètre au seuil, à gauche en montant
-  { id: 'o2ext', name: 'Bouteille O2 avion (manomètre au seuil de porte)', b: bO2Ext, p: [-1.17, 0.03, 0.86], face: 'aft', mount: 'wall', ck: 'o2ext' },
+  { id: 'o2ext', name: 'Bouteille O2 avion (manomètre au seuil de porte)', b: bO2Ext, p: [-1.17, 0.03, 1.41], face: 'fwd', mount: 'wall', ck: 'o2ext' },
   // Salon central
   { id: 'ext_cs', name: 'Extincteur (salon central)', b: bExt, p: [-0.80, 0.22, 6.63], face: 'fwd', mount: 'wall', ck: 'ext' },
   { id: 'gloves_cs', name: 'Gants ignifugés (salon central)', b: bGloves, p: [-0.52, 0.92, 6.63], face: 'fwd', mount: 'wall', ck: 'gloves' },
@@ -1631,7 +1789,7 @@ function showDebriefHTML(R) {
     <div style="margin-top:12px"><button class="btn" id="btnReplay">Rejouer</button><button class="btn sec" id="btnMenu">Menu</button></div>`;
   $('debrief').style.display = 'flex';
   $('btnReplay').onclick = () => { $('debrief').style.display = 'none'; startDesktop(game.mode, game.nAnom); };
-  $('btnMenu').onclick = () => { $('debrief').style.display = 'none'; $('start').style.display = 'flex'; };
+  $('btnMenu').onclick = () => { $('debrief').style.display = 'none'; rig.position.copy(PANO); yaw = PANO_YAW; pitch = 0.03; $('start').style.display = 'flex'; };
 }
 function showDebriefVR(R) {
   const lines = [
@@ -1643,8 +1801,8 @@ function showDebriefVR(R) {
   if (R.gestures.length) lines.push({ text: `Gestes non réalisés : ${R.gestures.length} équipement(s)`, color: '#f2c14e' });
   if (R.emerPos !== 'ARM') lines.push({ text: `Commande éclairage de secours sur ${R.emerPos} (attendu : ARM)`, color: '#f2c14e' });
   bigPanel.render({ title: 'Débriefing du check', lines, fontSize: 30, layout: 'row', buttons: [
-    { label: 'Rejouer', color: '#2f6fd6', action: () => { bigPanel.mesh.visible = false; newGame(game.mode, game.nAnom); } },
-    { label: 'Menu', color: '#3a4656', action: showVRIntro }] });
+    { label: 'Rejouer', color: '#2f6fd6', action: () => startVR(game.mode) },
+    { label: 'Menu', color: '#3a4656', action: vrMenu }] });
   bigPanel.mesh.visible = true; placeInFront(bigPanel.mesh, 1.2, -0.05);
 }
 
@@ -1677,7 +1835,7 @@ function walkable(x, z, r) {
     return true;
   }
   if (z >= DOOR.z0 + r && z <= DOOR.z1 - r && x <= -0.8 && x >= -3.05) return true;
-  if (Math.abs(x) > 30 || z < -25 || z > 35) return false;
+  if (x < -320 || x > 200 || z < -200 || z > 200) return false;
   if (Math.abs(x) < 1.45 + r && z > -4.9 - r && z < 16.2 + r) return false;
   for (const poly of EXT_POLYS) if (pointInPoly(x, z, poly)) return false;
   return true;
@@ -1691,7 +1849,7 @@ function crossesHull(x, y, z) {
   return true;
 }
 function marchGround(o, d) {
-  for (let t = 0.1; t < 12; t += 0.04) {
+  for (let t = 0.1; t < 25; t += 0.04) {
     const x = o.x + d.x * t, y = o.y + d.y * t, z = o.z + d.z * t;
     if (crossesHull(x, y, z)) return null;
     const h = heightAt(x, z);
@@ -1768,7 +1926,7 @@ function moveJoy(e) {
 }
 
 const raycaster = new THREE.Raycaster();
-const SPEED = 1.3;
+const SPEED = 1.3, SPEED_OUT = 3.2;
 function toggleCrouch() { crouch = !crouch; $('btnCrouch').textContent = (crouch ? 'Se relever' : "S'accroupir") + (IS_TOUCH ? '' : ' (C)'); }
 if (IS_TOUCH) $('btnCrouch').textContent = "S'accroupir";
 function updateDesktop(dt) {
@@ -1787,7 +1945,8 @@ function updateDesktop(dt) {
     if (l > 0.05) {
       if (l > 1) { mx /= l; mz /= l; }
       const fx = -Math.sin(yaw), fz = -Math.cos(yaw), rx = Math.cos(yaw), rz = -Math.sin(yaw);
-      const vx = (fx * mz + rx * mx) * SPEED * dt, vz = (fz * mz + rz * mx) * SPEED * dt;
+      const sp = rig.position.y < GROUND + 0.15 ? SPEED_OUT : SPEED;
+      const vx = (fx * mz + rx * mx) * sp * dt, vz = (fz * mz + rz * mx) * sp * dt;
       if (walkable(rig.position.x + vx, rig.position.z, 0.12)) rig.position.x += vx;
       if (walkable(rig.position.x, rig.position.z + vz, 0.12)) rig.position.z += vz;
     }
@@ -1800,6 +1959,7 @@ function updateDesktop(dt) {
   } else if (!game.inspecting) setHoverStation(null);
   if (game.running && !game.inspecting) {
     if (hovered) hint = `Clic ou E : contrôler « ${hovered.def.name} »`;
+    else if (rig.position.y < GROUND + 0.15 && Math.hypot(rig.position.x + 3, rig.position.z - 1.1) > 6) hint = 'Rejoins l’escalier du Falcon 900B n°2 (porte gauche, à l’avant)';
     else hint = IS_TOUCH ? 'Joystick : avancer - glisser : regarder - toucher un équipement : le contrôler'
                          : 'ZQSD ou flèches : se déplacer - cliquer-glisser : regarder - clic sur un équipement : le contrôler - C : s’accroupir';
   }
@@ -2007,9 +2167,11 @@ function updateVR(dt) {
 function showVRIntro() {
   if (game.inspecting) closeInspect();
   game.running = false;
-  bigPanel.render({ title: 'Falcon 900B - check du matériel de sécurité', fontSize: 32, layout: 'grid', cols: 2, lines: [
-    'Visite la cabine et contrôle le matériel de sécurité, objet par objet. Déclare chaque équipement conforme ou non conforme.',
+  bigPanel.render({ title: 'Parking - check du matériel de sécurité', fontSize: 30, layout: 'grid', cols: 2, lines: [
+    { text: 'Avions (de gauche à droite) :', bold: true, color: '#fff' },
+    ...FLEET.map(P => ({ text: `${P.visit ? '> ' : '   '}${P.label} n°${P.num}${P.reg ? ' (' + P.reg + ')' : ''} - ${P.visit ? 'visite disponible' : 'non modélisé'}`, color: P.visit ? '#7fe0a0' : '#6f7782' })),
     ' ',
+    'Rejoins l’escalier du Falcon 900B n°2 et contrôle le matériel de sécurité, objet par objet.',
     '- Viser un équipement + gâchette : le contrôler. Bouton latéral : le prendre directement en main.',
     '- Viser un bouton + gâchette : valider.',
     '- Lampe en main : gâchette de cette main pour l’allumer.',
@@ -2023,16 +2185,15 @@ function showVRIntro() {
       { label: 'Évaluation', color: '#7a4fd0', action: () => startVR('eval') },
       { label: 'Anomalies -', color: '#3a4656', action: () => { game.nAnom = Math.max(0, game.nAnom - 1); showVRIntro(); } },
       { label: 'Anomalies +', color: '#3a4656', action: () => { game.nAnom = Math.min(5, game.nAnom + 1); showVRIntro(); } }] });
-  bigPanel.mesh.visible = true; placeInFront(bigPanel.mesh, 1.2, -0.05);
+  bigPanel.mesh.visible = true; placeInFront(bigPanel.mesh, 1.25, -0.2, -0.4);
 }
-function startVR(mode) { bigPanel.mesh.visible = false; newGame(mode, game.nAnom); }
+function goVR(p, y) { const dir = new THREE.Vector3(); camera.getWorldDirection(dir); snapTurn(Math.PI - Math.atan2(dir.x, dir.z) + y); teleportTo(p); }
+function vrMenu() { if (game.inspecting) closeInspect(); goVR(PANO, PANO_YAW); showVRIntro(); }
+function startVR(mode) { bigPanel.mesh.visible = false; goVR(START, START_YAW); newGame(mode, game.nAnom); }
 let vrFrames = 0;
 function onVRReady() {
-  const dir = new THREE.Vector3(); camera.getWorldDirection(dir);
-  snapTurn(Math.PI - Math.atan2(dir.x, dir.z));
-  teleportTo(START);
   game.nAnom = parseInt($('nAnom').value, 10);
-  showVRIntro();
+  vrMenu();
 }
 
 /* =========================================================
@@ -2059,9 +2220,10 @@ function updateHUD(force = false) {
 function startDesktop(mode, nAnom) {
   audio();
   $('start').style.display = 'none';
-  rig.position.copy(START); yaw = 0; pitch = -0.08; crouch = false; eyeH = EYE;
+  rig.position.copy(START); yaw = START_YAW; pitch = -0.08; crouch = false; eyeH = EYE;
   newGame(mode, nAnom);
 }
+$('planes').innerHTML = FLEET.map(P => `<label class="${P.visit ? '' : 'off'}"><input type="radio" name="plane" value="${P.id}" ${P.visit ? 'checked' : 'disabled'}> ${P.label} n°${P.num}${P.reg ? ' (' + P.reg + ')' : ''}<span class="tag">${P.visit ? 'visite disponible' : 'non modélisé'}</span></label>`).join('');
 $('btnPlay').onclick = () => startDesktop(document.querySelector('input[name=mode]:checked').value, parseInt($('nAnom').value, 10));
 $('btnEnd').onclick = endGame;
 $('btnCrouch').onclick = toggleCrouch;
@@ -2091,7 +2253,7 @@ renderer.xr.addEventListener('sessionend', () => {
   if (game.inspecting) closeInspect();
   bigPanel.mesh.visible = false; inspectPanel.mesh.visible = false; hoverLabel.mesh.visible = false; tpMarker.visible = false;
   game.running = false; camera.position.set(0, EYE, 0); camera.quaternion.identity(); crouch = false; eyeH = EYE;
-  rig.position.copy(START); yaw = 0; pitch = -0.08; rig.rotation.y = 0;
+  rig.position.copy(PANO); yaw = PANO_YAW; pitch = 0.03; rig.rotation.y = yaw;
   $('start').style.display = 'flex';
 });
 addEventListener('resize', () => {
