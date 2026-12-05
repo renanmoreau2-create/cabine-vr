@@ -88,7 +88,7 @@
 <div id="loading">Chargement de la cabine...</div>
 
 <div id="start" class="overlay" style="display:none"><div class="card menu">
-  <div class="mhead"><h1>Cabine VR</h1><span class="small">Prototype de formation PNC - version du 05/12/2026 19h03</span></div>
+  <div class="mhead"><h1>Cabine VR</h1><span class="small">Prototype de formation PNC - version du 05/12/2026 19h15</span></div>
   <p class="lead">Choisis une activité, puis lance-la sur cet écran ou dans le casque.</p>
   <div id="catalog"></div>
   <details class="cmd"><summary>Commandes</summary><p id="ctrlDesc"></p></details>
@@ -2334,8 +2334,9 @@ const onStair = () => rig.position.z > DOOR.z0 - 0.2 && rig.position.z < DOOR.z1
     if (dp.t >= 1) for (const h of [hEx, hIn]) if (h && h.open) { h.open = false; }
   };
   dp = makeHatch('d_porte', { kind: 'porte', pivot: [hx, hy, zc], mesh: skin, def: true, apply: e => pose(e), dur: 2.4, name: 'Porte escalier (porte principale)',
-    usable: () => false,
-    onUse: () => movMsg('Pour ouvrir : tirer la poignée vers le haut (poignée extérieure sur la porte, ou poignée intérieure).') });
+    // porte fermée : viser ou toucher la porte revient à tirer la poignée du côté où l'on se trouve
+    usable: () => !dp.open && dp.t <= 0, hintFn: () => 'tirer la poignée vers le haut : la porte escalier bascule',
+    onUse: ctrl => openDoor(rig.position.x < -1.2 ? hEx : hIn, ctrl) });
   // Limons, marches repliables (à plat contre la porte fermée, horizontales porte ouverte), rampe à montants articulés
   for (const z of [DOOR.z0 + 0.02, DOOR.z1 - 0.02]) put(dp.piv, box(0.08, ls, 0.03, strM), nc, ls / 2, z - zc);
   put(dp.piv, box(0.008, ls - 0.02, DOOR.z1 - DOOR.z0 - 0.07, matC(0xd4d7db)), 0.1, ls / 2, 0);   // habillage intérieur
