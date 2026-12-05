@@ -10,7 +10,37 @@
   canvas{display:block;touch-action:none}
   .overlay{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(10,14,20,.9);z-index:20;padding:14px;box-sizing:border-box}
   #start{background:rgba(10,14,20,.35)}
-  @media (min-width:900px){ #start{justify-content:flex-start} #start .card{margin-left:2vw;max-width:560px} }
+  @media (min-width:900px){ #start{justify-content:flex-start} #start .card{margin-left:2vw;max-width:720px} }
+  .card.menu{max-width:760px}
+  .mhead{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+  .lead{margin:2px 0 4px}
+  .cat h2{margin:16px 0 2px}
+  .csub{font-size:12px;color:#9aa5b1;margin:0 0 8px}
+  .tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+  .tile{all:unset;box-sizing:border-box;cursor:pointer;display:flex;flex-direction:column;gap:3px;padding:10px 11px;border-radius:10px;background:#232c38;border:1px solid #2f3a48;min-height:84px}
+  .tile:hover{border-color:#4f6177}
+  .tile b{font-size:14px;color:#fff}
+  .tile .ts{font-size:12px;color:#aab4c0;line-height:1.35}
+  .tile .tl{font-size:11px;color:#5fd38d;margin-top:auto;padding-top:3px}
+  .tile .tstep{font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:#7fb0ff}
+  .tile.sel{border-color:#58c4ff;background:#24344a;box-shadow:inset 0 0 0 1px #58c4ff}
+  .tile.soon{opacity:.45}
+  .tile.soon .tl{color:#9aa5b1}
+  .urg .tile b{color:#ffd9d4}
+  .detail{margin:10px 0 2px;padding:12px 14px;border-radius:12px;background:#151b23;border:1px solid #35506e}
+  .detail h3{margin:0 0 2px;font-size:16px}
+  .lbl{font-size:12px;color:#9aa5b1;margin:10px 0 4px}
+  .chips{display:flex;flex-wrap:wrap;gap:6px}
+  .chip{all:unset;cursor:pointer;padding:6px 11px;border-radius:999px;background:#2a3442;font-size:13px;color:#dfe5ec;border:1px solid #3a4656}
+  .chip.on{background:#2f6fd6;border-color:#2f6fd6;color:#fff}
+  .chip.off{opacity:.45;cursor:default}
+  .chip .soon{font-size:10px;margin-left:6px;color:#aab4c0}
+  .stepper{display:flex;align-items:center;gap:10px}
+  .stepper button{all:unset;cursor:pointer;width:32px;height:32px;border-radius:8px;background:#2a3442;text-align:center;font-weight:700;line-height:32px;font-size:18px}
+  .launch{margin-top:10px}
+  .launch .btn{font-size:15px;padding:12px 18px}
+  details.cmd{margin-top:14px} details.cmd summary{cursor:pointer;color:#c4ccd6}
+  .disc{margin-top:10px}
   .planes label{display:block;margin:3px 0}
   .planes label.off{opacity:.42}
   .planes .tag{font-size:11px;color:#9aa5b1;margin-left:6px}
@@ -57,28 +87,12 @@
 <body>
 <div id="loading">Chargement de la cabine...</div>
 
-<div id="start" class="overlay" style="display:none"><div class="card">
-  <h1>Cabine VR</h1>
-  <p class="small">Prototype de formation</p>
-  <p>Outil d'entraînement au check du matériel de sécurité PNC : mémoriser l'emplacement des équipements à bord, s'approprier les gestes de contrôle, s'exercer à détecter les anomalies et à en rendre compte. Chacun s'entraîne à son rythme, en mode apprentissage ou évaluation, en complément de la formation en salle et sur avion.</p>
-  <h2>Destination</h2>
-  <div class="planes" id="planes"></div>
-  <h2>Mode</h2>
-  <div class="modes">
-    <label><input type="radio" name="mode" value="learn" checked> Apprentissage : les points de contrôle sont affichés</label>
-    <label><input type="radio" name="mode" value="eval"> Évaluation : aucun rappel</label>
-    <label id="locLabel"><input type="radio" name="mode" value="loc"> Localisation : retrouver de mémoire où se trouve chaque équipement (avion)</label>
-  </div>
-  <h2>Anomalies sur l'ensemble de la visite</h2>
-  <p><select id="nAnom"><option>0</option><option>1</option><option>2</option><option selected>3</option><option>4</option><option>5</option></select>
-  <span class="small">tirées au hasard parmi tout le matériel</span></p>
-  <h2>Commandes</h2>
-  <p id="ctrlDesc"></p>
-  <div>
-    <button class="btn" id="btnPlay">Commencer</button>
-    <button class="btn vr" id="btnVR" disabled>VR non disponible</button>
-  </div>
-  <p class="small" style="margin-top:12px">Avions du parking (types et dimensions) : informations issues de sources ouvertes sur internet. La cabine est un aménagement générique et simplifié, conçu à des fins pédagogiques : elle ne constitue pas une documentation de référence et ne remplace ni la documentation ni les procédures en vigueur.</p>
+<div id="start" class="overlay" style="display:none"><div class="card menu">
+  <div class="mhead"><h1>Cabine VR</h1><span class="small">Prototype de formation PNC - version du 05/12/2026 12h18</span></div>
+  <p class="lead">Choisis une activité, puis lance-la sur cet écran ou dans le casque.</p>
+  <div id="catalog"></div>
+  <details class="cmd"><summary>Commandes</summary><p id="ctrlDesc"></p></details>
+  <p class="small disc">Cabines reconstituées de façon simplifiée, à but pédagogique : ce sont les emplacements du matériel qui comptent, pas le rendu exact. Ne constitue pas une documentation de référence et ne remplace ni la documentation ni les procédures en vigueur. Avions du parking : types et dimensions issus de sources ouvertes.</p>
 </div></div>
 
 <div id="hud">
@@ -86,7 +100,7 @@
   <div id="hudProg"></div>
   <div id="hudTime"></div>
   <div class="small" id="hudInfo"></div>
-  <button class="btn sec" id="btnCrouch">S'accroupir (C)</button> <button class="btn sec" id="btnEnd">Terminer le check</button>
+  <button class="btn sec" id="btnCrouch">S'accroupir (C)</button> <button class="btn sec" id="btnEnd">Terminer le check</button><span id="tourBtns" style="display:none"><br><button class="btn sec" id="btnPrev">‹ Précédent</button> <button class="btn" id="btnNext">Suivant ›</button></span>
 </div>
 <div id="hint"></div>
 <div id="pbeOv"></div>
@@ -545,9 +559,10 @@ const SIGN_ATLAS = makeAtlas(FLEET.length, 512, 340, 4, (c, i, w, h) => {
   c.fillStyle = '#1f2630'; c.fillRect(0, 0, w, h);
   c.fillStyle = ok ? '#2e9d48' : '#5b636e'; c.fillRect(0, 0, w, 14); c.fillRect(0, h - 78, w, 78);
   c.textAlign = 'center'; c.textBaseline = 'middle';
-  c.fillStyle = ok ? '#ffffff' : '#c4c9cf'; c.font = 'bold 54px sans-serif'; c.fillText(P.label.toUpperCase(), w / 2, 78);
-  c.font = 'bold 50px sans-serif'; c.fillText('CABINE GÉNÉRIQUE', w / 2, 165);
-  c.fillStyle = '#ffffff'; c.font = 'bold 40px sans-serif'; c.fillText(ok ? 'VISITE DISPONIBLE' : 'NON MODÉLISÉ', w / 2, h - 39);
+  const sp = P.label.indexOf(' '), mk = P.label.slice(0, sp).toUpperCase(), md = P.label.slice(sp + 1).toUpperCase();
+  c.fillStyle = ok ? '#c9d3de' : '#9aa1a9'; c.font = 'bold 44px sans-serif'; c.fillText(mk, w / 2, 70);
+  c.fillStyle = ok ? '#ffffff' : '#c4c9cf'; c.font = 'bold 76px sans-serif'; c.fillText(md, w / 2, 150);
+  c.fillStyle = '#ffffff'; c.font = 'bold 40px sans-serif'; c.fillText(ok ? 'VISITE DISPONIBLE' : 'À VENIR', w / 2, h - 39);
 });
 const DECALS = new THREE.Group(); scene.add(DECALS); OUTDOOR.push(DECALS);
 const SIGNS = new THREE.Group(); scene.add(SIGNS); OUTDOOR.push(SIGNS);
@@ -667,7 +682,7 @@ function buildJet(P, idx, opt = {}) {
   bx(P.x - 0.08, P.x + 0.08, GROUND + 0.02, GROUND + 0.025, -75, nzG - 0.4, 0xe8c23a, { ext: true, parent: PARK });
   bx(P.x - 1.6, P.x + 1.6, GROUND + 0.02, GROUND + 0.025, nzG - 0.55, nzG - 0.4, 0xe8c23a, { ext: true, parent: PARK });
   const sx = P.x + 1.27 * k + 1.8, sz = noseZ - 3.5;
-  bx(sx - 0.05, sx + 0.05, GROUND, GROUND + 1.55, sz + 0.02, sz + 0.12, 0x5d6268, { ext: true, parent: PARK });
+  bx(sx - 0.05, sx + 0.05, GROUND, GROUND + 1.55, sz + 0.16, sz + 0.26, 0x5d6268, { ext: true, parent: PARK }); // poteau derrière le panneau
   bx(sx - 0.74, sx + 0.74, GROUND + 1.05, GROUND + 2.05, sz + 0.12, sz + 0.16, 0x2b2f36, { ext: true, parent: PARK });
   const sm = new THREE.Mesh(atlasPlane(1.42, 0.94, SIGN_ATLAS.rect(idx)), signMat); sm.rotation.y = Math.PI; sm.position.set(sx, GROUND + 1.55, sz + 0.11); SIGNS.add(sm);
   addRect(P, 1.27 * k + 1.4, 1.27 * k + 2.2, sz - pz - 0.2, sz - pz + 0.4);
@@ -1014,15 +1029,26 @@ function bExt() {
       L.tex.needsUpdate = true;
     } };
 }
+// Paire de gants ignifugés jaunes, maintenue par un scratch sur le flanc gauche de l'extincteur (repère de l'extincteur)
+function gloveMesh(parent, side) {
+  const Y = matP(0xf0c419, 25), Yd = matP(0xd6a50e, 25), g = new THREE.Group(); parent.add(g);
+  put(g, rbox(0.1, 0.07, 0.016, 0.006, Yd), 0, 0.075, 0);
+  put(g, rbox(0.092, 0.1, 0.017, 0.008, Y), 0, -0.01, 0);
+  [[-0.033, 0.056], [-0.011, 0.07], [0.011, 0.066], [0.033, 0.054]].forEach(([x, L]) => put(g, rbox(0.019, L, 0.014, 0.0065, Y), x, -0.06 - L / 2 + 0.004, 0));
+  const th = put(g, rbox(0.021, 0.056, 0.014, 0.0065, Y), side * 0.054, -0.035, 0); th.rotation.z = side * 0.45;
+  return g;
+}
 function bGloves() {
-  const o = mk(), I = o.item, F = o.fixture;
-  put(I, rbox(0.18, 0.2, 0.06, 0.015, matC(0x5d6670)), 0, 0.1, 0);
-  put(I, staticLabel(0.15, 0.05, [{ t: 'GANTS' }, { t: 'IGNIFUGÉS' }], '#f2c200', '#222', 300), 0, 0.1, 0.0305);
-  for (const [x, y] of [[-0.04, 0.215], [0.035, 0.21]]) put(I, rbox(0.06, 0.06, 0.035, 0.012, matP(0xc9ccd0, 70)), x, y, 0);
-  put(F, box(0.19, 0.24, 0.008, M.metal), 0, 0.12, -0.035);
-  put(F, box(0.2, 0.025, 0.068, M.webbing), 0, 0.045, 0);
-  return { ...o, size: [0.22, 0.28, 0.1], view: 0.45, take: true,
-    apply(d) { I.visible = d !== 'absent'; this.tilt = tiltOf(d, 0.09); I.rotation.z = this.tilt; } };
+  const o = mk(), I = o.item;
+  // Paire rangée paume contre paume : les deux pouces du même côté, le gant de dessus légèrement décalé
+  const a = gloveMesh(I, 1); a.position.set(0.004, -0.008, 0);
+  const b2 = gloveMesh(I, 1); b2.position.set(-0.006, 0.006, 0.017); b2.rotation.z = 0.07;
+  const strap = put(I, rbox(0.118, 0.03, 0.006, 0.003, matC(0x23262b)), 0, 0.035, 0.03, o.keep);
+  put(strap, rbox(0.03, 0.03, 0.004, 0.003, matC(0x3a3e45)), 0.045, 0, 0.004);
+  const torn = put(I, rbox(0.03, 0.022, 0.004, 0.004, matC(0x5a3a1c)), -0.02, -0.03, 0.027, o.keep); torn.visible = false;
+  I.position.set(-0.076, 0.15, 0); I.rotation.y = -Math.PI / 2;
+  return { ...o, size: [0.06, 0.25, 0.13], hitC: [-0.088, 0.15, 0], view: 0.4, take: true,
+    apply(d) { I.visible = d !== 'absent'; torn.visible = d === 'abime'; strap.visible = d !== 'arrimage'; this.tilt = d === 'arrimage' ? 0.38 : 0; I.rotation.z = this.tilt; } };
 }
 function bAxe() {
   const o = mk(), I = o.item, F = o.fixture;
@@ -1054,7 +1080,7 @@ function bVestPnt() {
   put(I, staticLabel(0.12, 0.03, [{ t: 'GILET', c: '#f2c200' }], '#2c3442', null, 200), 0, 0.04, 0.0855);
   put(I, box(0.2, 0.012, 0.02, matC(0x1d2025)), 0, 0.081, -0.04);
   const torn = put(I, rbox(0.06, 0.03, 0.02, 0.006, M.yellow), 0.08, 0.045, 0.08, o.keep);
-  return { ...o, size: [0.44, 0.2, 0.36], hitC: [0, 0.04, 0], markerY: 0.3, view: 0.45, take: false, actions: ['palper', 'tirer'], feel: true,
+  return { ...o, size: [0.5, 0.47, 0.36], hitC: [0, 0.045, 0.02], markerY: 0.3, view: 0.45, take: false, actions: ['palper', 'tirer'], feel: true, touchAction: 'palper', gripAction: 'tirer',
     apply(d) { this.defect = d; I.visible = d !== 'absent'; torn.visible = d === 'abime'; I.rotation.x = d === 'arrimage' ? 0.22 : 0; },
     action(a, ax) {
       if (a !== 'palper' && a !== 'tirer') return '';
@@ -1396,7 +1422,8 @@ function bEmerSwitch() {
    ========================================================= */
 const CK = {
   ext: { checks: ['Présence', 'Bon état général', 'Aiguille du manomètre dans la plage verte', 'Date de validité', 'Présence du plomb', 'Buse non obstruée', 'Bon arrimage sur son support'], defects: ['absent', 'arrimage', 'mano', 'plomb', 'date', 'buse'] },
-  gloves: { checks: ['Présence', 'Bon état général', 'Bon arrimage sur son support'], defects: ['absent', 'arrimage'] },
+  gloves: { checks: ['Présence de la paire de gants sur l’extincteur', 'Bon état (pas de déchirure)', 'Scratch fermé : gants bien maintenus'], defects: ['absent', 'abime', 'arrimage'] },
+  axe: { checks: ['Présence', 'Bon état général', 'Bon arrimage sur son support'], defects: ['absent', 'arrimage'] },
   vestc: { checks: ['Présence', 'Bon état général', 'Bon arrimage', 'Validité : contrôlée par la maintenance'], defects: ['absent', 'abime', 'arrimage'] },
   vestp: { checks: ['Présence', 'Bon état général'], defects: ['absent', 'abime'] },
   vestpnt: { checks: ['Se pencher sur le siège et passer la main sous l’assise', 'Présence du gilet dans sa housse (au toucher)', 'État de la housse (au toucher)', 'Arrimage : tirer légèrement sur la housse'], defects: ['absent', 'abime', 'arrimage'] },
@@ -1433,8 +1460,8 @@ const REQUIRED = { vestpnt: ['palper', 'tirer'], hood: ['secouer'], lamp: ['allu
 const DEFS = [
   // Cockpit
   { id: 'ext_cp', name: 'Extincteur (cockpit)', b: bExt, p: [-0.50, 0.22, -0.05], face: 'fwd', mount: 'wall', ck: 'ext' },
-  { id: 'gloves_cp', name: 'Gants ignifugés (cockpit)', b: bGloves, p: [-0.86, 0.92, -0.05], face: 'fwd', mount: 'wall', ck: 'gloves' },
-  { id: 'axe', name: 'Hache de bord', b: bAxe, p: [0.88, 0.45, -0.05], face: 'fwd', mount: 'wall', ck: 'gloves' },
+  { id: 'gloves_cp', name: 'Gants ignifugés (sur l’extincteur du cockpit)', b: bGloves, p: [-0.50, 0.22, -0.05], face: 'fwd', mount: 'free', ck: 'gloves', on: 'ext_cp' },
+  { id: 'axe', name: 'Hache de bord', b: bAxe, p: [0.88, 0.45, -0.05], face: 'fwd', mount: 'wall', ck: 'axe' },
   { id: 'ff', name: 'Bouteille (blanche) + masque full face', b: bFullFace, p: [0.62, 0.22, -0.05], face: 'fwd', mount: 'wall', ck: 'ff' },
   { id: 'vest_cdb', name: 'Gilet PNT (sous le siège gauche)', b: bVestPnt, p: [-0.5, 0.19, -1.14], face: 'fwd', mount: 'free', ck: 'vestpnt', lean: [0.2, 1.15, 0.5] },
   { id: 'vest_cop', name: 'Gilet PNT (sous le siège droit)', b: bVestPnt, p: [0.5, 0.19, -1.14], face: 'fwd', mount: 'free', ck: 'vestpnt', lean: [-0.2, 1.15, 0.5] },
@@ -1458,7 +1485,7 @@ const DEFS = [
   { id: 'o2ext', name: 'Bouteille O2 avion (manomètre au seuil de porte)', b: bO2Ext, p: [-1.17, 0.03, 1.41], face: 'fwd', mount: 'wall', ck: 'o2ext' },
   // Salon central
   { id: 'ext_cs', name: 'Extincteur (salon central)', b: bExt, p: [-0.80, 0.22, 6.63], face: 'fwd', mount: 'wall', ck: 'ext' },
-  { id: 'gloves_cs', name: 'Gants ignifugés (salon central)', b: bGloves, p: [-0.52, 0.92, 6.63], face: 'fwd', mount: 'wall', ck: 'gloves' },
+  { id: 'gloves_cs', name: 'Gants ignifugés (sur l’extincteur du salon)', b: bGloves, p: [-0.80, 0.22, 6.63], face: 'fwd', mount: 'free', ck: 'gloves', on: 'ext_cs' },
   { id: 'lifeline', name: "Life line + épingle de sûreté de l'issue (crédence)", b: bLifeline, p: [0.64, 0.08, 5.54], face: 'left', mount: 'inset', ck: 'simple' },
   // Salon arrière : tout le matériel sous les banquettes
   { id: 'raft_l', name: 'Canot de sauvetage (sous banquette gauche)', b: bRaft, p: [-0.72, 0.01, 7.08], face: 'right', mount: 'inset', ck: 'raft' },
@@ -1498,7 +1525,7 @@ const AT_SOLIDS = [];
 const AT_START = new THREE.Vector3(401.0, GROUND, 0), AT_YAW = -Math.PI / 2;
 const AT_XS = [401.5, 403.3, 405.1, 406.9, 408.7, 410.5], AT_YW = GROUND + 0.95, AT_YS = GROUND + 0.9;
 {
-  const N = [['ext', 'Extincteur', bExt, 'ext'], ['gloves', 'Gants ignifugés', bGloves, 'gloves'], ['axe', 'Hache de bord', bAxe, 'gloves'],
+  const N = [['ext', 'Extincteur', bExt, 'ext'], ['axe', 'Hache de bord', bAxe, 'axe'],
     ['ff', 'Bouteille + masque full face', bFullFace, 'ff'], ['scott', 'Bouteille O2 portative (+ 2 masques)', bScott, 'scott'], ['hood', 'Cagoule anti-fumée', bHood, 'hood']];
   N.forEach(([id, name, b, ck], i) => DEFS.push({ id: 'at_' + id, name, b, p: [AT_XS[i], AT_YW, AT.z0 + 0.03], face: 'aft', mount: 'wall', ck, zone: 'atelier' }));
   const S2 = [['bag', 'Sac de confinement', bBag, 'bag'], ['qd', 'Masque à pose rapide PNC', bQdMask, 'qd'], ['lamp', 'Lampe', bLamp, 'lamp'],
@@ -1507,6 +1534,7 @@ const AT_XS = [401.5, 403.3, 405.1, 406.9, 408.7, 410.5], AT_YW = GROUND + 0.95,
   const E = [['kit', 'Trousse de premiers secours', () => bKit('trousse'), 'kit'], ['trauma', 'Kit trauma', () => bKit('trauma'), 'trauma'],
     ['maladie', 'Kit maladie infectieuse', () => bKit('maladie'), 'simple'], ['aed', 'DAE', bAed, 'aed']];
   E.forEach(([id, name, b, ck], i) => DEFS.push({ id: 'at_' + id, name, b, p: [AT.x1 - 0.32, AT_YS, -3.0 + i * 2.0], face: 'left', mount: 'free', ck, zone: 'atelier' }));
+  DEFS.push({ id: 'at_gloves', name: 'Gants ignifugés (sur l’extincteur)', b: bGloves, p: [AT_XS[0], AT_YW, AT.z0 + 0.03], face: 'aft', mount: 'free', ck: 'gloves', zone: 'atelier', on: 'at_ext' });
   DEFS.push({ id: 'at_lifeline', name: 'Life line + épingle de l’issue', b: bLifeline, p: [AT.x0 + 0.3, AT_YS, -3.0], face: 'right', mount: 'free', ck: 'simple', zone: 'atelier' });
   DEFS.push({ id: 'at_o2key', name: 'Clé O2', b: bO2Key, p: [AT.x0 + 0.03, GROUND + 1.1, -1.4], face: 'right', mount: 'wall', ck: 'simple', zone: 'atelier' });
   DEFS.push({ id: 'at_o2ext', name: 'Manomètre bouteille O2 avion', b: bO2Ext, p: [AT.x0 + 0.03, GROUND + 1.1, 1.6], face: 'right', mount: 'wall', ck: 'o2ext', zone: 'atelier' });
@@ -1568,7 +1596,7 @@ function bPhone() {
 function bDoorHit() { const o = mk(); return { ...o, size: [0.7, 1.9, 0.14], view: 1.2, take: false, apply() {} }; }
 DEFS.push({ id: 'fz_phone', name: 'Interphone', b: bPhone, p: [506.55, GROUND + 1.15, FZ.z0 + 0.03], face: 'aft', mount: 'wall', ck: 'simple', zone: 'feu' });
 DEFS.push({ id: 'fz_ext', name: 'Extincteur', b: bExt, p: [507.35, GROUND + 0.95, FZ.z0 + 0.03], face: 'aft', mount: 'wall', ck: 'ext', zone: 'feu' });
-DEFS.push({ id: 'fz_gloves', name: 'Gants ignifugés', b: bGloves, p: [508.15, GROUND + 1.0, FZ.z0 + 0.03], face: 'aft', mount: 'wall', ck: 'gloves', zone: 'feu' });
+DEFS.push({ id: 'fz_gloves', name: 'Gants ignifugés (sur l’extincteur)', b: bGloves, p: [507.35, GROUND + 0.95, FZ.z0 + 0.03], face: 'aft', mount: 'free', ck: 'gloves', zone: 'feu', on: 'fz_ext' });
 DEFS.push({ id: 'fz_hood', name: 'Cagoule anti-fumée', b: bHood, p: [509.0, GROUND + 0.95, FZ.z0 + 0.03], face: 'aft', mount: 'wall', ck: 'hood', zone: 'feu' });
 DEFS.push({ id: 'fz_ext2', name: 'Extincteur de renfort', b: bExt, p: [FZ.x0 + 0.03, GROUND + 0.95, -0.4], face: 'right', mount: 'wall', ck: 'ext', zone: 'feu' });
 DEFS.push({ id: 'fz_door', name: 'Porte des toilettes', b: bDoorHit, p: [(LAV.dx0 + LAV.dx1) / 2, GROUND, LAV.z1], face: 'aft', mount: 'free', ck: 'simple', zone: 'feu' });
@@ -1605,7 +1633,7 @@ function buildFireRoom() {
   bx(FZ.x0, FZ.x0 + 0.03, G + 0.75, G + 1.6, -0.8, 0.0, 0x9aa3ad, ext);
   const title = staticLabel(2.8, 0.38, [{ t: 'ATELIER FEU TOILETTES', c: '#ffffff' }], '#5a1f1f', '#c62828', 1024);
   title.position.set(FZ.x1 - 0.04, G + 2.3, 0); title.rotation.y = -Math.PI / 2; A.add(title);
-  const sub = staticLabel(2.8, 0.16, [{ t: 'Espace générique - séquence à valider par la procédure de référence', c: '#e6c9c9' }], '#3a1d1d', null, 1300);
+  const sub = staticLabel(2.8, 0.16, [{ t: 'Séquence provisoire - à valider par la procédure de référence', c: '#e6c9c9' }], '#3a1d1d', null, 1300);
   sub.position.set(FZ.x1 - 0.04, G + 2.0, 0); sub.rotation.y = -Math.PI / 2; A.add(sub);
   FZ_SOLIDS.push([LAV.x0 - 0.05, LAV.x1 + 0.05, LAV.z0, LAV.z1 + 0.05]);
   bake(A); OUTDOOR_FZ.push(A);
@@ -1683,18 +1711,25 @@ const stations = DEFS.map(def => {
   hit.userData.station = st;
   return st;
 });
+// Équipements portés par un autre (gants scratchés sur l'extincteur) : même repère que leur support, et ils le suivent quand on le prend
+stations.forEach(st => {
+  const h = st.def.on && stations.find(s => s.id === st.def.on); if (!h) return;
+  st.host = h; (h.riders = h.riders || []).push(st);
+  st.group.position.copy(h.group.position); st.group.quaternion.copy(h.group.quaternion); st.group.updateMatrixWorld(true);
+});
+function carryRiders(st) { (st.riders || []).forEach(r => { if (!r.held && r.item.parent === r.group) { st.item.add(r.item); r.item.position.copy(r.homePos); r.item.quaternion.copy(r.homeQuat); r.item.rotation.z = r.b.tilt || 0; } }); }
 bake(STATIC);
 {
   const PL = new THREE.Group(); scene.add(PL); OUTDOOR_AT.push(PL);
   for (const st of stations) {
-    if (st.zone !== 'atelier') continue;
+    if (st.zone !== 'atelier' || st.def.on) continue;
     const d = st.def, dir = new THREE.Vector3(0, 0, 1).applyAxisAngle(new THREE.Vector3(0, 1, 0), FACE[d.face]);
-    const pl = staticLabel(0.9, 0.13, [{ t: d.name, c: '#ffffff' }], '#1f2630', '#5f6b78', 700);
+    const pl = staticLabel(0.9, 0.13, [{ t: d.id === 'at_ext' ? 'Extincteur + gants' : d.name, c: '#ffffff' }], '#1f2630', '#5f6b78', 700);
     const base = new THREE.Vector3(...d.p);
     if (d.mount === 'wall') base.y = d.p[1] - 0.12;
     else if (d.id === 'at_raft') { base.set(406.0, GROUND + 0.24, -0.74); }
-    else if (d.id === 'at_vestpnt') { base.set(409.25, GROUND + 0.62, 1.45); const post = box(0.04, 0.56, 0.04, matC(0x5d6268)); post.position.set(409.25, GROUND + 0.28, 1.47); PL.add(post); }
-    else if (d.id === 'at_seat') { base.set(406.65, GROUND + 0.62, 1.55); const post = box(0.04, 0.56, 0.04, matC(0x5d6268)); post.position.set(406.65, GROUND + 0.28, 1.57); PL.add(post); }
+    else if (d.id === 'at_vestpnt') { base.set(409.4, GROUND + 0.62, 1.45); const post = box(0.04, 0.56, 0.04, matC(0x5d6268)); post.position.set(409.4, GROUND + 0.28, 1.47); PL.add(post); }
+    else if (d.id === 'at_seat') { base.set(406.85, GROUND + 0.62, 1.3); const post = box(0.04, 0.56, 0.04, matC(0x5d6268)); post.position.set(406.85, GROUND + 0.28, 1.32); PL.add(post); }
     else { base.addScaledVector(dir, d.id === 'at_ext2' ? 0.21 : 0.29); base.y = GROUND + 0.78; }
     pl.position.copy(base).addScaledVector(dir, 0.006); pl.rotation.y = FACE[d.face];
     PL.add(pl);
@@ -1755,6 +1790,7 @@ function zoneCull(head) {
 }
 function restoreItem(st) {
   st.group.add(st.item); st.item.position.copy(st.homePos); st.item.quaternion.copy(st.homeQuat); st.item.rotation.z = st.b.tilt || 0;
+  (st.riders || []).forEach(r => { if (!r.held && r.item.parent !== r.group) restoreItem(r); });
   if (st.b.reset) st.b.reset();
 }
 
@@ -1801,12 +1837,12 @@ class Panel3D {
     btns.forEach((b, i) => {
       const r = rects[i];
       roundRect(ctx, r.x, r.y, r.w, r.h, fs * 0.35); ctx.fillStyle = b.color || '#2f6fd6'; ctx.fill();
-      if (i === this.hover) { ctx.fillStyle = 'rgba(255,255,255,0.25)'; ctx.fill(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 4; ctx.stroke(); }
+      if (i === this.hover && !b.disabled) { ctx.fillStyle = 'rgba(255,255,255,0.25)'; ctx.fill(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 4; ctx.stroke(); }
       let f = fs * 0.9; ctx.font = `bold ${f}px sans-serif`;
       while (ctx.measureText(b.label).width > r.w - fs * 0.5 && f > 12) { f -= 2; ctx.font = `bold ${f}px sans-serif`; }
-      ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(b.label, r.x + r.w / 2, r.y + r.h / 2);
+      ctx.fillStyle = b.disabled ? '#7d8590' : '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(b.label, r.x + r.w / 2, r.y + r.h / 2);
       ctx.textAlign = 'left'; ctx.textBaseline = 'top';
-      this.buttons.push({ ...r, action: b.action });
+      this.buttons.push({ ...r, action: b.disabled ? null : b.action });
     });
     this.tex.needsUpdate = true;
   }
@@ -1840,13 +1876,15 @@ function newGame(mode, nAnom, dest = game.dest) {
   game.mode = mode; game.nAnom = nAnom; game.answers = {}; game.running = true; game.t0 = performance.now(); game.results = null;
   ctx.temp = randInt(8, 30);
   stations.forEach(s => { s.defect = null; s.done = new Set(); s.anim = null; if (s.held) { s.held = false; restoreItem(s); } });
-  if (mode !== 'loc' && dest !== 'feu') {
+  if (mode !== 'loc' && mode !== 'tour' && dest !== 'feu') {
     const shuffled = [...game.active].sort(() => Math.random() - 0.5);
-    for (let i = 0; i < Math.min(nAnom, shuffled.length); i++) shuffled[i].defect = pick(CK[shuffled[i].def.ck].defects);
+    for (let i = 0; i < Math.min(nAnom, shuffled.length); i++) shuffled[i].defect = pickDefect(shuffled[i]);
   }
   stations.forEach(s => { s.b.apply(s.defect, ctx); s.marker.visible = false; });
   rebuildFix();
+  beacon.visible = false;
   if (mode === 'loc') locStart();
+  if (mode === 'tour') tourStart();
   if (dest === 'feu') fireStart(); else fireStop();
   updateHUD(true);
 }
@@ -1876,6 +1914,7 @@ function hold(st) {
     viewPivot.rotation.set(0, 0, 0); viewPivot.add(st.item);
     st.item.quaternion.identity(); st.item.position.set(-c.x, -c.y, -c.z);
   }
+  carryRiders(st);
 }
 function unhold(st) { st.held = false; restoreItem(st); }
 
@@ -1910,6 +1949,7 @@ function openInspect(st, ctrl = null) {
   if (game.inspecting || !game.running) return;
   const vr = !!ctrl;
   game.inspecting = { st, ctrl, vr, step: 'main', fb: '' };
+  if (game.mode === 'tour') tour.seen.add(st.id);
   setHoverStation(null);
   if (vr) { inspectPanel.mesh.visible = true; placeInFront(inspectPanel.mesh, 0.62, -0.1, ctrl.userData.handedness === 'left' ? 0.22 : -0.22); }
   renderInspect();
@@ -1937,14 +1977,14 @@ function renderInspectHTML() {
   const ins = game.inspecting, st = ins.st, d = st.def, ck = CK[d.ck], el = $('inspect');
   let h = `<h3>${d.name}</h3>`;
   if (ins.step === 'main') {
-    if (game.mode === 'learn') h += `<p>Points de contrôle :</p><ul>${ck.checks.map(c => `<li>${c}</li>`).join('')}</ul>`;
+    if (game.mode === 'learn' || game.mode === 'tour') h += `<p>Points de contrôle :</p><ul>${ck.checks.map(c => `<li>${c}</li>`).join('')}</ul>`;
     else h += `<p>Contrôle l'équipement, puis donne ton verdict.</p>`;
     for (const l of infoLines(st)) h += `<p class="small">${l}</p>`;
     if (st.held) h += `<p class="small">${IS_TOUCH ? 'Glisse' : 'Clique-glisse'} pour faire tourner l'objet${IS_TOUCH ? '' : ', molette pour zoomer'}.</p>`;
     if (ins.fb) h += `<p class="fb">${ins.fb}</p>`;
     const acts = availActions(st); if (st.held) acts.push('zin', 'zout', 'pup', 'pdown');
     h += '<div>' + acts.map(a => `<button class="btn act" data-x="${a}">${ACT_LABEL[a]}</button>`).join('') + '</div>';
-    h += `<div><button class="btn ok" data-a="ok">Conforme</button><button class="btn nok" data-a="nok">Non conforme</button><button class="btn sec" data-a="close">Fermer</button></div>`;
+    h += game.mode === 'tour' ? `<div>${st === tourTarget() ? '<button class="btn" data-a="next">Vu, équipement suivant</button>' : ''}<button class="btn sec" data-a="close">Fermer</button></div>` : `<div><button class="btn ok" data-a="ok">Conforme</button><button class="btn nok" data-a="nok">Non conforme</button><button class="btn sec" data-a="close">Fermer</button></div>`;
   } else {
     h += `<p>Quel défaut as-tu constaté ?</p>` + ck.defects.map(x => `<button class="btn nok full" data-d="${x}">${DEF_LABEL[x]}</button>`).join('') + `<button class="btn sec" data-a="cancel">Annuler</button>`;
   }
@@ -1954,6 +1994,7 @@ function renderInspectHTML() {
     if (x) doAction(x);
     else if (a === 'ok') answer(true);
     else if (a === 'nok') { ins.step = 'defect'; renderInspectHTML(); }
+    else if (a === 'next') { closeInspect(); tourNext(1); }
     else if (a === 'close') closeInspect();
     else if (a === 'cancel') { ins.step = 'main'; renderInspectHTML(); }
     else if (dd) answer(false, dd);
@@ -1963,16 +2004,20 @@ function renderInspectPanel() {
   const ins = game.inspecting, st = ins.st, d = st.def, ck = CK[d.ck];
   if (ins.step === 'main') {
     const lines = [];
-    if (game.mode === 'learn') { lines.push({ text: 'Points de contrôle :', bold: true, color: '#fff' }); ck.checks.forEach(c => lines.push('- ' + c)); }
+    if (game.mode === 'learn' || game.mode === 'tour') { lines.push({ text: 'Points de contrôle :', bold: true, color: '#fff' }); ck.checks.forEach(c => lines.push('- ' + c)); }
     else lines.push("Contrôle l'équipement, puis donne ton verdict.");
     infoLines(st).forEach(l => lines.push({ text: l, color: '#9aa5b1' }));
     if (st.held && st.b.actions && st.b.actions.includes('secouer')) lines.push({ text: 'Astuce : secoue la manette de haut en bas.', color: '#9aa5b1' });
-    if (st.b.feel) lines.push({ text: 'Penche-toi sur le siège et passe la main sous l’assise. Main dessous + bouton latéral : tirer sur la housse.', color: '#f2c14e', bold: true });
+    if (st.b.feel) lines.push({ text: 'Main sur l’avant du siège + gâchette : présence au toucher. Bouton latéral : tirer sur la housse.', color: '#f2c14e', bold: true });
+    else if (st.b.take && !st.held) lines.push({ text: 'Main posée + gâchette : contrôle d’arrimage. Bouton latéral maintenu : le prendre ; relâcher : le reposer.', color: '#9aa5b1' });
     if (st.held && st.def.ck === 'ff') lines.push({ text: 'Astuce : approche le masque de ton visage 1 s pour le test d’étanchéité.', color: '#9aa5b1' });
     if (ins.fb) lines.push({ text: ins.fb, color: '#f2c14e', bold: true });
     const buttons = availActions(st).map(a => ({ label: ACT_LABEL[a], color: '#3a6ea5', action: () => doAction(a) }));
-    buttons.push({ label: 'Conforme', color: '#2e8b57', action: () => answer(true) });
-    buttons.push({ label: 'Non conforme', color: '#b8392b', action: () => { ins.step = 'defect'; renderInspectPanel(); } });
+    if (game.mode === 'tour') { if (st === tourTarget()) buttons.push({ label: 'Vu, suivant', color: '#2e8b57', action: () => { closeInspect(); tourNext(1); } }); }
+    else {
+      buttons.push({ label: 'Conforme', color: '#2e8b57', action: () => answer(true) });
+      buttons.push({ label: 'Non conforme', color: '#b8392b', action: () => { ins.step = 'defect'; renderInspectPanel(); } });
+    }
     buttons.push({ label: 'Fermer', color: '#3a4656', action: closeInspect });
     inspectPanel.render({ title: d.name, lines, layout: 'grid', cols: 2, fontSize: 32, buttons });
   } else {
@@ -1983,6 +2028,7 @@ function renderInspectPanel() {
 }
 
 function computeResults() {
+  if (game.mode === 'tour') return tourResults();
   if (game.mode === 'loc') return locResults();
   if (game.dest === 'feu') return fireResults();
   let det = 0, wrong = 0, missed = 0, fa = 0, notChecked = 0, nAnom = 0;
@@ -2007,13 +2053,14 @@ function endGame() {
   if (!game.running) return;
   if (game.inspecting) closeInspect();
   game.running = false; game.tEnd = performance.now();
-  game.results = computeResults(); setHoverStation(null); fireStop();
+  game.results = computeResults(); setHoverStation(null); fireStop(); progSave(game.results);
   if (renderer.xr.isPresenting) showDebriefVR(game.results); else showDebriefHTML(game.results);
   updateHUD(true);
 }
 const CLS_COLOR = { 'v-ok': '#5fd38d', 'v-bad': '#ff6b5e', 'v-mid': '#f2c14e', 'v-na': '#9aa5b1' };
 function showDebriefHTML(R) {
   ['hud', 'hint', 'joy'].forEach(id => $(id).style.display = 'none');
+  if (R.tour) return showTourDebriefHTML(R);
   if (R.loc) return showLocDebriefHTML(R);
   if (R.fire) return showFireDebriefHTML(R);
   const checked = R.total - R.notChecked;
@@ -2040,11 +2087,11 @@ function showDebriefHTML(R) {
 }
 function bindDebriefButtons() {
   $('btnReplay').onclick = () => { $('debrief').style.display = 'none'; startDesktop(game.mode, game.nAnom, game.dest); };
-  $('btnMenu').onclick = () => { $('debrief').style.display = 'none'; rig.position.copy(PANO); yaw = PANO_YAW; pitch = 0.03; $('start').style.display = 'flex'; };
+  $('btnMenu').onclick = () => { $('debrief').style.display = 'none'; rig.position.copy(PANO); yaw = PANO_YAW; pitch = 0.03; showMenu(); };
 }
 function showLocDebriefHTML(R) {
   $('debriefCard').innerHTML = `<h1>Débriefing - localisation</h1>
-    <p class="small">${DEST_LABEL[game.dest]} (cabine générique) - ${R.n} équipements demandés</p>
+    <p class="small">${DEST_LABEL[game.dest]} - ${R.n} équipements demandés</p>
     <div class="stats">
       <div class="stat"><b>${fmtTime(R.time)}</b>Durée</div>
       <div class="stat"><b>${R.first}/${R.n}</b>Trouvés du premier coup</div>
@@ -2061,6 +2108,7 @@ function showLocDebriefHTML(R) {
   bindDebriefButtons();
 }
 function showDebriefVR(R) {
+  if (R.tour) return showTourDebriefVR(R);
   if (R.fire) return showFireDebriefVR(R);
   if (R.loc) {
     const L = [{ text: `Durée ${fmtTime(R.time)} - Du premier coup ${R.first}/${R.n} - Après erreur(s) ${R.after} - Non trouvés ${R.notFound} - Erreurs ${R.errTot}`, bold: true, color: '#fff' }];
@@ -2086,10 +2134,10 @@ function showDebriefVR(R) {
 /* =========================================================
    Destinations (atelier, avions) et mode localisation
    ========================================================= */
-const DESTS = [{ id: 'atelier', label: 'Atelier matériel (tous les équipements)', ok: true }, { id: 'feu', label: 'Atelier feu toilettes (espace générique)', ok: true },
-  ...FLEET.map(P => ({ id: P.id, label: `${P.label} (cabine générique)`, ok: !!P.visit }))];
+const DESTS = [{ id: 'atelier', label: 'Atelier matériel (tous les équipements)', ok: true }, { id: 'feu', label: 'Atelier feu toilettes', ok: true },
+  ...FLEET.map(P => ({ id: P.id, label: P.label, ok: !!P.visit }))];
 const DEST_LABEL = { atelier: 'Atelier matériel', f900b: 'Falcon 900B', feu: 'Atelier feu toilettes' };
-const MODE_LABEL = { learn: 'apprentissage', eval: 'évaluation', loc: 'localisation' };
+const MODE_LABEL = { learn: 'apprentissage', eval: 'évaluation', loc: 'localisation', tour: 'visite guidée' };
 const LOC_N = 12;
 const loc = { list: [], i: 0, err: 0, errTot: 0, res: [], tItem: 0, msg: '', msgT: 0, wait: false };
 const beacon = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0x5fd38d, transparent: true, depthTest: false, depthWrite: false, blending: THREE.AdditiveBlending }));
@@ -2150,7 +2198,7 @@ function locResults() {
 function updateModes() {
   if (beacon.visible && nowS() > beaconT) beacon.visible = false;
   if (loc.msg && nowS() > loc.msgT) { loc.msg = ''; locRefresh(); }
-  if (locPanel.mesh.visible && (!game.running || (game.mode !== 'loc' && game.dest !== 'feu') || !renderer.xr.isPresenting)) locPanel.mesh.visible = false;
+  if (locPanel.mesh.visible && (!game.running || (game.mode !== 'loc' && game.mode !== 'tour' && game.dest !== 'feu') || !renderer.xr.isPresenting)) locPanel.mesh.visible = false;
 }
 
 // ---------- Prise en main VR : l'objet est tenu par la main virtuelle ----------
@@ -2239,7 +2287,7 @@ function fireUI() {
     if (F.tool) { $('btnPin').style.display = F.tool.pinOut ? 'none' : 'inline-block';
       $('btnSpray').textContent = F.tool.charge <= 0 ? 'Extincteur vide' : `Percuter (maintenir)${IS_TOUCH ? '' : ' - Espace'} - charge ${Math.round(F.tool.charge * 100)} %`; }
     $('fireSteps').style.display = learn ? 'block' : 'none';
-    if (learn) $('fireSteps').innerHTML = '<b>Séquence (générique, provisoire)</b>' + FIRE_STEPS.map(s => `<div class="${F.done[s.id] ? 'ok' : s === nextStep() ? 'next' : ''}">${F.done[s.id] ? '[x]' : '[ ]'} ${s.t}</div>`).join('');
+    if (learn) $('fireSteps').innerHTML = '<b>Séquence provisoire</b>' + FIRE_STEPS.map(s => `<div class="${F.done[s.id] ? 'ok' : s === nextStep() ? 'next' : ''}">${F.done[s.id] ? '[x]' : '[ ]'} ${s.t}</div>`).join('');
   } else {
     const n = nextStep(), lines = [];
     if (F.msg) lines.push({ text: F.msg, color: '#f2c14e', bold: true });
@@ -2262,6 +2310,7 @@ function takeTool(st, ctrl) {
   } else {
     camera.add(it); it.rotation.set(0, Math.PI / 2, 0); it.position.set(0.24, -0.58, -0.5); st.ctrl = null;
   }
+  carryRiders(st);
   fireMsg(st.pinOut ? 'Extincteur en main.' : 'Extincteur en main : retire la goupille (G ou bouton latéral).');
 }
 function dropTool() { const st = F.tool; if (!st) return; F.tool = null; F.spray = false; st.held = false; st.ctrl = null; restoreItem(st); if (st.b.parts) st.b.parts.pin.visible = st.b.parts.seal.visible = !st.pinOut; fireUI(); }
@@ -2313,13 +2362,14 @@ function sprayEff() {
   if (near(FIRE_BASE.clone().add(new THREE.Vector3(0, 0.45, 0)), 0.32)) return { eff: 0.3 * k, top: true };
   return { eff: 0, top: false };
 }
+function wearGloves() { const g = stations.find(s => s.id === 'fz_gloves'); F.gloves = true; if (g) { if (g.item.parent !== g.group) restoreItem(g); g.item.visible = false; } if (typeof SKIN !== 'undefined') SKIN.color.setHex(0xf0c419); fireLog('gants'); fireMsg('Gants ignifugés en place.'); }
 // Panneau d'actions sur un élément de l'atelier feu
 function fireActions(st) {
   const A = [];
   if (st.id === 'fz_phone') { A.push({ l: 'Alerter le poste de pilotage', f: () => { fireLog('alerte'); SFX.click(); fireMsg('Poste de pilotage prévenu : feu dans les toilettes.'); } });
     A.push({ l: 'Rendre compte au poste de pilotage', f: fireReport }); }
   if (st.id === 'fz_hood' && !F.pbe) A.push({ l: 'Mettre la cagoule', f: () => { F.pbe = true; st.item.visible = false; FX.visor.visible = true; if (!renderer.xr.isPresenting) $('pbeOv').style.display = 'block'; fireLog('pbe'); fireMsg('Cagoule en place : alimentation en oxygène.'); } });
-  if (st.id === 'fz_gloves' && !F.gloves) A.push({ l: 'Mettre les gants', f: () => { F.gloves = true; st.item.visible = false; if (typeof SKIN !== 'undefined') SKIN.color.setHex(0x4b4f55); fireLog('gants'); fireMsg('Gants ignifugés en place.'); } });
+  if ((st.id === 'fz_gloves' || st.id === 'fz_ext') && !F.gloves) A.push({ l: st.id === 'fz_ext' ? 'Mettre les gants (scratchés sur l’extincteur)' : 'Mettre les gants', f: wearGloves });
   if ((st.id === 'fz_ext' || st.id === 'fz_ext2') && F.tool !== st) A.push({ l: 'Prendre l’extincteur', f: ctrl => takeTool(st, ctrl) });
   if (st.id === 'fz_door') {
     A.push({ l: 'Tester la température (dos de la main)', f: () => { fireLog('test'); fireMsg(F.I > 0.3 ? 'Porte chaude : feu actif derrière.' : F.I > 0 ? 'Porte tiède.' : 'Porte à température normale.'); } });
@@ -2458,7 +2508,7 @@ const fmtS = v => v == null ? '-' : fmtTime(v);
 function showFireDebriefHTML(R) {
   const res = R.success ? 'Feu éteint, compte rendu transmis' : R.fail ? 'Feu non maîtrisé' : R.out ? 'Feu éteint (exercice interrompu avant le compte rendu)' : 'Exercice interrompu, feu actif';
   $('debriefCard').innerHTML = `<h1>Débriefing - feu toilettes</h1>
-    <p class="small">Mode ${MODE_LABEL[game.mode]} - séquence générique provisoire, à remplacer par la procédure de référence</p>
+    <p class="small">Mode ${MODE_LABEL[game.mode]} - séquence provisoire, à remplacer par la procédure de référence</p>
     <p class="${R.success ? 'v-ok' : R.fail ? 'v-bad' : 'v-mid'}"><b>${res}</b></p>
     <div class="stats">
       <div class="stat"><b>${fmtTime(R.t)}</b>Durée</div>
@@ -2601,7 +2651,7 @@ function endPointer(e) {
   if (ptr.moved < 8 && performance.now() - ptr.t < 400 && game.running && !game.inspecting) {
     const ndc = new THREE.Vector2(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
     rig.updateMatrixWorld(true); raycaster.setFromCamera(ndc, camera); raycaster.far = 3;
-    const h = raycaster.intersectObjects((game.active || stations).map(s => s.hit), false)[0];
+    const h = pickStationHit(raycaster.intersectObjects((game.active || stations).map(s => s.hit), false));
     if (h) openInspect(h.object.userData.station);
   }
 }
@@ -2652,14 +2702,15 @@ function updateDesktop(dt) {
   let hint = '';
   if (game.running && !game.inspecting && !IS_TOUCH && mouseIn && ptr.id === null) {
     rig.updateMatrixWorld(true); raycaster.setFromCamera(mouse, camera); raycaster.far = 3;
-    const h = raycaster.intersectObjects((game.active || stations).map(s => s.hit), false)[0];
+    const h = pickStationHit(raycaster.intersectObjects((game.active || stations).map(s => s.hit), false));
     setHoverStation(h ? h.object.userData.station : null);
   } else if (!game.inspecting) setHoverStation(null);
   if (game.running && !game.inspecting) {
-    if (game.mode === 'loc') hint = loc.msg || (hovered ? 'Clic ou E : désigner cet emplacement' : locHeadline());
+    if (game.mode === 'tour') hint = hovered ? `Clic ou E : découvrir « ${hovered.def.name} »` : 'Suis le repère vert jusqu’au prochain équipement';
+    else if (game.mode === 'loc') hint = loc.msg || (hovered ? 'Clic ou E : désigner cet emplacement' : locHeadline());
     else if (game.dest === 'feu') hint = F.msg || (hovered ? `Clic ou E : agir sur « ${hovered.def.name} »` : (F.tool ? (F.tool.pinOut ? 'Maintiens Espace (ou le bouton) pour percuter, vise la base du feu' : 'G : retirer la goupille') : 'Clique sur un équipement, la porte ou l’interphone'));
     else if (hovered) hint = `Clic ou E : contrôler « ${hovered.def.name} »`;
-    else if (game.dest === 'f900b' && rig.position.y < GROUND + 0.15 && rig.position.x < AT.x0 - 5 && Math.hypot(rig.position.x + 3, rig.position.z - 1.1) > 6) hint = 'Rejoins l’escalier du Falcon 900B (cabine générique, porte gauche à l’avant)';
+    else if (game.dest === 'f900b' && rig.position.y < GROUND + 0.15 && rig.position.x < AT.x0 - 5 && Math.hypot(rig.position.x + 3, rig.position.z - 1.1) > 6) hint = 'Rejoins l’escalier du Falcon 900B (porte gauche, à l’avant)';
     else hint = IS_TOUCH ? 'Joystick : avancer - glisser : regarder - toucher un équipement : le contrôler'
                          : 'ZQSD ou flèches : se déplacer - cliquer-glisser : regarder - clic sur un équipement : le contrôler - C : s’accroupir';
   }
@@ -2765,6 +2816,7 @@ for (let i = 0; i < 2; i++) {
   ctrl.addEventListener('disconnected', () => { ctrl.userData.connected = false; });
   ctrl.addEventListener('selectstart', () => onSelect(ctrl));
   ctrl.addEventListener('squeezestart', () => onSqueeze(ctrl));
+  ctrl.addEventListener('squeezeend', () => touchRelease(ctrl));
   ctrl.addEventListener('selectend', () => { if (F.tool && F.tool.ctrl === ctrl) F.spray = false; });
   controllers.push(ctrl);
 }
@@ -2775,16 +2827,17 @@ function onSelect(ctrl) {
   if (h && h.obj.userData.panel) { h.obj.userData.panel.click(h.uv); return; }
   if (fireOn() && F.tool && F.tool.ctrl === ctrl) { F.spray = true; return; }
   if (holdingCtrl(ctrl)) { const st = game.inspecting.st; if (st.b.actions && st.b.actions.includes('allumer')) doAction('allumer'); return; }
+  if (ctrl.userData.touchSt && touchUse(ctrl)) return;
   if (h && h.obj.userData.station && game.running && !game.inspecting) openInspect(h.obj.userData.station, ctrl);
 }
 function onSqueeze(ctrl) {
   audio();
   if (fireOn() && F.tool && F.tool.ctrl === ctrl) { firePin(); fireUI(); return; }
-  if (ctrl.userData.feelSt && feelPull(ctrl)) return;
+  if (ctrl.userData.touchSt && touchGrab(ctrl)) return;
   const h = ctrl.userData.hover;
   if (h && h.obj.userData.station && game.running && !game.inspecting) {
     const st = h.obj.userData.station; openInspect(st, ctrl);
-    if (st.b.take && st.item.visible) doAction('prendre');
+    if (st.b.take && st.item.visible) { doAction('prendre'); ctrl.userData.grabbed = st; }
   }
 }
 function teleportTo(p) { const head = new THREE.Vector3(); camera.getWorldPosition(head); rig.position.x += p.x - head.x; rig.position.z += p.z - head.z; rig.position.y = heightAt(p.x, p.z); }
@@ -2884,50 +2937,24 @@ function updateVR(dt) {
     }
     raycaster.far = 4;
     const hits = raycaster.intersectObjects(vrTargets(), false);
-    const hit = hits.find(h => h.object.userData.panel) || hits[0];
+    const hit = hits.find(h => h.object.userData.panel) || pickStationHit(hits) || hits[0];
     u.hover = hit ? { obj: hit.object, uv: hit.uv } : null;
     u.line.scale.z = hit ? hit.distance : 1.5; u.line.material.color.setHex(hit ? 0x58c4ff : 0xffffff);
     if (hit) { const p = hit.object.userData.panel; if (p) panelHover.set(p, p.pick(hit.uv)); else if (hit.object.userData.station) hovSt = hit.object.userData.station; }
   }
-  vrFeel(dt);
+  const touchSt = vrTouch();
   for (const p of PANELS) p.setHover(panelHover.has(p) ? panelHover.get(p) : -1);
-  setHoverStation(hovSt, true);
+  setHoverStation(touchSt || hovSt, true);
   if (!wristAttached) { const c = controllers.find(c => c.userData.connected); if (c) attachWrist(c.userData.grip); }
   wristPanel.mesh.visible = game.running;
   // Le sol suit la position de la tête (cabine, escalier, tarmac)
   camera.getWorldPosition(_h);
   if (walkable(_h.x, _h.z, 0.05)) rig.position.y += (heightAt(_h.x, _h.z) - rig.position.y) * Math.min(1, dt * 8);
 }
-function showVRIntro() {
-  if (game.inspecting) closeInspect();
-  game.running = false;
-  bigPanel.render({ title: 'Cabine VR', fontSize: 30, layout: 'grid', cols: 2, lines: [
-    'Atelier : un exemplaire de chaque équipement, pour apprendre le contrôle.',
-    'Falcon 900B (cabine générique) : check complet ou localisation de mémoire. Atelier feu toilettes : lutte contre un feu.',
-    { text: 'Falcon 900EX, 7X et A330 : non modélisés pour l’instant.', color: '#6f7782' },
-    '- Viser un équipement + gâchette : le contrôler (ou le désigner). Bouton latéral : le prendre en main.',
-    '- Joystick avant : se téléporter. Gauche / droite : pivoter. Menu au poignet gauche : terminer.',
-    { text: `Anomalies : ${game.nAnom} (check) - Avions du parking : sources ouvertes. Cabine : aménagement générique à but pédagogique.`, color: '#9aa5b1' }],
-    buttons: [
-      { label: 'Atelier : apprentissage', color: '#2f6fd6', action: () => startVR('learn', 'atelier') },
-      { label: 'Atelier : évaluation', color: '#7a4fd0', action: () => startVR('eval', 'atelier') },
-      { label: '900B : apprentissage', color: '#2f6fd6', action: () => startVR('learn', 'f900b') },
-      { label: '900B : évaluation', color: '#7a4fd0', action: () => startVR('eval', 'f900b') },
-      { label: '900B : localisation', color: '#2e8b57', action: () => startVR('loc', 'f900b') },
-      { label: 'Feu toilettes : apprentissage', color: '#a8342a', action: () => startVR('learn', 'feu') },
-      { label: 'Feu toilettes : évaluation', color: '#7a2a24', action: () => startVR('eval', 'feu') },
-      { label: 'Anomalies -', color: '#3a4656', action: () => { game.nAnom = Math.max(0, game.nAnom - 1); showVRIntro(); } },
-      { label: 'Anomalies +', color: '#3a4656', action: () => { game.nAnom = Math.min(5, game.nAnom + 1); showVRIntro(); } }] });
-  bigPanel.mesh.visible = true; placeInFront(bigPanel.mesh, 1.25, -0.2, -0.4);
-}
 function goVR(p, y) { const dir = new THREE.Vector3(); camera.getWorldDirection(dir); snapTurn(Math.PI - Math.atan2(dir.x, dir.z) + y); teleportTo(p); }
 function vrMenu() { if (game.inspecting) closeInspect(); goVR(PANO, PANO_YAW); showVRIntro(); }
-function startVR(mode, dest = 'f900b') { bigPanel.mesh.visible = false; const P = dest === 'atelier' ? [AT_START, AT_YAW] : dest === 'feu' ? [FZ_START, FZ_YAW] : [START, START_YAW]; goVR(P[0], P[1]); newGame(mode, game.nAnom, dest); locRefresh(); if (dest === 'feu') fireUI(); }
+function startVR(mode, dest = 'f900b') { bigPanel.mesh.visible = false; const P = dest === 'atelier' ? [AT_START, AT_YAW] : dest === 'feu' ? [FZ_START, FZ_YAW] : [START, START_YAW]; goVR(P[0], P[1]); newGame(mode, game.nAnom, dest); locRefresh(); if (dest === 'feu') fireUI(); if (mode === 'tour') tourRefresh(); }
 let vrFrames = 0;
-function onVRReady() {
-  game.nAnom = parseInt($('nAnom').value, 10);
-  vrMenu();
-}
 
 /* =========================================================
    Interface PC / mobile, boucle
@@ -2939,16 +2966,17 @@ function updateHUD(force = false) {
   const xr = renderer.xr.isPresenting;
   const act = game.active || stations;
   $('hudTitle').textContent = game.running || game.results ? `Cabine VR - ${DEST_LABEL[game.dest]} - ${MODE_LABEL[game.mode]}` : 'Cabine VR';
-  $('hudProg').textContent = game.dest === 'feu' && F.running ? `Feu : ${F.out ? 'éteint' : 'en cours'}${F.tool ? ' - extincteur ' + Math.round(F.tool.charge * 100) + ' %' : ''}` : game.mode === 'loc' ? (locHeadline() || 'Localisation terminée') : `Équipements contrôlés : ${n}/${act.length}`;
+  $('hudProg').textContent = game.mode === 'tour' && game.running ? tourHeadline() : game.dest === 'feu' && F.running ? `Feu : ${F.out ? 'éteint' : 'en cours'}${F.tool ? ' - extincteur ' + Math.round(F.tool.charge * 100) + ' %' : ''}` : game.mode === 'loc' ? (locHeadline() || 'Localisation terminée') : `Équipements contrôlés : ${n}/${act.length}`;
   $('hudTime').textContent = `Temps : ${fmtTime(el)}`;
-  $('hudInfo').textContent = game.dest === 'feu' && F.running ? `Cagoule : ${F.pbe ? 'portée' : 'non'} - Gants : ${F.gloves ? 'portés' : 'non'}` : game.mode === 'loc' ? `Erreurs : ${loc.errTot}` : `Température cabine : ${ctx.temp} °C - date : ${fmtDay(TODAY)}`;
+  $('hudInfo').textContent = game.mode === 'tour' && game.running ? `Équipements ouverts : ${tour.seen.size}/${tour.list.length}` : game.dest === 'feu' && F.running ? `Cagoule : ${F.pbe ? 'portée' : 'non'} - Gants : ${F.gloves ? 'portés' : 'non'}` : game.mode === 'loc' ? `Erreurs : ${loc.errTot}` : `Température cabine : ${ctx.temp} °C - date : ${fmtDay(TODAY)}`;
   $('hud').style.display = (!xr && game.running) ? 'block' : 'none';
+  $('btnEnd').textContent = endLabel(); $('tourBtns').style.display = game.mode === 'tour' && game.running ? 'inline' : 'none';
   $('joy').style.display = (!xr && game.running && IS_TOUCH && !game.inspecting) ? 'block' : 'none';
   if (xr && game.running) {
-    const key = `${n}|${fmtTime(el)}|${loc.i}|${loc.errTot}`;
+    const key = `${n}|${fmtTime(el)}|${loc.i}|${loc.errTot}|${game.mode}|${game.mode === 'tour' ? tour.i : ''}`;
     if (key !== lastWrist || force) {
       lastWrist = key;
-      wristPanel.render({ title: game.dest === 'feu' && F.running ? `Feu ${F.out ? 'éteint' : 'en cours'} - ${fmtTime(el)}` : game.mode === 'loc' ? `${Math.min(loc.i + 1, loc.list.length)}/${loc.list.length} - ${loc.errTot} err. - ${fmtTime(el)}` : `${n}/${act.length} - ${fmtTime(el)} - ${ctx.temp} °C`, fontSize: 38, layout: 'row', buttons: [{ label: 'Terminer le check', color: '#b8392b', action: endGame }] });
+      wristPanel.render({ title: game.mode === 'tour' ? `${Math.min(tour.i + 1, tour.list.length)}/${tour.list.length} - ${fmtTime(el)}` : game.dest === 'feu' && F.running ? `Feu ${F.out ? 'éteint' : 'en cours'} - ${fmtTime(el)}` : game.mode === 'loc' ? `${Math.min(loc.i + 1, loc.list.length)}/${loc.list.length} - ${loc.errTot} err. - ${fmtTime(el)}` : `${n}/${act.length} - ${fmtTime(el)} - ${ctx.temp} °C`, fontSize: 38, layout: 'row', buttons: game.mode === 'tour' ? [{ label: '‹', color: '#3a4656', action: () => tourNext(-1) }, { label: 'Suivant ›', color: '#2f6fd6', action: () => tourNext(1) }, { label: 'Terminer', color: '#b8392b', action: endGame }] : [{ label: endLabel(), color: '#b8392b', action: endGame }] });
     }
   }
 }
@@ -2959,16 +2987,7 @@ function startDesktop(mode, nAnom, dest = 'f900b') {
   rig.position.copy(P[0]); yaw = P[1]; pitch = -0.08; crouch = false; eyeH = EYE;
   newGame(mode, nAnom, dest);
 }
-$('planes').innerHTML = DESTS.map(D => `<label class="${D.ok ? '' : 'off'}"><input type="radio" name="dest" value="${D.id}" ${D.id === 'atelier' ? 'checked' : ''} ${D.ok ? '' : 'disabled'}> ${D.label}${D.ok ? '' : '<span class="tag">non modélisé</span>'}</label>`).join('');
-function syncMenu() {
-  const dest = document.querySelector('input[name=dest]:checked').value, locR = document.querySelector('input[name=mode][value=loc]');
-  locR.disabled = dest !== 'f900b'; $('locLabel').classList.toggle('off', dest !== 'f900b');
-  if (locR.checked && locR.disabled) document.querySelector('input[name=mode][value=learn]').checked = true;
-  $('nAnom').disabled = document.querySelector('input[name=mode]:checked').value === 'loc' || dest === 'feu';
-}
-document.querySelectorAll('input[name=dest], input[name=mode]').forEach(i => i.addEventListener('change', syncMenu));
-syncMenu();
-$('btnPlay').onclick = () => startDesktop(document.querySelector('input[name=mode]:checked').value, parseInt($('nAnom').value, 10), document.querySelector('input[name=dest]:checked').value);
+$('btnPrev').onclick = () => tourNext(-1); $('btnNext').onclick = () => tourNext(1);
 $('btnEnd').onclick = endGame;
 { const b = $('btnSpray'), on = e => { e.preventDefault(); F.spray = true; }, off = () => { F.spray = false; };
   b.addEventListener('pointerdown', on); b.addEventListener('pointerup', off); b.addEventListener('pointerleave', off); b.addEventListener('pointercancel', off);
@@ -2977,19 +2996,7 @@ $('btnCrouch').onclick = toggleCrouch;
 $('ctrlDesc').innerHTML = (IS_TOUCH
   ? 'Téléphone : joystick en bas à gauche pour avancer, glisser pour regarder, toucher un équipement pour le contrôler.'
   : 'PC : ZQSD ou flèches pour se déplacer, cliquer-glisser pour regarder, clic sur un équipement (ou touche E) pour le contrôler, C pour s’accroupir.')
-  + '<br>Casque Quest : « Entrer en VR ». Joystick avant pour se téléporter, gâchette pour contrôler et valider, bouton latéral pour prendre en main.';
-const btnVR = $('btnVR');
-if (navigator.xr) {
-  navigator.xr.isSessionSupported('immersive-vr').then(ok => {
-    if (!ok) return;
-    btnVR.disabled = false; btnVR.textContent = 'Entrer en VR';
-    btnVR.onclick = async () => {
-      audio();
-      try { const session = await navigator.xr.requestSession('immersive-vr', { optionalFeatures: ['local-floor', 'bounded-floor'] }); await renderer.xr.setSession(session); }
-      catch (err) { btnVR.textContent = 'VR refusée : ' + err.message; }
-    };
-  }).catch(() => {});
-}
+  + '<br>Casque Quest : pose la main sur un équipement (cadre bleu). Gâchette : le contrôler sur son support. Bouton latéral maintenu : le prendre en main, relâcher pour le reposer. Joystick avant : se téléporter. Le rayon sert aussi à viser de loin et à cliquer sur les boutons.';
 renderer.xr.addEventListener('sessionstart', () => {
   vrFrames = 0;
   ['start', 'debrief', 'hud', 'hint', 'inspect', 'joy'].forEach(id => $(id).style.display = 'none');
@@ -3001,7 +3008,7 @@ renderer.xr.addEventListener('sessionend', () => {
   bigPanel.mesh.visible = false; inspectPanel.mesh.visible = false; hoverLabel.mesh.visible = false; tpMarker.visible = false; locPanel.mesh.visible = false;
   game.running = false; camera.position.set(0, EYE, 0); camera.quaternion.identity(); crouch = false; eyeH = EYE;
   rig.position.copy(PANO); yaw = PANO_YAW; pitch = 0.03; rig.rotation.y = yaw;
-  $('start').style.display = 'flex';
+  showMenu();
 });
 addEventListener('resize', () => {
   camera.aspect = innerWidth / innerHeight; camera.fov = innerWidth < innerHeight ? 90 : 70; camera.updateProjectionMatrix();
@@ -3037,9 +3044,294 @@ renderer.setAnimationLoop(() => {
   } else renderer.render(scene, camera);
 });
 
+/* =========================================================
+   Catalogue unique (PC, téléphone, casque), visite guidée, mémoire des résultats
+   ========================================================= */
+function lsGet(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } }
+function lsSet(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+const PLANES = FLEET.map(P => ({ id: P.id, label: P.label, ok: !!P.visit }));
+const CATALOG = [
+  { id: 'mat', cat: 'Matériel de sécurité', sub: 'Du premier contact à la mémorisation : suivre les étapes dans l’ordre.', color: '#2f6fd6', items: [
+    { id: 'tour', step: 1, title: 'Visite guidée', short: 'Suivre le repère d’équipement en équipement.',
+      desc: 'Un repère lumineux te conduit à chaque équipement, dans l’ordre du parcours. Tu découvres où il se trouve et ce qu’on y contrôle, sans évaluation.', where: 'plane', modes: ['tour'] },
+    { id: 'atelier', step: 2, title: 'Atelier matériel', short: 'Chaque équipement, un par un, hors de l’avion.',
+      desc: 'Un exemplaire de chaque type d’équipement : apprendre les points de contrôle et les gestes (prendre en main, secouer, palper, tirer...).', dest: 'atelier', modes: ['learn', 'eval'], anom: true },
+    { id: 'check', step: 3, title: 'Check avant vol', short: 'Tout le matériel de l’avion, anomalies comprises.',
+      desc: 'Le check complet à bord : contrôler chaque équipement à son emplacement, détecter les anomalies cachées et en rendre compte.', where: 'plane', modes: ['learn', 'eval'], anom: true },
+    { id: 'loc', step: 4, vl: 'Où est le matériel', title: 'Où est le matériel ?', short: 'Retrouver les emplacements de mémoire.',
+      desc: '12 équipements tirés au sort, à désigner de mémoire. Après 3 erreurs, l’emplacement est montré.', where: 'plane', modes: ['loc'] }] },
+  { id: 'urg', cat: 'Procédures d’urgence', sub: 'Un module disponible ; les modules grisés montrent ce que l’outil pourra couvrir.', color: '#b8392b', items: [
+    { id: 'feu', vl: 'Feu toilettes', title: 'Feu dans les toilettes', short: 'Alerter, se protéger, combattre, rendre compte.',
+      desc: 'Feu de poubelle dans les toilettes : alerte, cagoule et gants, extincteur, gestion de la porte, surveillance et compte rendu. Séquence provisoire, à remplacer par la procédure de référence.', where: 'feu', dest: 'feu', modes: ['learn', 'eval'] },
+    { id: 'four', title: 'Feu de four', short: 'Feu dans un four de l’office.', soon: true },
+    { id: 'range', vl: 'Feu de rangement', title: 'Feu dans un rangement', short: 'Fumée ou feu dans un coffre ou un placard.', soon: true },
+    { id: 'lith', vl: 'Batterie lithium', title: 'Feu de batterie au lithium', short: 'Appareil électronique d’un passager qui s’emballe.', soon: true },
+    { id: 'fumee', title: 'Fumée en cabine', short: 'Fumée d’origine inconnue : trouver la source.', soon: true },
+    { id: 'depress', title: 'Dépressurisation', short: 'Oxygène et sécurisation de la cabine.', soon: true },
+    { id: 'prep', vl: 'Atterrissage préparé', title: 'Atterrissage d’urgence préparé', short: 'Préparer la cabine et les passagers.', soon: true },
+    { id: 'evac', title: 'Évacuation au sol', short: 'Évacuer l’avion après un atterrissage d’urgence.', soon: true },
+    { id: 'amerr', title: 'Amerrissage', short: 'Gilets, issues et radeau.', soon: true },
+    { id: 'portes', title: 'Portes et issues', short: 'Ouverture normale et d’urgence.', soon: true },
+    { id: 'incap', vl: 'Incapacité pilote', title: 'Incapacité d’un pilote', short: 'Prise en charge du pilote au poste.', soon: true },
+    { id: 'malaise', vl: 'Malaise passager', title: 'Malaise d’un passager', short: 'Premiers secours et matériel médical.', soon: true },
+    { id: 'perturb', vl: 'Pax perturbateur', title: 'Passager perturbateur', short: 'Gérer un comportement à risque.', soon: true }] }];
+const ACTS = CATALOG.flatMap(c => c.items.map(it => Object.assign(it, { catId: c.id, color: c.color })));
+const actById = id => ACTS.find(a => a.id === id);
+const MODE_INFO = { learn: ['Apprentissage', 'Les points de contrôle sont affichés.'], eval: ['Évaluation', 'Aucun rappel ; débriefing détaillé à la fin.'],
+  tour: ['Visite guidée', ''], loc: ['Localisation', ''] };
+const MENU = Object.assign({ act: null, plane: 'f900b', mode: {}, nAnom: 3 }, lsGet('cabinevr-menu', {}));
+let vrOK = false, vrErr = '', pendingStart = null;
+function endLabel() { return game.dest !== 'feu' && (game.mode === 'learn' || game.mode === 'eval') ? 'Terminer le check' : 'Terminer'; }
+
+// ---------- Résultats mémorisés (dernière séance par activité et par mode) ----------
+const PROG = lsGet('cabinevr-progress', {});
+function curAct() { return game.mode === 'tour' ? 'tour' : game.mode === 'loc' ? 'loc' : game.dest === 'atelier' ? 'atelier' : game.dest === 'feu' ? 'feu' : 'check'; }
+function progSummary(R) {
+  if (R.tour) return `${R.seen}/${R.n} équipements vus`;
+  if (R.loc) return `${R.first}/${R.n} trouvés du premier coup`;
+  if (R.fire) return R.fail ? 'feu non maîtrisé' : R.out ? `feu éteint${R.outT ? ' en ' + fmtTime(R.outT) : ''}` : 'exercice interrompu';
+  return `${R.total - R.notChecked}/${R.total} contrôlés, ${R.det}/${R.nAnom} anomalies${R.fa ? `, ${R.fa} fausse(s) alerte(s)` : ''}`;
+}
+function progSave(R) {
+  if (!R) return;
+  PROG[`${curAct()}|${game.mode}`] = { d: Date.now(), s: progSummary(R) };
+  lsSet('cabinevr-progress', PROG);
+}
+const fmtDate = t => { const d = new Date(t); return `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}`; };
+function progOf(a) { return a.modes.map(m => ({ m, p: PROG[`${a.id}|${m}`] })).filter(x => x.p).sort((x, y) => y.p.d - x.p.d); }
+function progLine(a) { const l = progOf(a)[0]; return l ? `${fmtDate(l.p.d)}${a.modes.length > 1 ? ' - ' + MODE_INFO[l.m][0].toLowerCase() : ''} : ${l.p.s}` : ''; }
+
+// ---------- Lancement (une seule sélection, PC ou casque) ----------
+function startOf(a) {
+  const mode = a.modes.length > 1 ? (a.modes.includes(MENU.mode[a.id]) ? MENU.mode[a.id] : a.modes[0]) : a.modes[0];
+  return { mode, dest: a.dest || MENU.plane };
+}
+function saveMenu() { lsSet('cabinevr-menu', { act: MENU.act, plane: MENU.plane, mode: MENU.mode, nAnom: MENU.nAnom }); }
+function launchDesktop() { const a = actById(MENU.act); if (!a || a.soon) return; const s = startOf(a); saveMenu(); startDesktop(s.mode, MENU.nAnom, s.dest); }
+async function launchVR() {
+  const a = actById(MENU.act); if (!a || a.soon) return;
+  saveMenu(); audio(); pendingStart = startOf(a); vrErr = '';
+  try { const session = await navigator.xr.requestSession('immersive-vr', { optionalFeatures: ['local-floor', 'bounded-floor'] }); await renderer.xr.setSession(session); }
+  catch (err) { pendingStart = null; vrErr = 'VR refusée : ' + err.message; renderMenu(); }
+}
+function onVRReady() {
+  if (pendingStart) { const p = pendingStart; pendingStart = null; game.nAnom = MENU.nAnom; startVR(p.mode, p.dest); }
+  else vrMenu();
+}
+
+// ---------- Menu PC / téléphone ----------
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+function placeChips(a) {
+  if (a.dest === 'atelier') return '<div class="lbl">Lieu</div><div class="chips"><span class="chip on">Atelier (hors avion)</span></div>';
+  const list = a.where === 'feu' ? [{ id: 'feu', label: 'Espace d’entraînement', ok: true }, ...PLANES.map(P => ({ ...P, ok: false }))] : PLANES;
+  const sel = a.where === 'feu' ? 'feu' : MENU.plane;
+  return `<div class="lbl">${a.where === 'feu' ? 'Lieu' : 'Avion'}</div><div class="chips">` + list.map(P => {
+    const ok = P.ok && !a.soon;
+    return `<button class="chip ${ok && P.id === sel ? 'on' : ''} ${ok ? '' : 'off'}" ${ok ? `data-plane="${P.id}"` : 'disabled'}>${esc(P.label)}${ok ? '' : '<span class="soon">à venir</span>'}</button>`;
+  }).join('') + '</div>';
+}
+function detailHTML(a) {
+  let h = `<div class="detail" id="actDetail"><h3>${esc(a.title)}</h3><p>${esc(a.desc || a.short)}</p>`;
+  if (a.soon) return h + placeChips(a) + '<p class="small">Module à venir : présenté ici pour montrer ce que l’outil pourra couvrir.</p></div>';
+  h += placeChips(a);
+  const s = startOf(a);
+  if (a.modes.length > 1) {
+    h += '<div class="lbl">Mode</div><div class="chips">' + a.modes.map(m => `<button class="chip ${m === s.mode ? 'on' : ''}" data-mode="${m}">${MODE_INFO[m][0]}</button>`).join('') + '</div>';
+    h += `<p class="small">${s.mode === 'learn' && a.id === 'feu' ? 'La séquence est affichée et cochée au fur et à mesure.' : MODE_INFO[s.mode][1]}</p>`;
+  }
+  if (a.anom) h += `<div class="lbl">Anomalies cachées</div><div class="stepper"><button data-anom="-1" aria-label="moins">−</button><b>${MENU.nAnom}</b><button data-anom="1" aria-label="plus">+</button><span class="small">tirées au hasard</span></div>`;
+  const P = progOf(a);
+  if (P.length) h += '<div class="lbl">Dernières séances</div>' + P.map(x => `<p class="small">${a.modes.length > 1 ? MODE_INFO[x.m][0] + ' - ' : ''}${fmtDate(x.p.d)} : ${esc(x.p.s)}</p>`).join('');
+  h += '<div class="launch"><button class="btn" id="btnPlay">Commencer</button>';
+  h += vrOK ? '<button class="btn vr" id="btnVR">Commencer en VR</button></div>' : '</div><p class="small">Casque Quest : ouvre cette page dans le navigateur du casque pour lancer l’activité en VR.</p>';
+  if (vrErr) h += `<p class="fb">${esc(vrErr)}</p>`;
+  return h + '</div>';
+}
+function renderMenu(scroll = false) {
+  const el = $('catalog'); if (!el) return;
+  el.innerHTML = CATALOG.map(c => {
+    const sel = c.items.find(a => a.id === MENU.act);
+    return `<section class="cat ${c.id}"><h2>${esc(c.cat)}</h2><p class="csub">${esc(c.sub)}</p><div class="tiles">` + c.items.map(a => {
+      const last = a.soon ? 'À venir' : progLine(a);
+      return `<button class="tile ${a.soon ? 'soon' : ''} ${a.id === MENU.act ? 'sel' : ''}" data-act="${a.id}">${a.step ? `<span class="tstep">Étape ${a.step}</span>` : ''}<b>${esc(a.title)}</b><span class="ts">${esc(a.short)}</span>${last ? `<span class="tl">${esc(last)}</span>` : ''}</button>`;
+    }).join('') + '</div>' + (sel ? detailHTML(sel) : '') + '</section>';
+  }).join('');
+  if (scroll) { const d = $('actDetail'); if (d) d.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
+}
+function showMenu() { renderMenu(); $('start').style.display = 'flex'; }
+$('catalog').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b || b.disabled) return;
+  if (b.dataset.act) { MENU.act = MENU.act === b.dataset.act ? null : b.dataset.act; vrErr = ''; saveMenu(); renderMenu(true); return; }
+  if (b.dataset.plane) { if (b.dataset.plane !== 'feu') MENU.plane = b.dataset.plane; renderMenu(); return; }
+  if (b.dataset.mode) { MENU.mode[MENU.act] = b.dataset.mode; saveMenu(); renderMenu(); return; }
+  if (b.dataset.anom) { MENU.nAnom = Math.max(0, Math.min(5, MENU.nAnom + parseInt(b.dataset.anom, 10))); saveMenu(); renderMenu(); return; }
+  if (b.id === 'btnPlay') launchDesktop();
+  else if (b.id === 'btnVR') launchVR();
+});
+if (navigator.xr) navigator.xr.isSessionSupported('immersive-vr').then(ok => { vrOK = !!ok; renderMenu(); }).catch(() => {});
+
+// ---------- Menu dans le casque : même catalogue ----------
+function showVRIntro(actId = null) {
+  if (game.inspecting) closeInspect();
+  game.running = false; beacon.visible = false;
+  const a = actId && actById(actId);
+  if (!a) {
+    const last = ACTS.filter(x => !x.soon && progOf(x).length).sort((x, y) => progOf(y)[0].p.d - progOf(x)[0].p.d)[0];
+    bigPanel.render({ title: 'Cabine VR - choisis une activité', fontSize: 27, layout: 'grid', cols: 4, lines: [
+      { text: '1re ligne : matériel de sécurité, étapes 1 à 4 dans l’ordre. Ensuite : procédures d’urgence (gris : à venir).', color: '#cfd6df' },
+      { text: 'Viser un bouton + gâchette. Joystick avant : se téléporter.', color: '#9aa5b1' },
+      ...(last ? [{ text: `Dernière séance : ${last.title} - ${progLine(last)}`, color: '#5fd38d' }] : [])],
+      buttons: ACTS.map(x => ({ label: (x.step ? x.step + '. ' : '') + (x.vl || x.title), color: x.soon ? '#2a313b' : x.color, disabled: !!x.soon, action: () => showVRIntro(x.id) })) });
+  } else {
+    const s = startOf(a), lines = [{ text: a.desc, color: '#cfd6df' }];
+    lines.push({ text: a.dest === 'atelier' ? 'Lieu : atelier (hors avion).' : a.where === 'feu' ? 'Lieu : espace d’entraînement (dans chaque avion : à venir).' : `Avion : ${PLANES.find(P => P.id === MENU.plane).label} (${PLANES.filter(P => !P.ok).map(P => P.label.replace('Falcon ', '')).join(', ')} : à venir).`, color: '#9aa5b1' });
+    if (a.anom) lines.push({ text: `Anomalies cachées : ${MENU.nAnom}`, color: '#f2c14e', bold: true });
+    progOf(a).forEach(x => lines.push({ text: `${a.modes.length > 1 ? MODE_INFO[x.m][0] + ' - ' : ''}${fmtDate(x.p.d)} : ${x.p.s}`, color: '#5fd38d' }));
+    const go = m => { MENU.act = a.id; if (a.modes.length > 1) MENU.mode[a.id] = m; saveMenu(); game.nAnom = MENU.nAnom; startVR(m, s.dest); };
+    const buttons = a.modes.length > 1 ? a.modes.map(m => ({ label: MODE_INFO[m][0], color: m === 'learn' ? '#2f6fd6' : '#7a4fd0', action: () => go(m) })) : [{ label: 'Commencer', color: '#2f6fd6', action: () => go(a.modes[0]) }];
+    if (a.anom) buttons.push({ label: 'Anomalies -', color: '#3a4656', action: () => { MENU.nAnom = Math.max(0, MENU.nAnom - 1); saveMenu(); showVRIntro(a.id); } },
+      { label: 'Anomalies +', color: '#3a4656', action: () => { MENU.nAnom = Math.min(5, MENU.nAnom + 1); saveMenu(); showVRIntro(a.id); } });
+    buttons.push({ label: 'Retour', color: '#3a4656', action: () => showVRIntro() });
+    bigPanel.render({ title: a.title, fontSize: 32, layout: 'grid', cols: 2, lines, buttons });
+  }
+  bigPanel.mesh.visible = true; placeInFront(bigPanel.mesh, 1.25, -0.2, -0.4);
+}
+
+// ---------- Visite guidée : repère lumineux d'équipement en équipement ----------
+const tour = { list: [], i: 0, seen: new Set() };
+const tourTarget = () => tour.list[tour.i];
+function tourStart() {
+  const P = st => st.hit.getWorldPosition(new THREE.Vector3());
+  // Ordre du parcours : poste de pilotage d'abord, puis vers l'arrière ; à hauteur égale, côté gauche puis droit
+  const L = game.active.map(st => ({ st, p: P(st) })).sort((a, b) => Math.round(a.p.z / 0.45) - Math.round(b.p.z / 0.45) || a.p.x - b.p.x).map(o => o.st);
+  Object.assign(tour, { list: L, i: 0, seen: new Set() });
+  tourShow();
+}
+function tourHeadline() { const t = tourTarget(); return t ? `Visite guidée ${tour.i + 1}/${tour.list.length} : ${t.def.name}` : 'Visite terminée'; }
+function tourShow() {
+  const t = tourTarget();
+  if (t && game.running && game.mode === 'tour') showBeacon(t, 0x5fd38d, 1e9); else beacon.visible = false;
+  tourRefresh();
+}
+function tourRefresh() {
+  if (renderer.xr.isPresenting && game.running && game.mode === 'tour') {
+    locPanel.render({ title: tourHeadline(), lines: [{ text: 'Suis le repère vert, vise l’équipement et appuie sur la gâchette.', color: '#9aa5b1' }], fontSize: 30, layout: 'row', buttons: [] });
+    locPanel.mesh.visible = true;
+  }
+  updateHUD(true);
+}
+function tourNext(d = 1) {
+  if (!game.running || game.mode !== 'tour') return;
+  tour.i = Math.max(0, Math.min(tour.list.length, tour.i + d));
+  if (tour.i >= tour.list.length) { endGame(); return; }
+  SFX.click(); tourShow();
+}
+function tourResults() {
+  beacon.visible = false;
+  return { tour: true, n: tour.list.length, seen: tour.seen.size, time: (game.tEnd - game.t0) / 1000, missed: tour.list.filter(s => !tour.seen.has(s.id)).map(s => s.def.name) };
+}
+function nextStepAfterTour() { MENU.act = 'atelier'; MENU.mode.atelier = 'learn'; saveMenu(); }
+function showTourDebriefHTML(R) {
+  $('debriefCard').innerHTML = `<h1>Visite guidée terminée</h1>
+    <p class="small">${DEST_LABEL[game.dest] || ''} - ${R.n} équipements sur le parcours</p>
+    <div class="stats"><div class="stat"><b>${R.seen}/${R.n}</b>Équipements ouverts</div><div class="stat"><b>${fmtTime(R.time)}</b>Durée</div></div>
+    ${R.missed.length ? `<details><summary>Équipements passés sans être ouverts (${R.missed.length})</summary><ul class="rep">${R.missed.map(n => `<li>${esc(n)}</li>`).join('')}</ul></details>` : '<p>Tous les équipements ont été ouverts.</p>'}
+    <p>Étape suivante : l’atelier matériel, puis le check avant vol en apprentissage.</p>
+    <div style="margin-top:12px"><button class="btn" id="btnNextStep">Étape suivante</button><button class="btn sec" id="btnReplay">Rejouer</button><button class="btn sec" id="btnMenu">Menu</button></div>`;
+  $('debrief').style.display = 'flex';
+  $('btnNextStep').onclick = () => { $('debrief').style.display = 'none'; nextStepAfterTour(); startDesktop('learn', MENU.nAnom, 'atelier'); };
+  $('btnReplay').onclick = () => { $('debrief').style.display = 'none'; startDesktop('tour', 0, game.dest); };
+  $('btnMenu').onclick = () => { $('debrief').style.display = 'none'; rig.position.copy(PANO); yaw = PANO_YAW; pitch = 0.03; showMenu(); };
+}
+function showTourDebriefVR(R) {
+  const L = [{ text: `Équipements ouverts ${R.seen}/${R.n} - Durée ${fmtTime(R.time)}`, bold: true, color: '#fff' }];
+  if (R.missed.length) L.push({ text: `Passés sans être ouverts : ${R.missed.slice(0, 6).join(', ')}${R.missed.length > 6 ? '...' : ''}`, color: '#f2c14e' });
+  L.push({ text: 'Étape suivante : l’atelier matériel, puis le check avant vol en apprentissage.', color: '#cfd6df' });
+  bigPanel.render({ title: 'Visite guidée terminée', lines: L, fontSize: 30, layout: 'row', buttons: [
+    { label: 'Étape suivante', color: '#2f6fd6', action: () => { nextStepAfterTour(); game.nAnom = MENU.nAnom; startVR('learn', 'atelier'); } },
+    { label: 'Rejouer', color: '#3a6ea5', action: () => startVR('tour', game.dest) },
+    { label: 'Menu', color: '#3a4656', action: vrMenu }] });
+  bigPanel.mesh.visible = true; placeInFront(bigPanel.mesh, 1.25, -0.2, -0.4);
+}
+
+// ---------- Sélection : une petite zone imbriquée dans une grande (kit sous une banquette) l'emporte ----------
+const _pv = new THREE.Vector3(), _ps = new THREE.Vector3();
+function hitBox(st) { return st._hb || (st._hb = new THREE.Box3().setFromObject(st.hit)); }
+const boxVol = b => { b.getSize(_ps); return _ps.x * _ps.y * _ps.z; };
+function pickStationHit(hits) {
+  let best = null;
+  for (const h of hits) {
+    const st = h.object.userData.station; if (!st) continue;
+    if (!best) { best = h; continue; }
+    if (h.distance > best.distance + 1) break;
+    const bb = hitBox(best.object.userData.station), hb = hitBox(st);
+    if (bb.containsPoint(hb.getCenter(_pv)) && boxVol(hb) < boxVol(bb)) best = h;
+  }
+  return best;
+}
+
+// ---------- Contrôle à la main (VR) : poser la main sur l'équipement ----------
+// Main posée : cadre bleu et légère vibration. Gâchette : toucher (arrimage, présence au toucher...). Bouton latéral maintenu : tenir ; relâcher : reposer.
+const _tp = new THREE.Vector3(), TOUCH_MARGIN = 0.05;
+function touchedStation(ctrl) {
+  const u = ctrl.userData;
+  if (!game.running || !u.connected || holdingCtrl(ctrl) || (F.tool && F.tool.ctrl === ctrl)) return null;
+  u.grip.localToWorld(_tp.set(FIST_C.x * (u.handedness === 'left' ? -1 : 1), FIST_C.y, FIST_C.z));
+  let best = null, bv = 1e9;
+  for (const st of (game.active || stations)) {
+    if (st.held || !st.group.visible || (st.host && st.host.held)) continue;
+    const b = hitBox(st); if (b.distanceToPoint(_tp) > TOUCH_MARGIN) continue;
+    const v = boxVol(b); if (v < bv) { bv = v; best = st; }
+  }
+  return best;
+}
+function vrTouch() {
+  let any = null;
+  for (const ctrl of controllers) {
+    const u = ctrl.userData, t = touchedStation(ctrl);
+    if (t !== u.touchSt) { u.touchSt = t; if (t) haptic(ctrl, 0.25, 22); }
+    if (t && !any) any = t;
+  }
+  return any;
+}
+function touchUse(ctrl) {
+  const st = ctrl.userData.touchSt; if (!st || !game.running) return false;
+  if (game.mode === 'loc') { openInspect(st, ctrl); return true; }
+  if (game.inspecting && game.inspecting.st !== st) { if (game.inspecting.st.held) return false; closeInspect(); }
+  if (game.dest === 'feu') { if (!game.inspecting) openInspect(st, ctrl); return true; }
+  if (!game.inspecting) openInspect(st, ctrl);
+  const I = game.inspecting; if (!I || I.st !== st) return true;
+  I.ctrl = ctrl;
+  const a = st.b.touchAction || (st.b.take && st.item.visible && !st.held ? 'arrimage' : null);
+  if (a) doAction(a);
+  return true;
+}
+function touchGrab(ctrl) {
+  const st = ctrl.userData.touchSt; if (!st || !game.running || game.mode === 'loc') return false;
+  if (game.dest === 'feu') {
+    if (st.id !== 'fz_ext' && st.id !== 'fz_ext2') return false;
+    if (game.inspecting) closeInspect();
+    takeTool(st, ctrl); fireUI(); return true;
+  }
+  if (game.inspecting && game.inspecting.st !== st) { if (game.inspecting.st.held) return false; closeInspect(); }
+  if (!game.inspecting) openInspect(st, ctrl);
+  const I = game.inspecting; if (!I || I.st !== st) return true;
+  I.ctrl = ctrl;
+  if (st.b.gripAction) { doAction(st.b.gripAction); return true; }
+  if (st.b.take && st.item.visible && !st.held) { doAction('prendre'); ctrl.userData.grabbed = st; }
+  return true;
+}
+function touchRelease(ctrl) {
+  const st = ctrl.userData.grabbed; ctrl.userData.grabbed = null;
+  const I = game.inspecting;
+  if (st && I && I.st === st && st.held && I.ctrl === ctrl) doAction('reposer');
+}
+// Anomalie tirée : un support qui porte un autre équipement (extincteur + gants) n'est pas déclaré absent
+function pickDefect(st) { return pick(CK[st.def.ck].defects.filter(d => !(d === 'absent' && st.riders && st.riders.length))); }
+
 newGame('learn', 0); game.running = false;
 $('loading').style.display = 'none';
-$('start').style.display = 'flex';
+showMenu();
 window.__setView = (y, p) => { yaw = y; pitch = p; };
 window.__cabine = { game, loc, F, stations, rig, camera, renderer, newGame, openInspect, answer, endGame, controllers, walkable, heightAt, inspectPanel, bigPanel, wristPanel, doAction, emer, SOLIDS, ctx };
 </script>
