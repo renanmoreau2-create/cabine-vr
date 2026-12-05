@@ -88,7 +88,7 @@
 <div id="loading">Chargement de la cabine...</div>
 
 <div id="start" class="overlay" style="display:none"><div class="card menu">
-  <div class="mhead"><h1>Cabine VR</h1><span class="small">Prototype de formation PNC - version du 05/12/2026 12h30</span></div>
+  <div class="mhead"><h1>Cabine VR</h1><span class="small">Prototype de formation PNC - version du 05/12/2026 13h02</span></div>
   <p class="lead">Choisis une activité, puis lance-la sur cet écran ou dans le casque.</p>
   <div id="catalog"></div>
   <details class="cmd"><summary>Commandes</summary><p id="ctrlDesc"></p></details>
@@ -700,7 +700,8 @@ function buildParking() {
   for (let i = 0; i < 6; i++) { const y = -0.186 * (i + 1), x = -1.43 - i * 0.26; bx(x - 0.13, x + 0.13, y - 0.035, y, 0.89, 1.38, 0x9aa0a6, { ext: true, parent: n2 }); }
   for (const z of [0.875, 1.395]) {
     const sg = box(1.85, 0.08, 0.03, matC(0x8a9096)); sg.position.set(-2.12, -0.68, z); sg.rotation.z = 0.62; n2.add(sg);
-    const hr = cyl(0.012, 0.012, 1.95, matC(0x5d6268), 8); hr.position.set(-2.12, 0.18, z); hr.rotation.z = Math.PI / 2 + 0.62; n2.add(hr);
+    // Rampe : un seul côté, à droite à la descente (face à l'extérieur, côté nez de l'avion)
+    if (z < 1) { const hr = cyl(0.012, 0.012, 1.95, matC(0x5d6268), 8); hr.position.set(-2.12, 0.18, z); hr.rotation.z = Math.PI / 2 + 0.62; n2.add(hr); }
   }
   // Tarmac (dalles de béton), bordure, hangar, mâts d'éclairage
   const T = canvasTex(256, 256), c = T.ctx;
