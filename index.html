@@ -88,7 +88,7 @@
 <div id="loading">Chargement de la cabine...</div>
 
 <div id="start" class="overlay" style="display:none"><div class="card menu">
-  <div class="mhead"><h1>Cabine VR</h1><span class="small">Prototype de formation PNC - version du 05/12/2026 18h24</span></div>
+  <div class="mhead"><h1>Cabine VR</h1><span class="small">Prototype de formation PNC - version du 05/12/2026 19h03</span></div>
   <p class="lead">Choisis une activité, puis lance-la sur cet écran ou dans le casque.</p>
   <div id="catalog"></div>
   <details class="cmd"><summary>Commandes</summary><p id="ctrlDesc"></p></details>
@@ -2334,8 +2334,7 @@ const onStair = () => rig.position.z > DOOR.z0 - 0.2 && rig.position.z < DOOR.z1
     if (dp.t >= 1) for (const h of [hEx, hIn]) if (h && h.open) { h.open = false; }
   };
   dp = makeHatch('d_porte', { kind: 'porte', pivot: [hx, hy, zc], mesh: skin, def: true, apply: e => pose(e), dur: 2.4, name: 'Porte escalier (porte principale)',
-    usable: () => !dp.open && dp.t <= 0,
-    hintFn: () => 'porte fermée : tirer la poignée vers le haut pour l’ouvrir',
+    usable: () => false,
     onUse: () => movMsg('Pour ouvrir : tirer la poignée vers le haut (poignée extérieure sur la porte, ou poignée intérieure).') });
   // Limons, marches repliables (à plat contre la porte fermée, horizontales porte ouverte), rampe à montants articulés
   for (const z of [DOOR.z0 + 0.02, DOOR.z1 - 0.02]) put(dp.piv, box(0.08, ls, 0.03, strM), nc, ls / 2, z - zc);
@@ -2353,19 +2352,25 @@ const onStair = () => rig.position.z > DOOR.z0 - 0.2 && rig.position.z < DOOR.z1
   put(rail, cyl(0.013, 0.013, 0.95, railM, 8), 0, 0.425, 0);
   // Poignée extérieure (encastrée dans la peau de la porte, à hauteur d'homme depuis le sol) : on la tire vers le haut
   const yH = 0.35, xS = -(outerX(yH) + 0.006) - hx;
-  put(dp.piv, box(0.006, 0.07, 0.19, matC(0x2a2d31)), xS - 0.002, yH - hy, 0);
+  put(dp.piv, box(0.006, 0.09, 0.26, matC(0x2a2d31)), xS - 0.002, yH - hy, 0);
   const openDoor = (h, ctrl) => {
     if (dp.open || dp.t > 0) { movMsg('La porte est déjà ouverte.'); return; }
     setHatch(h, true, ctrl);
     setTimeout(() => { dp.dur = 2.4; setHatch(dp, true); movMsg('La porte escalier bascule et se déploie.'); }, 350);
   };
-  hEx = makeHatch('h_porte_ext', { kind: 'bouton', pivot: [0, 0, 0], mesh: new THREE.Mesh(new THREE.BoxGeometry(0.014, 0.045, 0.17).translate(0, -0.0225, 0), matC(0xb7bcc2)), axis: 'z', ang: -1.1, dur: 0.3,
+  hEx = makeHatch('h_porte_ext', { kind: 'bouton', pivot: [0, 0, 0], mesh: new THREE.Mesh(new THREE.BoxGeometry(0.016, 0.06, 0.22).translate(0, -0.03, 0), matC(0xc9ced3)), axis: 'z', ang: -1.1, dur: 0.3,
     name: 'Poignée extérieure de la porte escalier', usable: () => !dp.open && dp.t <= 0, hintFn: () => 'tirer la poignée vers le haut : la porte escalier bascule', onUse: ctrl => openDoor(hEx, ctrl) });
-  dp.piv.add(hEx.piv); hEx.piv.position.set(xS - 0.008, yH + 0.03 - hy, 0);
+  dp.piv.add(hEx.piv); hEx.piv.position.set(xS - 0.009, yH + 0.03 - hy, 0);
   // Poignée intérieure (face intérieure de la porte)
-  hIn = makeHatch('h_porte_int', { kind: 'bouton', pivot: [0, 0, 0], mesh: new THREE.Mesh(new THREE.BoxGeometry(0.022, 0.18, 0.026).translate(0.011, -0.09, 0), matC(0x2a2d31)), axis: 'z', ang: 0.7, dur: 0.3,
+  put(dp.piv, box(0.004, 0.05, 0.26, matC(0x2a2d31)), 0.1025, 1.19, 0);
+  for (const zz of [-0.09, 0.09]) put(dp.piv, box(0.042, 0.016, 0.014, matC(0x2a2d31)), 0.125, 1.197, zz);
+  hIn = makeHatch('h_porte_int', { kind: 'bouton', pivot: [0, 0, 0], mesh: new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.032, 0.22).translate(0.01, -0.016, 0), matC(0xc9ced3)), axis: 'z', ang: 0.9, dur: 0.3,
     name: 'Poignée intérieure de la porte escalier', usable: () => !dp.open && dp.t <= 0, hintFn: () => 'tirer la poignée : la porte escalier bascule', onUse: ctrl => openDoor(hIn, ctrl) });
-  dp.piv.add(hIn.piv); hIn.piv.position.set(nc + 0.04, 1.15, DOOR.z1 - 0.02 - zc);
+  dp.piv.add(hIn.piv); hIn.piv.position.set(0.146, 1.205, 0);
+  for (const [h, sz, c] of [[hEx, [0.07, 0.11, 0.28], [-0.02, -0.03, 0]], [hIn, [0.08, 0.08, 0.28], [0.02, -0.016, 0]]]) {
+    h.hit.geometry = new THREE.BoxGeometry(...sz); h.hit.position.set(...c); h.edges.geometry = new THREE.EdgesGeometry(h.hit.geometry); h.edges.position.copy(h.hit.position);
+    const ex = new THREE.Mesh(new THREE.BoxGeometry(...sz), new THREE.MeshBasicMaterial({ visible: false })); ex.position.set(...c); h.door.add(ex);
+  }
   // Boutons de remontée (moteur)
   const close = ctrl => {
     SFX.click(); if (ctrl) haptic(ctrl, 0.4, 30);
