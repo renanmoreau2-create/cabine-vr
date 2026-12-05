@@ -88,7 +88,7 @@
 <div id="loading">Chargement de la cabine...</div>
 
 <div id="start" class="overlay" style="display:none"><div class="card menu">
-  <div class="mhead"><h1>Cabine VR</h1><span class="small">Prototype de formation PNC - version du 05/12/2026 17h36</span></div>
+  <div class="mhead"><h1>Cabine VR</h1><span class="small">Prototype de formation PNC - version du 05/12/2026 18h24</span></div>
   <p class="lead">Choisis une activité, puis lance-la sur cet écran ou dans le casque.</p>
   <div id="catalog"></div>
   <details class="cmd"><summary>Commandes</summary><p id="ctrlDesc"></p></details>
@@ -828,14 +828,6 @@ function buildParking() {
   FLEET.forEach((P, i) => buildJet(P, i, { open: !!P.visit }));
   // Fuselages fusionnés (couleurs de sommets)
   { const hm = new THREE.Mesh(mergeGeometries(HULL_GEOS, false), new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide })); scene.add(hm); OUTDOOR.push(hm); }
-  // Falcon 900B générique : escalier de la porte (porte ouverte)
-  const n2 = PARK;
-  for (let i = 0; i < 6; i++) { const y = -0.186 * (i + 1), x = -1.43 - i * 0.26; bx(x - 0.13, x + 0.13, y - 0.035, y, 0.89, 1.38, 0x9aa0a6, { ext: true, parent: n2 }); }
-  for (const z of [0.875, 1.395]) {
-    const sg = box(1.85, 0.08, 0.03, matC(0x8a9096)); sg.position.set(-2.12, -0.68, z); sg.rotation.z = 0.62; n2.add(sg);
-    // Rampe : un seul côté, à droite à la descente (face à l'extérieur, côté nez de l'avion)
-    if (z < 1) { const hr = cyl(0.012, 0.012, 1.95, matC(0x5d6268), 8); hr.position.set(-2.12, 0.18, z); hr.rotation.z = Math.PI / 2 + 0.62; n2.add(hr); }
-  }
   // Tarmac (dalles de béton), bordure, hangar, mâts d'éclairage
   const T = canvasTex(256, 256), c = T.ctx;
   c.fillStyle = '#7b8086'; c.fillRect(0, 0, 256, 256);
@@ -880,7 +872,7 @@ function table(x, z, w, dz) {
 }
 // Toilettes avant, toilettes arrière, soute (cotes cabine). Le cône arrière extérieur sert de gabarit à la soute.
 const FWD_LAV = { dz0: 0.95, dz1: 1.5, top: 1.78 };
-const AFT_LAV = { z0: 9.45, z1: 10.55, half: 0.30, bhalf: 0.30, btop: 1.78 };
+const AFT_LAV = { z0: 9.19, z1: 10.55, half: 0.30, bhalf: 0.30, btop: 1.78 };
 const HOLD = { z0: 10.6, z1: 12.05, yf: 0.15 };
 const HOLD_DOOR = roundPoly([[10.74, 0.2], [11.34, 0.2], [11.34, 0.95], [10.74, 0.95]], 0.06);
 // Escalier de la porte de soute (ouverte + marche rouge déployée) : du tarmac au plancher de soute
@@ -890,9 +882,9 @@ function tailX(y, z) { const { s, cy } = tailSC(z), yo = 0.68 + (y - cy) / s; re
 const holdHalf = (y, z) => Math.max(0.2, tailX(y, z) - 0.07);
 const holdTop = z => { const { s, cy } = tailSC(z); return cy + 1.4 * s - 0.16; };
 // Niche de la life line : coin arrière de la crédence, contre la paroi et la cloison (ouverture sur le plateau)
-const LL_NICHE = { x0: 0.835, x1: 1.105, z0: 6.32, z1: 6.62, y0: 0.40 };
+const LL_NICHE = { x0: 0.835, x1: 1.105, z0: 6.09, z1: 6.39, y0: 0.40 };
 // Banquette : assise et dossier jusqu'à la paroi ; soubassement fermé par deux trappes (matériel rangé dessous)
-const DIV = { z0: 6.82, z1: 9.30, xIn: 0.64, zm: 8.06 };
+const DIV = { z0: 6.59, z1: 9.07, xIn: 0.64, zm: 7.83 };
 function divan(s) {
   const { z0, z1, xIn, zm } = DIV, x = s * xIn, xf = s * (xIn - 0.02);
   bx(x, s * 1.12, 0.33, 0.36, z0, z1, C.woodD);
@@ -989,7 +981,7 @@ function buildCabin() {
   buildShell();
   const carpet = new THREE.Mesh(new THREE.PlaneGeometry(1.91, Z1 - Z0), matC(C.carpet)); carpet.rotation.x = -Math.PI / 2; carpet.position.set(0, 0.001, (Z0 + Z1) / 2); STATIC.add(carpet);
   const vinyl = new THREE.Mesh(new THREE.PlaneGeometry(1.91, 1.7), matC(C.vinyl)); vinyl.rotation.x = -Math.PI / 2; vinyl.position.set(0, 0.002, 1.65); STATIC.add(vinyl);
-  for (const x of [-0.5, 0.5]) bx(x - 0.04, x + 0.04, 1.845, 1.855, 0.85, 9.3, 0xfff3dc, { basic: true });
+  for (const x of [-0.5, 0.5]) bx(x - 0.04, x + 0.04, 1.845, 1.855, 0.85, 9.07, 0xfff3dc, { basic: true });
 
   // --- Cockpit (planche de bord, auvent, pupitre central, manches, plafond) ---
   const T = cockpitTextures();
@@ -1100,8 +1092,8 @@ function buildCabin() {
     const xo = -(outerMin(y0, y1) - 0.005);
     bx(xo, -0.95, y0, y1, 0.80, 0.86, C.trim, { ext: true }); bx(xo, -0.95, y0, y1, 1.41, 1.47, C.trim, { ext: true });
   }
-  bx(-1.28, -0.85, 1.72, 1.80, 0.80, 1.47, C.trim);
-  bx(-1.3, -0.95, -0.03, 0.012, 0.86, 1.41, C.metal);
+  bx(-(outerX(1.8) - 0.01), -0.85, 1.72, 1.80, 0.80, 1.47, C.trim);
+  bx(-1.165, -0.95, -0.03, 0.012, 0.86, 1.41, C.metal);
   // Toilettes avant (droite) : cloisons, baie de porte, cuvette contre la paroi, lavabo et miroir sur la cloison avant
   {
     const F = FWD_LAV, wc = 0xdcd6cc;
@@ -1155,42 +1147,42 @@ function buildCabin() {
   }
 
   // --- Salon avant : club 4 fauteuils (1 à 4) + 2 tablettes ---
-  chair(-0.73, 2.77, 'aft', 0.58); chair(0.73, 2.77, 'aft', 0.58);
-  chair(0.73, 3.95, 'fwd', 0.58); chair(-0.73, 3.95, 'fwd', 0.58);
+  chair(-0.73, 2.95, 'aft', 0.58); chair(0.73, 2.95, 'aft', 0.58);
+  chair(0.73, 3.88, 'fwd', 0.58); chair(-0.73, 3.88, 'fwd', 0.58);
   // Cloison entre galley et salon avant : une partie de chaque côté du rideau
   partition(2.49, 0.04, 0.5, 1.82, C.shell);
-  table(-0.73, 3.4, 0.5, 0.4); table(0.73, 3.4, 0.5, 0.4);
+  table(-0.73, 3.42, 0.5, 0.4); table(0.73, 3.42, 0.5, 0.4);
   // --- Salon central : club gauche (5 à 8), crédence droite sous l'issue d'aile ---
-  chair(-0.82, 4.64, 'aft', 0.48); chair(-0.32, 4.64, 'aft', 0.48);
-  chair(-0.32, 5.82, 'fwd', 0.48); chair(-0.82, 5.82, 'fwd', 0.48);
-  table(-0.57, 5.23, 0.85, 0.45);
+  chair(-0.82, 4.70, 'aft', 0.48); chair(-0.32, 4.70, 'aft', 0.48);
+  chair(-0.32, 5.86, 'fwd', 0.48); chair(-0.82, 5.86, 'fwd', 0.48);
+  table(-0.57, 5.28, 0.85, 0.45);
   // Crédence : la life line est rangée dans une niche sous une petite trappe du plateau (coin arrière, contre la paroi)
   const N = LL_NICHE, top = 0xd9d4cc;
-  bx(0.64, 1.12, 0, 0.52, 4.42, N.z0, C.wood); bx(0.64, 1.12, 0, 0.52, N.z1, 6.625, C.wood);
+  bx(0.64, 1.12, 0, 0.52, 4.42, N.z0, C.wood); bx(0.64, 1.12, 0, 0.52, N.z1, 6.395, C.wood);
   bx(0.64, 1.12, 0, N.y0, N.z0, N.z1, C.wood);
   bx(0.64, N.x0, N.y0, 0.52, N.z0, N.z1, C.wood); bx(N.x1, 1.12, N.y0, 0.52, N.z0, N.z1, C.wood);
   bx(N.x0, N.x1, N.y0, N.y0 + 0.004, N.z0, N.z1, 0x1d1f22);
   for (const x of [N.x0, N.x1 - 0.004]) bx(x, x + 0.004, N.y0, 0.52, N.z0, N.z1, 0x2a2d31);
   for (const z of [N.z0, N.z1 - 0.004]) bx(N.x0, N.x1, N.y0, 0.52, z, z + 0.004, 0x2a2d31);
-  bx(0.62, 1.12, 0.52, 0.55, 4.4, N.z0, top); bx(0.62, 1.12, 0.52, 0.55, N.z1, 6.63, top);
+  bx(0.62, 1.12, 0.52, 0.55, 4.4, N.z0, top); bx(0.62, 1.12, 0.52, 0.55, N.z1, 6.40, top);
   bx(0.62, N.x0, 0.52, 0.55, N.z0, N.z1, top); bx(N.x1, 1.12, 0.52, 0.55, N.z0, N.z1, top);
-  SOLIDS.push([0.62, 1.2, 4.4, 6.63]);
+  SOLIDS.push([0.62, 1.2, 4.4, 6.40]);
   const hx = wallMin(0.55, 1.40) - 0.03;
   bx(hx - 0.01, hx + 0.03, 0.53, 1.42, 5.22, 5.86, 0x777b80);
   bx(hx - 0.03, hx + 0.01, 0.55, 1.40, 5.24, 5.84, C.trim);
   bx(hx - 0.07, hx - 0.03, 1.27, 1.33, 5.4, 5.68, 0xc62828);
   const hw = new THREE.Mesh(new THREE.CircleGeometry(0.12, 28), matB(0x9fc2e6)); hw.scale.y = 1.25; hw.position.set(hx - 0.032, 0.98, 5.54); hw.rotation.y = -Math.PI / 2; STATIC.add(hw);
   // Cloison salon central / salon arrière
-  partition(6.63, 0.09, 0.40, 1.78, C.wood);
+  partition(6.40, 0.09, 0.40, 1.78, C.wood);
   // --- Salon arrière : 2 banquettes de 3 places, pas de table ---
   divan(-1); divan(1);
   // Cloison arrière : baie de la porte des toilettes arrière
-  partition(9.39, 0.06, AFT_LAV.half, 1.78, C.shell);
-  bx(-AFT_LAV.half, AFT_LAV.half, 1.78, 1.84, 9.39, 9.45, C.shell);
+  partition(AFT_LAV.z0 - 0.06, 0.06, AFT_LAV.half, 1.78, C.shell);
+  bx(-AFT_LAV.half, AFT_LAV.half, 1.78, 1.84, AFT_LAV.z0 - 0.06, AFT_LAV.z0, C.shell);
   // Toilettes arrière (toute la largeur) : cuvette à droite, meuble lavabo à gauche ; au fond, porte de la soute
   lavFit(0, 0, AFT_LAV.z0, AFT_LAV.z1);
   partition(AFT_LAV.z1, 0.05, AFT_LAV.bhalf, AFT_LAV.btop, C.shell);
-  bx(-AFT_LAV.bhalf, AFT_LAV.bhalf, 0, HOLD.yf, AFT_LAV.z1 + 0.045, AFT_LAV.z1 + 0.075, C.metal);
+  bx(-AFT_LAV.bhalf, AFT_LAV.bhalf, 0, HOLD.yf + 0.006, AFT_LAV.z1 + 0.045, AFT_LAV.z1 + 0.08, C.metal);
   buildHold();
 }
 // Équipement des toilettes. side = 1 : toilettes avant (cuvette contre la paroi droite) ; side = 0 : toilettes arrière (toute la largeur)
@@ -1359,8 +1351,8 @@ function setEmer(p) { emer.pos = p; emer.els.forEach((e, i) => e.setLit(p === 'O
   emerEl('exit', ex, 1.6, 5.54, -Math.PI / 2, { name: 'EXIT issue d’aile' });
   emerEl('placard', ex + 0.003, 1.475, 5.54, -Math.PI / 2, { name: 'consignes d’ouverture de l’issue', title: 'OUVERTURE ISSUE' });
   // Cloison salon central / arrière : de part et d'autre de la paroi DROITE uniquement
-  emerEl('exit', 0.75, 1.55, 6.612, Math.PI, { name: 'EXIT cloison droite (face avant)' });
-  emerEl('exit', 0.75, 1.55, 6.738, 0, { name: 'EXIT cloison droite (face arrière)' });
+  emerEl('exit', 0.75, 1.55, 6.382, Math.PI, { name: 'EXIT cloison droite (face avant)' });
+  emerEl('exit', 0.75, 1.55, 6.508, 0, { name: 'EXIT cloison droite (face arrière)' });
   // Extérieur aile droite : sur l'aile et sous l'aile
   const p1 = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 1.8), new THREE.MeshBasicMaterial({ map: glowTex, color: 0xfff1c0, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false }));
   p1.rotation.x = -Math.PI / 2; p1.position.set(2.2, -0.17, 6.6);
@@ -1906,25 +1898,25 @@ const DEFS = [
   // Porte principale : manomètre au seuil, à gauche en montant
   { id: 'o2ext', name: 'Bouteille O2 avion (manomètre au seuil de porte)', b: bO2Ext, p: [-1.17, 0.03, 1.41], face: 'fwd', mount: 'wall', ck: 'o2ext' },
   // Salon central
-  { id: 'ext_cs', name: 'Extincteur (salon central)', b: bExt, p: [-0.80, 0.22, 6.63], face: 'fwd', mount: 'wall', ck: 'ext' },
-  { id: 'gloves_cs', name: 'Gants ignifugés (sur l’extincteur du salon)', b: bGloves, p: [-0.80, 0.22, 6.63], face: 'fwd', mount: 'free', ck: 'gloves', on: 'ext_cs' },
-  { id: 'lifeline', name: "Life line + épingle de sûreté de l'issue (crédence)", b: bLifeline, p: [0.89, 0.455, 6.47], face: 'left', rx: -Math.PI / 2, mount: 'free', ck: 'simple', hatch: 'h_ll', inHatch: true, lean: [-0.15, 0.5, 0] },
+  { id: 'ext_cs', name: 'Extincteur (salon central)', b: bExt, p: [-0.80, 0.22, 6.40], face: 'fwd', mount: 'wall', ck: 'ext' },
+  { id: 'gloves_cs', name: 'Gants ignifugés (sur l’extincteur du salon)', b: bGloves, p: [-0.80, 0.22, 6.40], face: 'fwd', mount: 'free', ck: 'gloves', on: 'ext_cs' },
+  { id: 'lifeline', name: "Life line + épingle de sûreté de l'issue (crédence)", b: bLifeline, p: [0.89, 0.455, 6.24], face: 'left', rx: -Math.PI / 2, mount: 'free', ck: 'simple', hatch: 'h_ll', inHatch: true, lean: [-0.15, 0.5, 0] },
   // Salon arrière : tout le matériel sous les banquettes
-  { id: 'raft_l', name: 'Canot de sauvetage (sous banquette gauche)', b: bRaft, p: [-0.66, 0.01, 7.11], face: 'right', mount: 'inset', ck: 'raft', hatch: 'hl_a', inHatch: true },
-  { id: 'vestx_l', name: 'Gilet supplémentaire (sous banquette gauche)', b: () => bVest('GILET'), p: [-0.66, 0.01, 7.50], face: 'right', mount: 'inset', ck: 'vestp', hatch: 'hl_a', inHatch: true },
-  { id: 'maladie', name: 'Kit maladie infectieuse (sous banquette gauche)', b: () => bKit('maladie'), p: [-0.66, 0.01, 7.84], face: 'right', mount: 'inset', ck: 'simple', hatch: 'hl_a', inHatch: true },
-  { id: 'kit', name: 'Trousse de premiers secours (sous banquette gauche)', b: () => bKit('trousse'), p: [-0.66, 0.01, 8.25], face: 'right', mount: 'inset', ck: 'kit', hatch: 'hl_b', inHatch: true },
-  { id: 'hood_ar', name: 'Cagoule (sous banquette gauche)', b: bHood, p: [-0.66, 0.01, 8.55], face: 'right', mount: 'inset', ck: 'hood', hatch: 'hl_b', inHatch: true },
-  { id: 'trauma', name: 'Kit trauma (sous banquette gauche)', b: () => bKit('trauma'), p: [-0.66, 0.01, 8.84], face: 'right', mount: 'inset', ck: 'trauma', hatch: 'hl_b', inHatch: true },
-  { id: 'aed', name: 'DAE (sous banquette gauche)', b: bAed, p: [-0.66, 0.01, 9.12], face: 'right', mount: 'inset', ck: 'aed', hatch: 'hl_b', inHatch: true },
-  { id: 'raft_r', name: 'Canot de sauvetage (sous banquette droite)', b: bRaft, p: [0.66, 0.01, 7.11], face: 'left', mount: 'inset', ck: 'raft', hatch: 'hr_a', inHatch: true },
-  { id: 'vestx_r', name: 'Gilet supplémentaire (sous banquette droite)', b: () => bVest('GILET'), p: [0.66, 0.01, 7.50], face: 'left', mount: 'inset', ck: 'vestp', hatch: 'hr_a', inHatch: true }
+  { id: 'raft_l', name: 'Canot de sauvetage (sous banquette gauche)', b: bRaft, p: [-0.66, 0.01, 6.88], face: 'right', mount: 'inset', ck: 'raft', hatch: 'hl_a', inHatch: true },
+  { id: 'vestx_l', name: 'Gilet supplémentaire (sous banquette gauche)', b: () => bVest('GILET'), p: [-0.66, 0.01, 7.27], face: 'right', mount: 'inset', ck: 'vestp', hatch: 'hl_a', inHatch: true },
+  { id: 'maladie', name: 'Kit maladie infectieuse (sous banquette gauche)', b: () => bKit('maladie'), p: [-0.66, 0.01, 7.61], face: 'right', mount: 'inset', ck: 'simple', hatch: 'hl_a', inHatch: true },
+  { id: 'kit', name: 'Trousse de premiers secours (sous banquette gauche)', b: () => bKit('trousse'), p: [-0.66, 0.01, 8.02], face: 'right', mount: 'inset', ck: 'kit', hatch: 'hl_b', inHatch: true },
+  { id: 'hood_ar', name: 'Cagoule (sous banquette gauche)', b: bHood, p: [-0.66, 0.01, 8.32], face: 'right', mount: 'inset', ck: 'hood', hatch: 'hl_b', inHatch: true },
+  { id: 'trauma', name: 'Kit trauma (sous banquette gauche)', b: () => bKit('trauma'), p: [-0.66, 0.01, 8.61], face: 'right', mount: 'inset', ck: 'trauma', hatch: 'hl_b', inHatch: true },
+  { id: 'aed', name: 'DAE (sous banquette gauche)', b: bAed, p: [-0.66, 0.01, 8.89], face: 'right', mount: 'inset', ck: 'aed', hatch: 'hl_b', inHatch: true },
+  { id: 'raft_r', name: 'Canot de sauvetage (sous banquette droite)', b: bRaft, p: [0.66, 0.01, 6.88], face: 'left', mount: 'inset', ck: 'raft', hatch: 'hr_a', inHatch: true },
+  { id: 'vestx_r', name: 'Gilet supplémentaire (sous banquette droite)', b: () => bVest('GILET'), p: [0.66, 0.01, 7.27], face: 'left', mount: 'inset', ck: 'vestp', hatch: 'hr_a', inHatch: true }
 ];
 const SEATS = [
-  [1, -0.73, 2.9, 'aft', 0.45, 'club'], [2, 0.73, 2.9, 'aft', 0.45, 'club'], [3, 0.73, 3.95, 'fwd', 0.45, 'club'], [4, -0.73, 3.95, 'fwd', 0.45, 'club'],
-  [5, -0.82, 4.64, 'aft', 0.45, 'club'], [6, -0.32, 4.64, 'aft', 0.45, 'club'], [7, -0.32, 5.82, 'fwd', 0.45, 'club'], [8, -0.82, 5.82, 'fwd', 0.45, 'club'],
-  [9, -0.86, 7.20, 'right', 0.48, 'divan', 0, 'hl_a'], [10, 0.86, 7.20, 'left', 0.48, 'divan', 0, 'hr_a'], [11, -0.86, 8.03, 'right', 0.48, 'divan', -0.14, 'hl_a'], [12, 0.86, 8.03, 'left', 0.48, 'divan', -0.14, 'hr_a'],
-  [13, -0.86, 8.86, 'right', 0.48, 'divan', 0, 'hl_b'], [14, 0.86, 8.86, 'left', 0.48, 'divan', 0, 'hr_b']
+  [1, -0.73, 2.95, 'aft', 0.45, 'club'], [2, 0.73, 2.95, 'aft', 0.45, 'club'], [3, 0.73, 3.88, 'fwd', 0.45, 'club'], [4, -0.73, 3.88, 'fwd', 0.45, 'club'],
+  [5, -0.82, 4.70, 'aft', 0.45, 'club'], [6, -0.32, 4.70, 'aft', 0.45, 'club'], [7, -0.32, 5.86, 'fwd', 0.45, 'club'], [8, -0.82, 5.86, 'fwd', 0.45, 'club'],
+  [9, -0.86, 6.97, 'right', 0.48, 'divan', 0, 'hl_a'], [10, 0.86, 6.97, 'left', 0.48, 'divan', 0, 'hr_a'], [11, -0.86, 7.80, 'right', 0.48, 'divan', -0.14, 'hl_a'], [12, 0.86, 7.80, 'left', 0.48, 'divan', -0.14, 'hr_a'],
+  [13, -0.86, 8.63, 'right', 0.48, 'divan', 0, 'hl_b'], [14, 0.86, 8.63, 'left', 0.48, 'divan', 0, 'hr_b']
 ];
 // dz : décalage du gilet le long de la banquette (il reste entièrement derrière une seule trappe)
 for (const [n, x, z, face, top, kind, dz = 0, hatch] of SEATS) DEFS.push({ id: 'seat' + n, name: `${n <= 8 ? 'Siège' : 'Place'} ${n} : gilet + ceinture`, b: () => bSeat(top, kind, face === 'right' ? -dz : dz), p: [x, 0, z], face, mount: 'free', ck: 'seat', hatch });
@@ -2226,7 +2218,7 @@ function makeCurtain(id, o) {
 {
   makeCurtain('r_cockpit', { xa: 0.46, xb: -0.33, z: -0.085, y0: 0.03, y1: 1.76, name: 'Rideau cockpit / crew closets' });
   makeCurtain('r_galley', { xa: -0.5, xb: 0.52, z: 2.465, y0: 0.03, y1: 1.8, name: 'Rideau galley / salon avant' });
-  makeCurtain('r_salon', { xa: 0.56, xb: -0.42, z: 6.745, y0: 0.03, y1: 1.76, name: 'Rideau salon central / salon arrière' });
+  makeCurtain('r_salon', { xa: 0.56, xb: -0.42, z: 6.515, y0: 0.03, y1: 1.76, name: 'Rideau salon central / salon arrière' });
   const doorC = 0xcfc9bf;
   const handle = (H, x, y, z, ry = 0) => { const g = new THREE.Group(); g.position.set(x, y, z); g.rotation.y = ry; H.piv.add(g);
     put(g, box(0.02, 0.03, 0.03, M.chrome), 0, 0, 0); put(g, box(0.12, 0.018, 0.022, M.chrome), 0.05, 0, 0); };
@@ -2236,7 +2228,7 @@ function makeCurtain(id, o) {
   for (const sx of [-1, 1]) handle(d1, sx * 0.012, 0.95, -wf + 0.06, sx < 0 ? Math.PI / 2 : -Math.PI / 2);
   // Toilettes arrière : charnière à gauche de la baie, la porte s'ouvre vers l'arrière (dans les toilettes)
   const A = AFT_LAV, wa = 2 * A.half - 0.006;
-  const d2 = makeHatch('d_lav_ar', { kind: 'porte', pivot: [-A.half + 0.003, 0, 9.42], size: [wa, 1.74, 0.03], off: [wa / 2, 0.89, 0], color: doorC, axis: 'y', ang: -1.6, block: true, dur: 0.6, name: 'Porte des toilettes arrière' });
+  const d2 = makeHatch('d_lav_ar', { kind: 'porte', pivot: [-A.half + 0.003, 0, A.z0 - 0.03], size: [wa, 1.74, 0.03], off: [wa / 2, 0.89, 0], color: doorC, axis: 'y', ang: -1.6, block: true, dur: 0.6, name: 'Porte des toilettes arrière' });
   for (const sz of [-1, 1]) handle(d2, wa - 0.06, 0.95, sz * 0.02, sz < 0 ? Math.PI : 0);
   // Soute : porte au fond des toilettes, charnière à droite, s'ouvre vers l'avant (dans les toilettes)
   const wb = 2 * A.bhalf - 0.006;
@@ -2285,7 +2277,7 @@ function makeCurtain(id, o) {
     const L = 0.17, yt = 0.93, body = new THREE.Mesh(mergeGeometries([new THREE.BoxGeometry(0.024, L, 0.022).translate(0, L / 2, 0.15), new THREE.BoxGeometry(0.024, L, 0.022).translate(0, L / 2, -0.15)]), matC(0xc0262d));
     m5 = makeHatch('m_soute', { kind: 'marche', pivot: [0, 0, 0], mesh: body, apply: () => pose(), dur: 0.7, name: 'Marche rouge de la porte de soute',
       usable: () => d4.open && d4.t >= 1, hintFn: () => m5.open ? 'ranger la marche rouge' : 'déployer la marche rouge' });
-    d4.piv.add(m5.piv); m5.piv.position.copy(loc(xTop + 0.06 * Math.cos(BETA), yt + 0.06 * Math.sin(BETA), zm));
+    d4.piv.add(m5.piv); m5.piv.position.copy(loc(xTop + 0.035 * Math.cos(BETA) + 0.02 * Math.sin(BETA), yt + 0.035 * Math.sin(BETA) - 0.02 * Math.cos(BETA), zm));
     m5.tread = new THREE.Group(); m5.tread.position.set(0, L, 0); m5.piv.add(m5.tread);
     m5.tread.add(new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.025, 0.32), matC(0xc0262d)));
     put(m5.tread, box(0.085, 0.004, 0.27, matC(0x2a2d31)), 0, 0.0145, 0);
@@ -2296,11 +2288,11 @@ function makeCurtain(id, o) {
   // Petite trappe à gauche de la porte (vue de l'extérieur) : bouton du moteur de remontée
   const SQ = roundPoly([[10.52, 0.52], [10.64, 0.52], [10.64, 0.64], [10.52, 0.64]], 0.015);
   fr.add(new THREE.Mesh(wallShape(offsetPoly(SQ, -0.004), [], -1, tailX, 0.003), new THREE.MeshLambertMaterial({ color: 0x24282d, side: THREE.DoubleSide })));
-  const hA = V3(-(tailX(0.525, 10.523) + 0.01), 0.525, 10.523), hB = V3(-(tailX(0.635, 10.523) + 0.01), 0.635, 10.523), hp = hA.clone().add(hB).multiplyScalar(0.5);
-  const sg = wallShape(offsetPoly(SQ, -0.006), [], -1, tailX, 0.01); sg.translate(-hp.x, -hp.y, -hp.z);
+  const hA = V3(-(tailX(0.525, 10.523) + 0.014), 0.525, 10.523), hB = V3(-(tailX(0.635, 10.523) + 0.014), 0.635, 10.523), hp = hA.clone().add(hB).multiplyScalar(0.5);
+  const sg = wallShape(offsetPoly(SQ, -0.006), [], -1, tailX, 0.014); sg.translate(-hp.x, -hp.y, -hp.z);
   makeHatch('h_bouton', { pivot: [hp.x, hp.y, hp.z], mesh: new THREE.Mesh(sg, new THREE.MeshLambertMaterial({ color: 0xe2e5e8, side: THREE.DoubleSide })), axisV: hB.clone().sub(hA).normalize(), ang: -1.8, name: 'Trappe du bouton de porte de soute' });
-  const bm = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.02, 16).rotateZ(Math.PI / 2), matC(0x15171a));
-  const bpos = V3(-(tailX(0.58, 10.58) + 0.012), 0.58, 10.58);
+  const bm = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.006, 16).rotateZ(Math.PI / 2), matC(0x15171a));
+  const bpos = V3(-(tailX(0.58, 10.58) + 0.008), 0.58, 10.58);
   const b6 = makeHatch('b_soute', { kind: 'bouton', pivot: [bpos.x, bpos.y, bpos.z], mesh: bm, apply: () => {}, name: 'Bouton de remontée de la porte de soute',
     usable: () => HATCH.h_bouton.open && HATCH.h_bouton.t >= 1, hintFn: () => 'appuyer sur le bouton : remontée de la porte de soute',
     onUse: ctrl => {
@@ -2310,7 +2302,88 @@ function makeCurtain(id, o) {
       d4.dur = 6; setHatch(d4, false, ctrl); if (typeof noise === 'function') noise({ dur: 6, freq: 150, q: 3, gain: 0.22 });
       movMsg('Moteur : la porte de soute remonte.');
     } });
-  const bz = put(b6.piv, cyl(0.026, 0.026, 0.006, M.metal, 16), 0.008, 0, 0); bz.rotation.z = Math.PI / 2;
+  const bz = put(b6.piv, cyl(0.026, 0.026, 0.003, M.metal, 16), 0.0035, 0, 0); bz.rotation.z = Math.PI / 2;
+}
+// Porte principale (porte escalier), charnière en bas : on l'ouvre en tirant la poignée vers le haut (elle bascule et se déploie) ;
+// on la remonte au moteur : bouton rond blanc cassé à droite de la porte (extérieur), bouton en haut du crew closet gauche (intérieur)
+const PORTE = { hx: -1.18, hy: -0.06, phi: 2.40, nc: 0.13, ls: 1.76 };
+const doorOpen = () => !HATCH.d_porte || (HATCH.d_porte.open && HATCH.d_porte.t >= 1);
+const onStair = () => rig.position.z > DOOR.z0 - 0.2 && rig.position.z < DOOR.z1 + 0.2 && rig.position.x < -1.0 && rig.position.x > -2.9;
+{
+  const V3 = (x, y, z) => new THREE.Vector3(x, y, z), { hx, hy, phi, nc, ls } = PORTE, zc = (DOOR.z0 + DOOR.z1) / 2;
+  const SZ0 = DOOR.z0 - 0.025, SZ1 = DOOR.z1 + 0.025, SY0 = -0.085, SY1 = DOOR.top + 0.025, SR = 0.06, oX = y => outerX(y);
+  const bands = [[SY0, 0.42, [SR, SR, 0, 0]], [0.42, 0.56], [0.56, 0.6], [0.6, 0.63], [0.63, SY1, [0, 0, SR, SR]]];
+  const parts = bands.map(([a, b, r]) => {
+    const g = wallShape(rrect(SZ0, SZ1, a, b, r || [0, 0, 0, 0], 6), [], -1, oX, 0.006), col = new THREE.Color(hullColorY((a + b) / 2)), C3 = [];
+    for (let i = 0; i < g.attributes.position.count; i++) C3.push(col.r, col.g, col.b);
+    g.setAttribute('color', new THREE.Float32BufferAttribute(C3, 3)); if (g.index) return g.toNonIndexed(); return g;
+  });
+  const sgeo = mergeGeometries(parts.map(g => { for (const k of Object.keys(g.attributes)) if (!['position', 'normal', 'color'].includes(k)) g.deleteAttribute(k); return g; }), false);
+  sgeo.translate(-hx, -hy, -zc);
+  const skin = new THREE.Mesh(sgeo, new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }));
+  { const O = rrect(SZ0 - 0.014, SZ1 + 0.014, SY0 - 0.014, SY1 + 0.014, [SR + 0.014, SR + 0.014, SR + 0.014, SR + 0.014], 6), I = rrect(SZ0, SZ1, SY0, SY1, [SR, SR, SR, SR], 6);
+    HATCHG.add(new THREE.Mesh(wallShape(O, [I], -1, oX, 0.004), new THREE.MeshLambertMaterial({ color: 0x7b828a, side: THREE.DoubleSide }))); }
+  const stepM = matC(0x9aa0a6), strM = matC(0x8a9096), railM = matC(0x5d6268), steps = [], posts = [], ZR = DOOR.z0 + 0.045 - zc;
+  let dp, rail, hEx, hIn;
+  const pose = e => {
+    dp.piv.rotation.z = phi * e;
+    const rs = -Math.PI / 2 + (Math.PI / 2 - phi) * e, rp = -Math.PI + (Math.PI - phi) * e;
+    for (const g of steps) g.rotation.z = rs;
+    for (const g of posts) g.rotation.z = rp;
+    rail.position.set(nc - 0.7 * Math.sin(rp), 0.75 + 0.7 * Math.cos(rp), ZR);
+    if (dp.t >= 1) for (const h of [hEx, hIn]) if (h && h.open) { h.open = false; }
+  };
+  dp = makeHatch('d_porte', { kind: 'porte', pivot: [hx, hy, zc], mesh: skin, def: true, apply: e => pose(e), dur: 2.4, name: 'Porte escalier (porte principale)',
+    usable: () => !dp.open && dp.t <= 0,
+    hintFn: () => 'porte fermée : tirer la poignée vers le haut pour l’ouvrir',
+    onUse: () => movMsg('Pour ouvrir : tirer la poignée vers le haut (poignée extérieure sur la porte, ou poignée intérieure).') });
+  // Limons, marches repliables (à plat contre la porte fermée, horizontales porte ouverte), rampe à montants articulés
+  for (const z of [DOOR.z0 + 0.02, DOOR.z1 - 0.02]) put(dp.piv, box(0.08, ls, 0.03, strM), nc, ls / 2, z - zc);
+  put(dp.piv, box(0.008, ls - 0.02, DOOR.z1 - DOOR.z0 - 0.07, matC(0xd4d7db)), 0.1, ls / 2, 0);   // habillage intérieur
+  for (let k = 1; k <= 6; k++) {
+    const g = new THREE.Group(); g.position.set(nc, (0.186 * k + 0.015 + hy + nc * Math.sin(phi)) / -Math.cos(phi), 0); dp.piv.add(g); steps.push(g);
+    put(g, box(0.2, 0.03, DOOR.z1 - DOOR.z0 - 0.1, stepM), 0, 0, 0.025);
+    put(g, box(0.18, 0.004, DOOR.z1 - DOOR.z0 - 0.14, matC(0x3a3f45)), 0, 0.017, 0.025);
+  }
+  for (const u of [0.75, 1.5]) {
+    const g = new THREE.Group(); g.position.set(nc, u, ZR); dp.piv.add(g); posts.push(g);
+    put(g, cyl(0.011, 0.011, 0.7, railM, 8), 0, 0.35, 0);
+  }
+  rail = new THREE.Group(); dp.piv.add(rail);
+  put(rail, cyl(0.013, 0.013, 0.95, railM, 8), 0, 0.425, 0);
+  // Poignée extérieure (encastrée dans la peau de la porte, à hauteur d'homme depuis le sol) : on la tire vers le haut
+  const yH = 0.35, xS = -(outerX(yH) + 0.006) - hx;
+  put(dp.piv, box(0.006, 0.07, 0.19, matC(0x2a2d31)), xS - 0.002, yH - hy, 0);
+  const openDoor = (h, ctrl) => {
+    if (dp.open || dp.t > 0) { movMsg('La porte est déjà ouverte.'); return; }
+    setHatch(h, true, ctrl);
+    setTimeout(() => { dp.dur = 2.4; setHatch(dp, true); movMsg('La porte escalier bascule et se déploie.'); }, 350);
+  };
+  hEx = makeHatch('h_porte_ext', { kind: 'bouton', pivot: [0, 0, 0], mesh: new THREE.Mesh(new THREE.BoxGeometry(0.014, 0.045, 0.17).translate(0, -0.0225, 0), matC(0xb7bcc2)), axis: 'z', ang: -1.1, dur: 0.3,
+    name: 'Poignée extérieure de la porte escalier', usable: () => !dp.open && dp.t <= 0, hintFn: () => 'tirer la poignée vers le haut : la porte escalier bascule', onUse: ctrl => openDoor(hEx, ctrl) });
+  dp.piv.add(hEx.piv); hEx.piv.position.set(xS - 0.008, yH + 0.03 - hy, 0);
+  // Poignée intérieure (face intérieure de la porte)
+  hIn = makeHatch('h_porte_int', { kind: 'bouton', pivot: [0, 0, 0], mesh: new THREE.Mesh(new THREE.BoxGeometry(0.022, 0.18, 0.026).translate(0.011, -0.09, 0), matC(0x2a2d31)), axis: 'z', ang: 0.7, dur: 0.3,
+    name: 'Poignée intérieure de la porte escalier', usable: () => !dp.open && dp.t <= 0, hintFn: () => 'tirer la poignée : la porte escalier bascule', onUse: ctrl => openDoor(hIn, ctrl) });
+  dp.piv.add(hIn.piv); hIn.piv.position.set(nc + 0.04, 1.15, DOOR.z1 - 0.02 - zc);
+  // Boutons de remontée (moteur)
+  const close = ctrl => {
+    SFX.click(); if (ctrl) haptic(ctrl, 0.4, 30);
+    if (!dp.open || dp.t < 1) { movMsg(dp.open ? 'La porte est en mouvement.' : 'La porte escalier est déjà fermée.'); return; }
+    if (onStair()) { movMsg('Descends de l’escalier (ou monte à bord) avant de remonter la porte.'); return; }
+    dp.dur = 6; setHatch(dp, false, ctrl); if (typeof noise === 'function') noise({ dur: 6, freq: 150, q: 3, gain: 0.22 });
+    movMsg('Moteur : la porte escalier remonte.');
+  };
+  const yB = 0.35, zB = DOOR.z1 + 0.2, xB = -(outerX(yB) + 0.006);
+  put(HATCHG, cyl(0.036, 0.036, 0.004, matC(0x3a3e44), 20), xB, yB, zB).rotation.z = Math.PI / 2;
+  const be = makeHatch('b_porte_ext', { kind: 'bouton', pivot: [xB - 0.008, yB, zB], mesh: new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.026, 0.012, 20).rotateZ(Math.PI / 2), matC(0xe6e0cf)), dur: 0.2,
+    name: 'Bouton extérieur de remontée de la porte escalier', hintFn: () => 'appuyer : remontée de la porte escalier', onUse: close });
+  const xI = -0.42, yI = 1.64, zI = 0.823;
+  put(HATCHG, cyl(0.03, 0.03, 0.004, matC(0x24272b), 20), xI, yI, zI - 0.001).rotation.x = Math.PI / 2;
+  const bi = makeHatch('b_porte_int', { kind: 'bouton', pivot: [xI, yI, zI + 0.006], mesh: new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.01, 18).rotateX(Math.PI / 2), matC(0xd9d4c4)), dur: 0.2,
+    name: 'Bouton intérieur de remontée de la porte escalier (crew closet gauche)', hintFn: () => 'appuyer : remontée de la porte escalier', onUse: close });
+  { const lb = staticLabel(0.15, 0.032, [{ t: 'PORTE : FERMETURE' }], '#f4f1e8', '#222', 300); lb.position.set(xI, yI + 0.06, zI + 0.002); HATCHG.add(lb); }
+  { const ex = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.05, 0.08), new THREE.MeshBasicMaterial({ visible: false })); ex.position.z = 0.04; bi.door.add(ex); }   // zone de contact VR (main tenue à distance du meuble)
 }
 const hatchShut = st => !!(st.def.hatch && HATCH[st.def.hatch] && !HATCH[st.def.hatch].open);
 const hatchLocked = st => !!(st.def.inHatch && hatchShut(st));
@@ -3191,11 +3264,11 @@ function setHoverStation(st, vr = false) {
     }
   }
 }
-const STAIR = { x0: -1.3, x1: -2.96 };
+const STAIR = { x0: -1.31, x1: -2.51 };
 function heightAt(x, z) {
   if (x > AT.x0 - 5) return GROUND;
   if (souteStairOK() && z > SOUTE_STAIR.z0 && z < SOUTE_STAIR.z1 && x < -0.95 && x > -1.8) return x <= SOUTE_STAIR.xg ? GROUND : x >= SOUTE_STAIR.xs ? HOLD.yf : GROUND + (HOLD.yf - GROUND) * (x - SOUTE_STAIR.xg) / (SOUTE_STAIR.xs - SOUTE_STAIR.xg);
-  if (z > DOOR.z0 && z < DOOR.z1 && x < -0.9) { if (x >= STAIR.x0) return 0; return GROUND * Math.min(1, (STAIR.x0 - x) / (STAIR.x0 - STAIR.x1)); }
+  if (doorOpen() && z > DOOR.z0 && z < DOOR.z1 && x < -0.9) { if (x >= STAIR.x0) return 0; return GROUND * Math.min(1, (STAIR.x0 - x) / (STAIR.x0 - STAIR.x1)); }
   if (Math.abs(x) <= 1.0 && z > -1.9 && z < HOLD.z0) return 0;
   if (Math.abs(x) <= 0.9 && z >= HOLD.z0 && z < HOLD.z1 + 0.05) return HOLD.yf;
   return GROUND;
@@ -3218,7 +3291,7 @@ function walkable(x, z, r) {
     if (movBlock(x, z, r)) return false;
     return true;
   }
-  if (z >= DOOR.z0 + r && z <= DOOR.z1 - r && x <= -0.8 && x >= -3.05) return true;
+  if (doorOpen() && z >= DOOR.z0 + r && z <= DOOR.z1 - r && x <= -0.8 && x >= -3.05) return true;
   if (x < -320 || x > 200 || z < -200 || z > 200) return false;
   if (Math.abs(x) < 1.45 + r && z > -4.9 - r && z < 16.2 + r) return false;
   for (const poly of EXT_POLYS) if (pointInPoly(x, z, poly)) return false;
@@ -3237,7 +3310,7 @@ function crossesHull(x, y, z) {
   if (z < Z0 - 0.1 || z > Z1 + 0.1 || y < -0.75 || y > 2.1) return false;
   const ax = Math.abs(x);
   if (ax < 0.96 || ax > 1.32) return false;
-  if (x < 0 && z > DOOR.z0 && z < DOOR.z1 && y < DOOR.top) return false;
+  if (doorOpen() && x < 0 && z > DOOR.z0 && z < DOOR.z1 && y < DOOR.top) return false;
   return true;
 }
 function marchGround(o, d) {
