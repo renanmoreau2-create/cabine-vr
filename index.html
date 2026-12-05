@@ -88,7 +88,7 @@
 <div id="loading">Chargement de la cabine...</div>
 
 <div id="start" class="overlay" style="display:none"><div class="card menu">
-  <div class="mhead"><h1>Cabine VR</h1><span class="small">Prototype de formation PNC - version du 05/12/2026 14h23</span></div>
+  <div class="mhead"><h1>Cabine VR</h1><span class="small">Prototype de formation PNC - version du 05/12/2026 15h06</span></div>
   <p class="lead">Choisis une activité, puis lance-la sur cet écran ou dans le casque.</p>
   <div id="catalog"></div>
   <details class="cmd"><summary>Commandes</summary><p id="ctrlDesc"></p></details>
@@ -372,7 +372,7 @@ const outerX = y => interpX(HALFO, Math.max(-0.719, Math.min(2.079, y)));
 const wallMin = (y0, y1) => { let m = 9; for (let i = 0; i <= 6; i++) m = Math.min(m, wallX(y0 + (y1 - y0) * i / 6)); return m; };
 const outerMin = (y0, y1) => { let m = 9; for (let i = 0; i <= 8; i++) m = Math.min(m, outerX(y0 + (y1 - y0) * i / 8)); return m; };
 const PROF = [...HALF.map(p => ({ x: -p.x, y: p.y })), ...HALF.slice(0, -1).reverse().map(p => ({ x: p.x, y: p.y }))];
-const Z0 = -1.9, Z1 = 10.11;
+const Z0 = -1.9, Z1 = 10.6;   // cabine jusqu'à la cloison arrière des toilettes arrière (soute au-delà)
 
 const STATIC = new THREE.Group(); scene.add(STATIC);
 const OUTDOOR = [STATIC]; let SHELL = null;
@@ -484,7 +484,7 @@ function wallShape(outer, holes, side, fx, off, uv) {
   for (const p of outer) { z0 = Math.min(z0, p[0]); z1 = Math.max(z1, p[0]); y0 = Math.min(y0, p[1]); y1 = Math.max(y1, p[1]); }
   const U = uv ? new Float32Array(P.count * 2) : null;
   for (let i = 0; i < P.count; i++) {
-    const z = P.getX(i), y = P.getY(i); P.setXYZ(i, side * (fx(y) + off), y, z);
+    const z = P.getX(i), y = P.getY(i); P.setXYZ(i, side * (fx(y, z) + off), y, z);
     if (U) { U[i * 2] = (z - z0) / (z1 - z0); U[i * 2 + 1] = (y - y0) / (y1 - y0); }
   }
   if (U) g.setAttribute('uv', new THREE.BufferAttribute(U, 2));
@@ -522,7 +522,6 @@ function buildShell() {
   const zs = []; for (let z = Z0; z < Z1 - 1e-6; z += 0.04) zs.push(z); zs.push(Z1);
   SHELL = new THREE.Mesh(sweep(PROF, zs, null, isHoleIn, null, false), new THREE.MeshLambertMaterial({ color: C.shell, side: THREE.DoubleSide })); scene.add(SHELL); OUTDOOR.push(SHELL);
   const shp = new THREE.Shape(PROF.map(p => new THREE.Vector2(p.x, p.y)));
-  const back = new THREE.Mesh(new THREE.ShapeGeometry(shp), matC(0xd9d5cc)); back.position.z = Z1; back.rotation.y = Math.PI; STATIC.add(back);
   const front = new THREE.Mesh(new THREE.ShapeGeometry(shp), matC(0xd9d5cc)); front.position.z = Z0; STATIC.add(front);
   const ringGeo = new THREE.RingGeometry(0.82, 1.32, 28), disc = new THREE.CircleGeometry(1.15, 28);
   const sky = canvasTex(64, 128), sc = sky.ctx, gr = sc.createLinearGradient(0, 0, 0, 128);
@@ -658,11 +657,15 @@ function buildJet(P, idx, opt = {}) {
     const s = Math.pow(Math.max(0, Math.cos(t * Math.PI / 2)), S.noseP), cy = 0.68 - S.noseDrop * k * Math.pow(t, 1.5);
     return { x: p.x * k * s, y: cy + (p.y - 0.68) * k * s, z: S.Z0 - S.noseL * t };
   }, null, (r, p, kk) => { const t = nz[kk]; return (t > 0.02 && t < 0.3 && r.y - 0.68 > 0.72 - t && Math.abs(r.x) < 1.12) ? 0x1d2a38 : hullColorY(r.y); }, true);
-  const tz = []; for (let i = 0; i <= 18; i++) tz.push(i / 18);
+  // Avion visitable : cône arrière plus finement découpé et ouverture de la porte extérieure de soute (côté gauche)
+  const tz = [];
+  if (opt.open) { for (let t = 0; t < 0.3; t += 0.006) tz.push(t); for (let t = 0.3; t < 1 - 1e-6; t += 1 / 18) tz.push(t); tz.push(1); }
+  else for (let i = 0; i <= 18; i++) tz.push(i / 18);
+  const tailHole = opt.open ? (x, y, t) => { const s = 1 - (1 - S.tailS) * Math.pow(t, 1.2), cy = 0.68 + S.tailRise * k * Math.pow(t, 1.5); return x * k * s < -0.5 && pointInPoly(S.Z1 + S.tailL * t, cy + (y - 0.68) * k * s, HOLD_DOOR); } : null;
   const tail = sweep(RING_O, tz, (p, kk, t) => {
     const s = 1 - (1 - S.tailS) * Math.pow(t, 1.2), cy = 0.68 + S.tailRise * k * Math.pow(t, 1.5);
     return { x: p.x * k * s, y: cy + (p.y - 0.68) * k * s, z: S.Z1 + S.tailL * t };
-  }, null, hullCol, true);
+  }, tailHole, hullCol, true);
   for (const h of [hull, nose, tail]) { h.translate(P.x, gy, pz); HULL_GEOS.push(h); }
   const tailEnd = { y: 0.68 + S.tailRise * k, r: 1.4 * k * S.tailS * 0.6, z: S.Z1 + S.tailL };
   if (P.type !== 'A330') { const exh = cyl(0.27, 0.27, 0.05, black, 20); exh.rotation.x = Math.PI / 2; exh.position.set(0, tailEnd.y, tailEnd.z + 0.02); g.add(exh); }
@@ -818,6 +821,15 @@ function table(x, z, w, dz) {
   bx(x - 0.03, x + 0.03, 0, 0.68, z - 0.03, z + 0.03, C.metal);
   bx(x - w / 2, x + w / 2, 0.68, 0.71, z - dz / 2, z + dz / 2, C.wood, { solid: true });
 }
+// Toilettes avant, toilettes arrière, soute (cotes cabine). Le cône arrière extérieur sert de gabarit à la soute.
+const FWD_LAV = { dz0: 0.95, dz1: 1.5, top: 1.78 };
+const AFT_LAV = { z0: 9.45, z1: 10.55, half: 0.30, bhalf: 0.28, btop: 1.45 };
+const HOLD = { z0: 10.6, z1: 12.05, yf: 0.15 };
+const HOLD_DOOR = roundPoly([[10.74, 0.38], [11.34, 0.38], [11.34, 0.95], [10.74, 0.95]], 0.06);
+function tailSC(z) { const S = JETS.F900, t = Math.max(0, (z - S.Z1) / S.tailL); return { s: 1 - (1 - S.tailS) * Math.pow(t, 1.2), cy: 0.68 + S.tailRise * Math.pow(t, 1.5) }; }
+function tailX(y, z) { const { s, cy } = tailSC(z), yo = 0.68 + (y - cy) / s; return yo <= -0.719 || yo >= 2.079 ? 0 : outerX(yo) * s; }
+const holdHalf = (y, z) => Math.max(0.2, tailX(y, z) - 0.07);
+const holdTop = z => { const { s, cy } = tailSC(z); return cy + 1.4 * s - 0.16; };
 // Niche de la life line : coin arrière de la crédence, contre la paroi et la cloison (ouverture sur le plateau)
 const LL_NICHE = { x0: 0.835, x1: 1.105, z0: 6.32, z1: 6.62, y0: 0.40 };
 // Banquette : assise et dossier jusqu'à la paroi ; soubassement fermé par deux trappes (matériel rangé dessous)
@@ -976,11 +988,15 @@ function buildCabin() {
   }
   bx(-1.28, -0.85, 1.72, 1.80, 0.80, 1.47, C.trim);
   bx(-1.3, -0.95, -0.03, 0.012, 0.86, 1.41, C.metal);
-  // Toilettes avant (droite) et galleys
-  bx(0.37, 0.39, 0, 1.84, 0.86, 1.59, 0xdcd6cc, { solid: true });
-  sidePanel(1, 0.38, 1.84, 0.84, 0.03, 0xdcd6cc); sidePanel(1, 0.38, 1.84, 1.58, 0.03, 0xdcd6cc);
-  SOLIDS.push([0.37, 1.2, 0.84, 1.61]);
-  bx(0.362, 0.37, 0.05, 1.75, 0.95, 1.5, 0xc9c2b5); bx(0.35, 0.362, 0.9, 0.95, 1.4, 1.46, C.metal);
+  // Toilettes avant (droite) : cloisons, baie de porte, cuvette contre la paroi, lavabo et miroir sur la cloison avant
+  {
+    const F = FWD_LAV, wc = 0xdcd6cc;
+    bx(0.37, 0.39, 0, 1.84, 0.86, F.dz0, wc, { solid: true }); bx(0.37, 0.39, 0, 1.84, F.dz1, 1.59, wc, { solid: true });
+    bx(0.37, 0.39, F.top, 1.84, F.dz0, F.dz1, wc);
+    sidePanel(1, 0.38, 1.84, 0.84, 0.03, wc); sidePanel(1, 0.38, 1.84, 1.58, 0.03, wc);
+    SOLIDS.push([0.37, 1.2, 0.84, 0.87], [0.37, 1.2, 1.58, 1.61]);
+    lavFit(1, 0.39, 0.87, 1.58, 'avant');
+  }
   bx(-1.12, -0.55, 0, 0.95, 1.5, 2.49, C.wood, { solid: true });
   bx(-1.12, -0.53, 0.95, 0.98, 1.5, 2.49, 0xd9d4cc);
   bx(-1.1, -0.78, 1.3, 1.72, 1.5, 2.49, C.wood);
@@ -1018,9 +1034,82 @@ function buildCabin() {
   partition(6.63, 0.09, 0.40, 1.78, C.wood);
   // --- Salon arrière : 2 banquettes de 3 places, pas de table ---
   divan(-1); divan(1);
-  // Cloison arrière (toilettes arrière, porte fermée)
-  partition(9.39, 0.06, null, 0, C.shell);
-  bx(0.05, 0.65, 0.05, 1.78, 9.384, 9.39, 0xc9c2b5);
+  // Cloison arrière : baie de la porte des toilettes arrière
+  partition(9.39, 0.06, AFT_LAV.half, 1.78, C.shell);
+  bx(-AFT_LAV.half, AFT_LAV.half, 1.78, 1.84, 9.39, 9.45, C.shell);
+  // Toilettes arrière (toute la largeur) : cuvette à droite, meuble lavabo à gauche ; au fond, porte de la soute
+  lavFit(0, 0, AFT_LAV.z0, AFT_LAV.z1);
+  partition(AFT_LAV.z1, 0.05, AFT_LAV.bhalf, AFT_LAV.btop, C.shell);
+  bx(-AFT_LAV.bhalf, AFT_LAV.bhalf, 0, HOLD.yf, AFT_LAV.z1 + 0.045, AFT_LAV.z1 + 0.075, C.metal);
+  buildHold();
+}
+// Équipement des toilettes. side = 1 : toilettes avant (cuvette contre la paroi droite) ; side = 0 : toilettes arrière (toute la largeur)
+function lavFit(side, x0, z0, z1) {
+  const white = 0xf1f1ee, floorC = 0xb9bdc1, cab = 0xd8d2c8;
+  const toilet = (xw, zc, s) => {   // cuvette contre la paroi (xw : côté paroi, s : sens vers l'intérieur)
+    bx(xw, xw - s * 0.42, 0, 0.36, zc - 0.2, zc + 0.2, white, { solid: true });
+    const lid = rbox(0.4, 0.04, 0.38, 0.015, matC(0xe6e6e2)); lid.position.set(xw - s * 0.22, 0.38, zc); STATIC.add(lid);
+    bx(xw, xw - s * 0.1, 0.36, 0.62, zc - 0.17, zc + 0.17, cab);
+    bx(xw - s * 0.1, xw - s * 0.104, 0.5, 0.56, zc - 0.05, zc + 0.05, C.metal);
+  };
+  if (side === 1) {
+    bx(x0, 0.95, 0.001, 0.004, z0, z1, floorC);
+    toilet(1.12, 1.27, 1);
+    bx(x0, 0.78, 0, 0.8, z0, z0 + 0.24, cab, { solid: true });
+    bx(x0, 0.8, 0.8, 0.83, z0, z0 + 0.26, 0xe9e5dd);
+    const bas = cyl(0.09, 0.07, 0.02, matC(0xf6f6f4), 20); bas.position.set(0.6, 0.835, z0 + 0.13); STATIC.add(bas);
+    bx(0.58, 0.62, 0.84, 0.95, z0 + 0.01, z0 + 0.04, C.metal);
+    bx(0.44, 0.76, 1.0, 1.55, z0 + 0.002, z0 + 0.006, 0x9fb1c2);
+  } else {
+    bx(-0.95, 0.95, 0.001, 0.004, z0, z1, floorC);
+    toilet(1.12, (z0 + z1) / 2 + 0.05, 1);
+    bx(-1.1, -0.62, 0, 0.82, z0 + 0.08, z1 - 0.06, cab, { solid: true });
+    bx(-1.12, -0.6, 0.82, 0.85, z0 + 0.06, z1 - 0.04, 0xe9e5dd);
+    const bas = cyl(0.11, 0.08, 0.02, matC(0xf6f6f4), 20); bas.position.set(-0.85, 0.855, (z0 + z1) / 2); STATIC.add(bas);
+    bx(-1.0, -0.96, 0.86, 0.98, (z0 + z1) / 2 - 0.02, (z0 + z1) / 2 + 0.02, C.metal);
+    const mx = -(wallX(1.25) - 0.012), mir = new THREE.Mesh(new THREE.PlaneGeometry(0.62, 0.46), matC(0x9fb1c2)); mir.position.set(mx, 1.25, (z0 + z1) / 2); mir.rotation.y = Math.PI / 2; STATIC.add(mir);
+  }
+}
+// Soute à bagages : volume épousant le cône arrière, plancher plat légèrement surélevé, ouverture de la porte extérieure à gauche
+function buildHold() {
+  const { z0, z1, yf } = HOLD, D = HOLD_DOOR, FR = [0, 0.08, 0.22, 0.38, 0.55, 0.72, 0.88, 1];
+  const ringAt = z => {
+    const top = holdTop(z), half = FR.map(f => { const y = yf + (top - 0.12 - yf) * f; return [holdHalf(y, z), y]; });
+    half.push([half[half.length - 1][0] * 0.6, top], [0, top]);
+    return [...half.map(([x, y]) => [-x, y]), ...half.slice(0, -1).reverse()];
+  };
+  const zs = []; for (let z = z0; z < z1 - 1e-6; z += 0.03) zs.push(z); zs.push(z1);
+  const R = zs.map(ringAt), N = R[0].length, wall = [], floor = [];
+  for (let k = 0; k < zs.length - 1; k++) {
+    for (let i = 0; i < N - 1; i++) {
+      const a = R[k][i], b = R[k][i + 1], c = R[k + 1][i + 1], d = R[k + 1][i];
+      const xc = (a[0] + b[0]) / 2, yc = (a[1] + b[1]) / 2, zc = (zs[k] + zs[k + 1]) / 2;
+      if (xc < -0.3 && pointInPoly(zc, yc, D)) continue;
+      wall.push(a[0], a[1], zs[k], b[0], b[1], zs[k], c[0], c[1], zs[k + 1], a[0], a[1], zs[k], c[0], c[1], zs[k + 1], d[0], d[1], zs[k + 1]);
+    }
+    const fa = R[k][0][0], fb = R[k + 1][0][0];
+    floor.push(fa, yf, zs[k], -fa, yf, zs[k], -fb, yf, zs[k + 1], fa, yf, zs[k], -fb, yf, zs[k + 1], fb, yf, zs[k + 1]);
+  }
+  const mk = (arr, c) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(arr, 3)); g.computeVertexNormals(); const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ color: c, side: THREE.DoubleSide })); STATIC.add(m); return m; };
+  mk(wall, 0xc7cbcf); mk(floor, 0x4c5157);
+  // Fond de soute
+  const back = new THREE.Mesh(new THREE.ShapeGeometry(new THREE.Shape(R[R.length - 1].map(p => new THREE.Vector2(p[0], p[1])))), new THREE.MeshLambertMaterial({ color: 0xbfc3c7, side: THREE.DoubleSide }));
+  back.position.z = z1; STATIC.add(back);
+  // Contour intérieur de l'ouverture de la porte extérieure
+  STATIC.add(new THREE.Mesh(wallShape(offsetPoly(D, 0.05), [offsetPoly(D, -0.035)], -1, holdHalf, -0.006), new THREE.MeshLambertMaterial({ color: 0x8d949b, side: THREE.DoubleSide })));
+  // Rails d'arrimage au plancher, filet sur le fond, plafonnier, plaque
+  for (const x of [-0.32, 0.32]) bx(x - 0.02, x + 0.02, yf, yf + 0.008, z0 + 0.1, z1 - 0.05, 0x9aa1a8);
+  const net = [], tz = z1 - 0.06;
+  for (let i = 0; i <= 8; i++) { const x = -0.6 + i * 0.15; net.push(x, yf + 0.02, tz, x, holdTop(z1) - 0.2, tz); }
+  for (let j = 0; j <= 7; j++) { const y = yf + 0.05 + j * 0.16; const w = holdHalf(y, z1) - 0.04; net.push(-w, y, tz, w, y, tz); }
+  const nl = new THREE.BufferGeometry(); nl.setAttribute('position', new THREE.Float32BufferAttribute(net, 3)); STATIC.add(new THREE.LineSegments(nl, new THREE.LineBasicMaterial({ color: 0x2b2f35 })));
+  const lt = box(0.3, 0.02, 0.12, matB(0xfaf6e8)); lt.position.set(0, holdTop(11.3) - 0.01, 11.3); STATIC.add(lt);
+  const pl = staticLabel(0.24, 0.06, [{ t: 'SOUTE À BAGAGES', c: '#222' }], '#f4f1e8', '#222', 320); pl.position.set(0.35, 1.2, z1 - 0.004); pl.rotation.y = Math.PI; STATIC.add(pl);
+  // Quelques bagages (génériques)
+  const bag = (x, z, w, h, d, c, ry = 0) => { const m = rbox(w, h, d, 0.03, matC(c)); m.position.set(x, yf + h / 2, z); m.rotation.y = ry; STATIC.add(m); SOLIDS.push([x - Math.max(w, d) / 2, x + Math.max(w, d) / 2, z - Math.max(w, d) / 2, z + Math.max(w, d) / 2]); };
+  bag(0.36, 11.75, 0.42, 0.26, 0.6, 0x2f3a4a, 0.1);
+  const b2 = rbox(0.36, 0.22, 0.5, 0.03, matC(0x6b3b2b)); b2.position.set(0.34, yf + 0.26 + 0.11, 11.72); STATIC.add(b2);
+  bag(-0.25, 11.82, 0.5, 0.28, 0.32, 0x3d3f42, 0.2);
 }
 buildCabin();
 buildParking();
@@ -1870,14 +1959,48 @@ function carryRiders(st) { (st.riders || []).forEach(r => { if (!r.held && r.ite
 const HATCH = {}, HATCHES = [], HATCHG = new THREE.Group(); scene.add(HATCHG); OUTDOOR.push(HATCHG);
 let hovHatch = null;
 const _hb = new THREE.Box3();
+// Élément mobile (trappe, porte, rideau). o.mesh : maillage déjà construit dans le repère du pivot ; o.apply(e, H) : animation libre ;
+// o.axisV : axe de rotation quelconque ; o.def : ouvert au départ ; o.block : gêne le passage (marche et téléportation).
 function makeHatch(id, o) {
-  const piv = new THREE.Group(); piv.position.set(...o.pivot); HATCHG.add(piv);
-  const door = new THREE.Mesh(new THREE.BoxGeometry(...o.size), matC(o.color)); door.position.set(...o.off); piv.add(door);
-  const hit = new THREE.Mesh(new THREE.BoxGeometry(o.size[0] + 0.02, o.size[1] + 0.02, o.size[2] + 0.02), new THREE.MeshBasicMaterial({ visible: false }));
-  hit.position.copy(door.position); piv.add(hit);
-  const edges = new THREE.LineSegments(new THREE.EdgesGeometry(door.geometry), new THREE.LineBasicMaterial({ color: 0x58c4ff })); edges.position.copy(door.position); edges.visible = false; piv.add(edges);
-  const H = { id, piv, door, hit, edges, axis: o.axis, ang: o.ang, open: false, t: 0, hlT: 0, name: o.name };
+  const piv = new THREE.Group(); piv.position.set(...o.pivot); if (o.rotY) piv.rotation.y = o.rotY; HATCHG.add(piv);
+  let door, hitGeo, hitPos;
+  if (o.mesh) {
+    door = o.mesh; (o.meshParent || piv).add(door);
+    door.geometry.computeBoundingBox(); const bb = door.geometry.boundingBox, sz = bb.getSize(new THREE.Vector3()), c = bb.getCenter(new THREE.Vector3());
+    hitGeo = new THREE.BoxGeometry(sz.x + 0.02, sz.y + 0.02, Math.max(sz.z, 0.02) + 0.02); hitPos = c.add(door.position);
+  } else {
+    door = new THREE.Mesh(new THREE.BoxGeometry(...o.size), matC(o.color)); door.position.set(...o.off); piv.add(door);
+    hitGeo = new THREE.BoxGeometry(o.size[0] + 0.02, o.size[1] + 0.02, o.size[2] + 0.02); hitPos = door.position.clone();
+  }
+  const par = o.meshParent || piv;
+  const hit = new THREE.Mesh(hitGeo, new THREE.MeshBasicMaterial({ visible: false })); hit.position.copy(hitPos); par.add(hit);
+  const edges = new THREE.LineSegments(new THREE.EdgesGeometry(hitGeo), new THREE.LineBasicMaterial({ color: 0x58c4ff })); edges.position.copy(hitPos); edges.visible = false; par.add(edges);
+  const kind = o.kind || 'trappe';
+  const H = { id, piv, door, hit, edges, axis: o.axis, axisV: o.axisV, ang: o.ang, apply: o.apply, kind, def: !!o.def, block: !!o.block, dur: o.dur || 0.45,
+    noun: kind === 'porte' ? 'la porte' : kind === 'rideau' ? 'le rideau' : 'la trappe', open: false, t: 0, hlT: 0, name: o.name, bb: new THREE.Box3() };
   hit.userData.hatch = H; HATCH[id] = H; HATCHES.push(H);
+  return H;
+}
+function hatchPose(H) {
+  const e = H.t * H.t * (3 - 2 * H.t);
+  if (H.apply) H.apply(e, H); else if (H.axisV) H.piv.quaternion.setFromAxisAngle(H.axisV, H.ang * e); else H.piv.rotation[H.axis] = H.ang * e;
+  if (H.block) { H.piv.updateMatrixWorld(true); H.bb.setFromObject(H.door); }
+}
+const hatchHint = H => `${H.open ? (H.kind === 'rideau' ? 'fermer' : 'refermer') : 'ouvrir'} ${H.noun}`;
+// Portes et rideaux : obstacle au sol (boîte englobante courante) et coupure du rayon de téléportation
+function movBlock(x, z, r) { for (const H of HATCHES) if (H.block && x > H.bb.min.x - r && x < H.bb.max.x + r && z > H.bb.min.z - r && z < H.bb.max.z + r) return true; return false; }
+function movHit(x, y, z) { for (const H of HATCHES) if (H.block && x > H.bb.min.x - 0.02 && x < H.bb.max.x + 0.02 && y > H.bb.min.y && y < H.bb.max.y && z > H.bb.min.z - 0.02 && z < H.bb.max.z + 0.02) return true; return false; }
+// Rideau plissé suspendu à un rail : se replie du côté xa ; ouvert (replié) en début de séance
+function makeCurtain(id, o) {
+  const W = Math.abs(o.xb - o.xa), Hh = o.y1 - o.y0, n = Math.max(8, Math.round(W / 0.045)), bunch = o.bunch || 0.14;
+  const g = new THREE.PlaneGeometry(W, Hh, n * 2, 1); g.translate(W / 2, -Hh / 2, 0);
+  const P = g.attributes.position; for (let i = 0; i < P.count; i++) P.setZ(i, Math.sin(P.getX(i) / W * n * Math.PI) * 0.018);
+  g.computeVertexNormals();
+  const panel = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ color: o.color || 0x6f6658, side: THREE.DoubleSide }));
+  const H = makeHatch(id, { pivot: [o.xa, o.y1, o.z], rotY: o.xb < o.xa ? Math.PI : 0, mesh: panel, kind: 'rideau', def: true, block: true, dur: 0.7, name: o.name,
+    apply(e) { panel.scale.x = 1 - (1 - bunch / W) * e; panel.scale.z = 1 + 1.4 * e; H.hit.scale.x = H.edges.scale.x = panel.scale.x; H.hit.position.x = H.edges.position.x = W / 2 * panel.scale.x; } });
+  // rail
+  const rail = new THREE.Mesh(new THREE.BoxGeometry(W + 0.04, 0.018, 0.03), M.metal); rail.position.set(W / 2, 0.012, 0); H.piv.add(rail);
   return H;
 }
 {
@@ -1897,21 +2020,61 @@ function makeHatch(id, o) {
   put(L.piv, box(0.016, 0.004, 0.09, M.dark), -w + 0.025, 0.0152, 0);
   const ll = put(L.piv, staticLabel(0.11, 0.032, [{ t: 'LIFE LINE' }], '#f4f1e8', '#222', 240), -w / 2 + 0.01, 0.0156, 0); ll.rotation.set(-Math.PI / 2, 0, -Math.PI / 2);
 }
+// Rideaux de séparation (ouverts au départ), portes des toilettes et de la soute (fermées au départ)
+{
+  makeCurtain('r_cockpit', { xa: 0.46, xb: -0.33, z: -0.085, y0: 0.03, y1: 1.76, name: 'Rideau cockpit / crew closets' });
+  makeCurtain('r_galley', { xa: -0.56, xb: 0.51, z: 2.42, y0: 0.03, y1: 1.81, name: 'Rideau galley / salon avant' });
+  makeCurtain('r_salon', { xa: 0.56, xb: -0.42, z: 6.745, y0: 0.03, y1: 1.76, name: 'Rideau salon central / salon arrière' });
+  const doorC = 0xcfc9bf;
+  const handle = (H, x, y, z, ry = 0) => { const g = new THREE.Group(); g.position.set(x, y, z); g.rotation.y = ry; H.piv.add(g);
+    put(g, box(0.02, 0.03, 0.03, M.chrome), 0, 0, 0); put(g, box(0.12, 0.018, 0.022, M.chrome), 0.05, 0, 0); };
+  // Toilettes avant : charnière côté arrière de la baie, la porte s'ouvre vers le vestibule
+  const F = FWD_LAV, wf = F.dz1 - F.dz0 - 0.006;
+  const d1 = makeHatch('d_lav_av', { kind: 'porte', pivot: [0.366, 0, F.dz1 - 0.003], size: [0.018, F.top - 0.04, wf], off: [0, (F.top - 0.04) / 2 + 0.02, -wf / 2], color: doorC, axis: 'y', ang: 1.6, block: true, dur: 0.6, name: 'Porte des toilettes avant' });
+  for (const sx of [-1, 1]) handle(d1, sx * 0.012, 0.95, -wf + 0.06, sx < 0 ? Math.PI / 2 : -Math.PI / 2);
+  // Toilettes arrière : charnière à gauche de la baie, la porte s'ouvre vers l'arrière (dans les toilettes)
+  const A = AFT_LAV, wa = 2 * A.half - 0.006;
+  const d2 = makeHatch('d_lav_ar', { kind: 'porte', pivot: [-A.half + 0.003, 0, 9.42], size: [wa, 1.74, 0.03], off: [wa / 2, 0.89, 0], color: doorC, axis: 'y', ang: -1.6, block: true, dur: 0.6, name: 'Porte des toilettes arrière' });
+  for (const sz of [-1, 1]) handle(d2, wa - 0.06, 0.95, sz * 0.02, sz < 0 ? Math.PI : 0);
+  // Soute : porte au fond des toilettes, charnière à droite, s'ouvre vers l'avant (dans les toilettes)
+  const wb = 2 * A.bhalf - 0.006;
+  const d3 = makeHatch('d_soute', { kind: 'porte', pivot: [A.bhalf - 0.003, 0, A.z1 + 0.025], size: [wb, A.btop - 0.04, 0.03], off: [-wb / 2, (A.btop - 0.04) / 2 + 0.02, 0], color: 0xbfc4c9, axis: 'y', ang: -1.6, block: true, dur: 0.6, name: 'Porte de la soute (depuis les toilettes)' });
+  for (const sz of [-1, 1]) handle(d3, -wb + 0.06, 0.9, sz * 0.02, sz < 0 ? 0 : Math.PI);
+  const lb = put(d3.piv, staticLabel(0.22, 0.05, [{ t: 'SOUTE À BAGAGES' }], '#f4f1e8', '#222', 320), -wb / 2, 1.2, -0.0165); lb.rotation.y = Math.PI;
+  // Porte extérieure de la soute : côté gauche, sous le réacteur ; se relève vers le haut ; s'actionne depuis le tarmac ou depuis la soute
+  const D = HOLD_DOOR, V3 = (x, y, z) => new THREE.Vector3(x, y, z);
+  const fr = new THREE.Group(); HATCHG.add(fr);
+  fr.add(new THREE.Mesh(wallShape(offsetPoly(D, 0.05), [offsetPoly(D, -0.035)], -1, tailX, 0.004), new THREE.MeshLambertMaterial({ color: 0xbfc5cb, side: THREE.DoubleSide })));
+  { const P = offsetPoly(D, -0.035), rv = [];
+    for (let i = 0; i < P.length; i++) { const a = P[i], b = P[(i + 1) % P.length], o = q => [-(tailX(q[1], q[0]) + 0.004), q[1], q[0]], n = q => [-(holdHalf(q[1], q[0]) - 0.006), q[1], q[0]];
+      rv.push(...o(a), ...o(b), ...n(b), ...o(a), ...n(b), ...n(a)); }
+    const rg = new THREE.BufferGeometry(); rg.setAttribute('position', new THREE.Float32BufferAttribute(rv, 3)); rg.computeVertexNormals();
+    fr.add(new THREE.Mesh(rg, new THREE.MeshLambertMaterial({ color: 0x5a6168, side: THREE.DoubleSide }))); }
+  const yh = 0.91, Pa = V3(-(tailX(yh, 10.80) + 0.008), yh, 10.80), Pb = V3(-(tailX(yh, 11.28) + 0.008), yh, 11.28), pv = Pa.clone().add(Pb).multiplyScalar(0.5);
+  const dg = wallShape(offsetPoly(D, -0.042), [], -1, tailX, 0.008); dg.translate(-pv.x, -pv.y, -pv.z);
+  const dm = new THREE.Mesh(dg, new THREE.MeshLambertMaterial({ color: 0xeceef0, side: THREE.DoubleSide }));
+  const d4 = makeHatch('d_soute_ext', { kind: 'porte', pivot: [pv.x, pv.y, pv.z], mesh: dm, axisV: Pb.clone().sub(Pa).normalize(), ang: -1.7, dur: 1.6, name: 'Porte extérieure de la soute' });
+  const hx = -(tailX(0.5, 11.22) + 0.014); put(d4.piv, box(0.012, 0.035, 0.13, M.dark), hx - pv.x, 0.5 - pv.y, 11.22 - pv.z);
+  const xl = -(tailX(0.82, 11.04) + 0.012), el = put(d4.piv, staticLabel(0.2, 0.045, [{ t: 'BAGGAGE' }], '#eceef0', '#222', 300), xl - pv.x, 0.82 - pv.y, 11.04 - pv.z); el.rotation.y = -Math.PI / 2 - 0.12;
+}
 const hatchShut = st => !!(st.def.hatch && HATCH[st.def.hatch] && !HATCH[st.def.hatch].open);
 const hatchLocked = st => !!(st.def.inHatch && hatchShut(st));
 function setHatch(H, open, ctrl) {
   if (!H || H.open === open) return;
   H.open = open;
-  if (typeof noise === 'function') { noise({ dur: 0.09, freq: open ? 520 : 380, q: 1.2, gain: 0.35 }); noise({ dur: 0.07, freq: 240, q: 0.8, gain: 0.25, delay: open ? 0.32 : 0.36 }); }
-  if (ctrl) haptic(ctrl, 0.5, 40);
+  if (typeof noise === 'function') {
+    if (H.kind === 'rideau') noise({ dur: 0.45, freq: 2600, q: 0.5, gain: 0.22 });
+    else { noise({ dur: 0.09, freq: open ? 520 : 380, q: 1.2, gain: 0.35 }); noise({ dur: 0.07, freq: 240, q: 0.8, gain: 0.25, delay: H.dur * (open ? 0.7 : 0.8) }); }
+  }
+  if (ctrl) haptic(ctrl, H.kind === 'rideau' ? 0.25 : 0.5, 40);
 }
 function toggleHatch(H, ctrl) { setHatch(H, !H.open, ctrl); }
-function resetHatches() { for (const H of HATCHES) { H.open = false; H.t = 0; H.piv.rotation[H.axis] = 0; } }
+function resetHatches() { for (const H of HATCHES) { H.open = H.def; H.t = H.def ? 1 : 0; hatchPose(H); } }
 function hatchUpdate(dt) {
   const now = performance.now();
   for (const H of HATCHES) {
     const tg = H.open ? 1 : 0;
-    if (H.t !== tg) { H.t = tg > H.t ? Math.min(1, H.t + dt / 0.45) : Math.max(0, H.t - dt / 0.45); const e = H.t * H.t * (3 - 2 * H.t); H.piv.rotation[H.axis] = H.ang * e; }
+    if (H.t !== tg) { H.t = tg > H.t ? Math.min(1, H.t + dt / H.dur) : Math.max(0, H.t - dt / H.dur); hatchPose(H); }
     H.edges.visible = now - H.hlT < 150;
   }
 }
@@ -2776,7 +2939,8 @@ const STAIR = { x0: -1.3, x1: -2.96 };
 function heightAt(x, z) {
   if (x > AT.x0 - 5) return GROUND;
   if (z > DOOR.z0 && z < DOOR.z1 && x < -0.9) { if (x >= STAIR.x0) return 0; return GROUND * Math.min(1, (STAIR.x0 - x) / (STAIR.x0 - STAIR.x1)); }
-  if (Math.abs(x) <= 1.0 && z > -1.9 && z < 9.45) return 0;
+  if (Math.abs(x) <= 1.0 && z > -1.9 && z < HOLD.z0) return 0;
+  if (Math.abs(x) <= 0.9 && z >= HOLD.z0 && z < HOLD.z1 + 0.05) return HOLD.yf;
   return GROUND;
 }
 function walkable(x, z, r) {
@@ -2791,8 +2955,9 @@ function walkable(x, z, r) {
     for (const [x0, x1, z0, z1] of AT_SOLIDS) if (x > x0 - r && x < x1 + r && z > z0 - r && z < z1 + r) return false;
     return true;
   }
-  if (Math.abs(x) <= 0.95 - r && z >= -1.6 + r && z <= 9.39 - r) {
+  if (z >= -1.6 + r && z <= HOLD.z1 - r && Math.abs(x) <= (z < HOLD.z0 ? 0.95 : holdHalf(HOLD.yf + 0.05, z)) - r) {
     for (const [x0, x1, z0, z1] of SOLIDS) if (x > x0 - r && x < x1 + r && z > z0 - r && z < z1 + r) return false;
+    if (movBlock(x, z, r)) return false;
     return true;
   }
   if (z >= DOOR.z0 + r && z <= DOOR.z1 - r && x <= -0.8 && x >= -3.05) return true;
@@ -2803,6 +2968,14 @@ function walkable(x, z, r) {
 }
 // Un trajet de téléportation ne traverse pas la coque, sauf par la porte
 function crossesHull(x, y, z) {
+  if (movHit(x, y, z)) return true;
+  if (z > Z1 - 0.05 && z < 15.2) {   // soute et cône arrière
+    const sc = tailSC(z), ax = Math.abs(x);
+    if (y < sc.cy - 1.4 * sc.s - 0.05 || y > sc.cy + 1.4 * sc.s + 0.05 || ax > 1.32) return false;
+    if (z < HOLD.z1 && y > HOLD.yf - 0.05 && ax < holdHalf(Math.max(HOLD.yf, Math.min(y, 1.4)), z)) return false;
+    if (x < 0 && HATCH.d_soute_ext.open && pointInPoly(z, y, HOLD_DOOR)) return false;
+    return true;
+  }
   if (z < Z0 - 0.1 || z > Z1 + 0.1 || y < -0.75 || y > 2.1) return false;
   const ax = Math.abs(x);
   if (ax < 0.96 || ax > 1.32) return false;
@@ -2922,7 +3095,7 @@ function updateDesktop(dt) {
     setHoverStation(h ? h.object.userData.station || null : null); hovHatch = h && h.object.userData.hatch || null;
   } else { hovHatch = null; if (!game.inspecting) setHoverStation(null); }
   if (game.running && !game.inspecting) {
-    if (hovHatch) hint = `Clic ou E : ${hovHatch.open ? 'refermer' : 'ouvrir'} la trappe`;
+    if (hovHatch) hint = `Clic ou E : ${hatchHint(hovHatch)}`;
     else if (game.mode === 'tour') hint = hovered ? `Clic ou E : découvrir « ${hovered.def.name} »` : 'Suis le repère vert jusqu’au prochain équipement';
     else if (game.mode === 'loc') hint = loc.msg || (hovered ? 'Clic ou E : désigner cet emplacement' : locHeadline());
     else if (game.dest === 'feu') hint = F.msg || (hovered ? `Clic ou E : agir sur « ${hovered.def.name} »` : (F.tool ? (F.tool.pinOut ? 'Maintiens Espace (ou le bouton) pour percuter, vise la base du feu' : 'G : retirer la goupille') : 'Clique sur un équipement, la porte ou l’interphone'));
@@ -3572,7 +3745,7 @@ newGame('learn', 0); game.running = false;
 $('loading').style.display = 'none';
 showMenu();
 window.__setView = (y, p) => { yaw = y; pitch = p; };
-window.__cabine = { THREE, HATCH, HATCHES, setHatch, hatchLocked, availActions, hovHatch: () => hovHatch, game, loc, F, stations, rig, camera, renderer, newGame, openInspect, answer, endGame, controllers, walkable, heightAt, inspectPanel, bigPanel, wristPanel, doAction, emer, SOLIDS, ctx };
+window.__cabine = { THREE, HATCH, HATCHES, setHatch, crossesHull, movBlock, hatchHint, hatchLocked, availActions, hovHatch: () => hovHatch, game, loc, F, stations, rig, camera, renderer, newGame, openInspect, answer, endGame, controllers, walkable, heightAt, inspectPanel, bigPanel, wristPanel, doAction, emer, SOLIDS, ctx };
 </script>
 </body>
 </html>
