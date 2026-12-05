@@ -88,7 +88,7 @@
 <div id="loading">Chargement de la cabine...</div>
 
 <div id="start" class="overlay" style="display:none"><div class="card menu">
-  <div class="mhead"><h1>Cabine VR</h1><span class="small">Prototype de formation PNC - version du 05/12/2026 12h18</span></div>
+  <div class="mhead"><h1>Cabine VR</h1><span class="small">Prototype de formation PNC - version du 05/12/2026 12h30</span></div>
   <p class="lead">Choisis une activité, puis lance-la sur cet écran ou dans le casque.</p>
   <div id="catalog"></div>
   <details class="cmd"><summary>Commandes</summary><p id="ctrlDesc"></p></details>
@@ -1184,6 +1184,32 @@ function bQdMask() {
       tOn = nowS(); SFX.hiss(1.5); return "Débit d'oxygène : le voyant de débit s'active.";
     } };
 }
+// Masque à pose rapide PNT : boîte de rangement posée sur le pupitre latéral, harnais rouge visible, PRESS TO TEST, voyant de débit
+function bQdMaskPnt() {
+  const o = mk(), I = o.item, F = o.fixture;
+  put(F, rbox(0.2, 0.1, 0.14, 0.01, matC(0x30353c)), 0, 0.05, 0);
+  put(F, box(0.18, 0.004, 0.12, matC(0x15171a)), 0, 0.101, 0);
+  put(F, box(0.18, 0.005, 0.003, matC(0x3a3f46)), 0, 0.103, 0);
+  put(I, cyl(0.032, 0.04, 0.03, matC(0xe8a020), 16), -0.035, 0.112, 0);
+  for (const s of [-1, 1]) put(I, rbox(0.032, 0.022, 0.018, 0.006, matC(0xc62828)), 0.045, 0.11, s * 0.026);
+  put(I, new THREE.Mesh(new THREE.TorusGeometry(0.03, 0.005, 6, 18), M.black), 0.01, 0.106, 0).rotation.x = Math.PI / 2;
+  put(F, cyl(0.011, 0.011, 0.01, matC(0x1b1b1b), 12), -0.055, 0.048, 0.071).rotation.x = Math.PI / 2;
+  put(F, staticLabel(0.07, 0.02, [{ t: 'PRESS TO TEST' }], '#f4f1e8', '#222', 240), -0.05, 0.078, 0.0705);
+  const flow = put(F, new THREE.Mesh(new THREE.CircleGeometry(0.01, 16), basic(0x111111)), 0.012, 0.05, 0.0705, o.keepF); flow.userData.dyn = true;
+  put(F, staticLabel(0.034, 0.011, [{ t: 'FLOW' }], '#f4f1e8', null, 120), 0.012, 0.031, 0.0705);
+  put(F, staticLabel(0.05, 0.018, [{ t: 'N  100%' }], '#f4f1e8', '#222', 200), 0.064, 0.078, 0.0705);
+  put(F, box(0.006, 0.02, 0.008, M.white), 0.074, 0.05, 0.074);
+  let bad = false, tOn = -9;
+  return { ...o, size: [0.22, 0.14, 0.16], hitC: [0, 0.065, 0], view: 0.35, take: false, actions: ['ptt'], touchAction: 'ptt',
+    apply(d) { bad = d === 'emer'; I.visible = d !== 'absent'; tOn = -9; },
+    update(t) { const e = t - tOn; flow.material.color.setHex(e >= 0 && e < 2.5 ? ((e % 0.5) < 0.25 ? 0xf2c200 : 0x3a3000) : 0x111111); },
+    action(a) {
+      if (a !== 'ptt') return ''; SFX.click();
+      if (!I.visible) return 'Boîte vide : pas de masque.';
+      if (bad) return 'Aucun débit : le voyant reste noir.';
+      tOn = nowS(); SFX.hiss(1.2); return "Débit d'oxygène : le voyant de débit s'active.";
+    } };
+}
 function bScott() {
   const o = mk(), I = o.item, F = o.fixture, green = matP(0x2e7d32, 40);
   put(I, lathe([[0, 0], [0.06, 0.003], [0.074, 0.015], [0.076, 0.04], [0.076, 0.36], [0.07, 0.39], [0.05, 0.41], [0.028, 0.425], [0.026, 0.44], [0, 0.44]], green), 0, 0, 0);
@@ -1432,6 +1458,7 @@ const CK = {
   simple: { checks: ['Présence et état'], defects: ['absent'] },
   emer: { checks: ['Plafond du cockpit : mettre la commande EMERG LIGHTS sur ON', "Vérifier l'allumage des 12 éléments : 2 dômes entrée cockpit, 2 dômes au-dessus de la porte, EXIT + consignes porte, EXIT + consignes issue d'aile, 2 EXIT cloison droite, éclairages sur et sous l'aile droite (à l'extérieur)", 'Remettre la commande sur ARM'], defects: ['elt'] },
   qd: { checks: ['Bouton EMER : PRESS TO CHECK (voyant de débit)'], defects: ['emer'] },
+  qdpnt: { checks: ['Masque présent et rangé dans sa boîte (harnais visible)', 'PRESS TO TEST : le voyant de débit s’active'], defects: ['absent', 'emer'] },
   scott: { checks: ['Présence', 'Retirer la bouteille de son support', 'État général de la bouteille', 'Présence des 2 masques (état, concordance des raccords à baïonnette)', 'Pression mini 1 500 PSI à 20 °C (± 5,5 PSI par °C)', 'État et présence des bouchons des prises masques', 'Présence du bouchon de cire de la valve de surpression', 'Freinage du robinet de remplissage et du robinet d’ouverture', 'Alignement de la sangle avec le manomètre', 'Bon arrimage sur son support'], defects: ['absent', 'pression', 'masque', 'raccord', 'cire', 'arrimage'] },
   hood: { checks: ['Présence', 'Sous-peser la boîte : la secouer de haut en bas', 'État général de la boîte', 'Témoin vert apparent', 'État du plombage', 'Bon arrimage sur son support'], defects: ['absent', 'temoin', 'leger', 'plomb', 'arrimage'] },
   bag: { checks: ['Présence', 'Bon état général', 'Présence des gants', 'Protection velcro en place, languette côté fermeture éclair', 'Bon positionnement du harnais', 'Bon arrimage sur son support'], defects: ['absent', 'gants', 'velcro', 'arrimage'] },
@@ -1451,8 +1478,8 @@ const DEF_LABEL = { absent: 'Absent', arrimage: 'Mal arrimé', mano: 'Aiguille h
   elt: "Un élément ne s'allume pas" };
 const ACT_LABEL = { prendre: 'Prendre en main', reposer: 'Reposer', arrimage: "Vérifier l'arrimage", secouer: 'Secouer (sous-peser)', allumer: 'Allumer / éteindre',
   ouvrir: 'Ouvrir puis fermer la bouteille', purge: 'Vider le tuyau (bouton vert)', etanch: "Test d'étanchéité", emer: 'Appuyer sur EMER (PRESS TO CHECK)',
-  sw_OFF: 'OFF', sw_ON: 'ON', sw_ARM: 'ARM', palper: 'Passer la main sous le siège', tirer: 'Tirer sur la housse (arrimage)', zin: 'Zoom +', zout: 'Zoom -', pup: 'Voir plus haut', pdown: 'Voir plus bas' };
-const REQUIRED = { vestpnt: ['palper', 'tirer'], hood: ['secouer'], lamp: ['allumer'], qd: ['emer'], ff: ['ouvrir', 'purge', 'etanch'], scott: ['prendre'], emer: ['sw_ON'] };
+  sw_OFF: 'OFF', sw_ON: 'ON', sw_ARM: 'ARM', palper: 'Passer la main sous le siège', ptt: 'Appuyer sur PRESS TO TEST', tirer: 'Tirer sur la housse (arrimage)', zin: 'Zoom +', zout: 'Zoom -', pup: 'Voir plus haut', pdown: 'Voir plus bas' };
+const REQUIRED = { qdpnt: ['ptt'], vestpnt: ['palper', 'tirer'], hood: ['secouer'], lamp: ['allumer'], qd: ['emer'], ff: ['ouvrir', 'purge', 'etanch'], scott: ['prendre'], emer: ['sw_ON'] };
 
 /* Emplacements F900B
    mount : wall = contre une paroi (p sur la paroi) ; inset = rangé derrière un plan d'ouverture (étagère, sous banquette, niche) ;
@@ -1465,6 +1492,8 @@ const DEFS = [
   { id: 'ff', name: 'Bouteille (blanche) + masque full face', b: bFullFace, p: [0.62, 0.22, -0.05], face: 'fwd', mount: 'wall', ck: 'ff' },
   { id: 'vest_cdb', name: 'Gilet PNT (sous le siège gauche)', b: bVestPnt, p: [-0.5, 0.19, -1.14], face: 'fwd', mount: 'free', ck: 'vestpnt', lean: [0.2, 1.15, 0.5] },
   { id: 'vest_cop', name: 'Gilet PNT (sous le siège droit)', b: bVestPnt, p: [0.5, 0.19, -1.14], face: 'fwd', mount: 'free', ck: 'vestpnt', lean: [-0.2, 1.15, 0.5] },
+  { id: 'qd_cdb', name: 'Masque à pose rapide PNT (place gauche)', b: bQdMaskPnt, p: [-0.89, 0.55, -1.0], face: 'right', mount: 'free', ck: 'qdpnt' },
+  { id: 'qd_cop', name: 'Masque à pose rapide PNT (place droite)', b: bQdMaskPnt, p: [0.89, 0.55, -1.0], face: 'left', mount: 'free', ck: 'qdpnt' },
   { id: 'lamp_cdb', name: 'Lampe PNT (place gauche)', b: bLamp, p: [-0.89, 0.55, -0.61], face: 'right', mount: 'free', ck: 'lamp' },
   { id: 'lamp_cop', name: 'Lampe PNT (place droite)', b: bLamp, p: [0.89, 0.55, -0.61], face: 'left', mount: 'free', ck: 'lamp' },
   { id: 'gog_l', name: 'Lunettes anti-fumée (cockpit gauche)', b: bGoggles, p: [-1, 0.9, -0.58], face: 'right', mount: 'side', ck: 'simple' },
@@ -1515,6 +1544,7 @@ const LOC_NAME = {
   bag: 'Sac de confinement', lamp_pnc: 'Lampe PNC', qdmask: 'Masque à pose rapide PNC', o2key: 'Clé O2', o2ext: 'Manomètre de la bouteille O2 avion',
   ext_cs: 'Extincteur de la cabine', gloves_cs: 'Gants ignifugés de la cabine', lifeline: 'Life line et épingle de l’issue d’aile',
   raft_l: 'Canot de sauvetage (côté gauche)', raft_r: 'Canot de sauvetage (côté droit)', vestx_l: 'Gilet supplémentaire (côté gauche)', vestx_r: 'Gilet supplémentaire (côté droit)',
+  qd_cdb: 'Masque à pose rapide du pilote de gauche', qd_cop: 'Masque à pose rapide du pilote de droite',
   maladie: 'Kit maladie infectieuse', kit: 'Trousse de premiers secours', hood_ar: 'Cagoule de l’arrière', trauma: 'Kit trauma', aed: 'DAE'
 };
 DEFS.forEach(d => { if (LOC_NAME[d.id]) d.locName = LOC_NAME[d.id]; });
@@ -1535,6 +1565,7 @@ const AT_XS = [401.5, 403.3, 405.1, 406.9, 408.7, 410.5], AT_YW = GROUND + 0.95,
     ['maladie', 'Kit maladie infectieuse', () => bKit('maladie'), 'simple'], ['aed', 'DAE', bAed, 'aed']];
   E.forEach(([id, name, b, ck], i) => DEFS.push({ id: 'at_' + id, name, b, p: [AT.x1 - 0.32, AT_YS, -3.0 + i * 2.0], face: 'left', mount: 'free', ck, zone: 'atelier' }));
   DEFS.push({ id: 'at_gloves', name: 'Gants ignifugés (sur l’extincteur)', b: bGloves, p: [AT_XS[0], AT_YW, AT.z0 + 0.03], face: 'aft', mount: 'free', ck: 'gloves', zone: 'atelier', on: 'at_ext' });
+  DEFS.push({ id: 'at_qdpnt', name: 'Masque à pose rapide PNT', b: bQdMaskPnt, p: [AT_XS[5], AT_YW - 0.08, AT.z0 + 0.03], face: 'aft', mount: 'wall', ck: 'qdpnt', zone: 'atelier' });
   DEFS.push({ id: 'at_lifeline', name: 'Life line + épingle de l’issue', b: bLifeline, p: [AT.x0 + 0.3, AT_YS, -3.0], face: 'right', mount: 'free', ck: 'simple', zone: 'atelier' });
   DEFS.push({ id: 'at_o2key', name: 'Clé O2', b: bO2Key, p: [AT.x0 + 0.03, GROUND + 1.1, -1.4], face: 'right', mount: 'wall', ck: 'simple', zone: 'atelier' });
   DEFS.push({ id: 'at_o2ext', name: 'Manomètre bouteille O2 avion', b: bO2Ext, p: [AT.x0 + 0.03, GROUND + 1.1, 1.6], face: 'right', mount: 'wall', ck: 'o2ext', zone: 'atelier' });
@@ -1895,7 +1926,7 @@ function availActions(st) {
     if (st.held) { (b.actions || []).forEach(a => { if (['secouer', 'allumer', 'ouvrir', 'purge', 'etanch'].includes(a)) A.push(a); }); A.push('reposer'); }
     else { A.push('prendre'); A.push('arrimage'); }
   }
-  (b.actions || []).forEach(a => { if (a === 'emer' || a.startsWith('sw_') || ((a === 'palper' || a === 'tirer') && !renderer.xr.isPresenting)) A.push(a); });
+  (b.actions || []).forEach(a => { if (a === 'emer' || a === 'ptt' || a.startsWith('sw_') || ((a === 'palper' || a === 'tirer') && !renderer.xr.isPresenting)) A.push(a); });
   return A;
 }
 
