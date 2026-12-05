@@ -88,7 +88,7 @@
 <div id="loading">Chargement de la cabine...</div>
 
 <div id="start" class="overlay" style="display:none"><div class="card menu">
-  <div class="mhead"><h1>Cabine VR</h1><span class="small">Prototype de formation PNC - version du 05/12/2026 13h02</span></div>
+  <div class="mhead"><h1>Cabine VR</h1><span class="small">Prototype de formation PNC - version du 05/12/2026 14h23</span></div>
   <p class="lead">Choisis une activité, puis lance-la sur cet écran ou dans le casque.</p>
   <div id="catalog"></div>
   <details class="cmd"><summary>Commandes</summary><p id="ctrlDesc"></p></details>
@@ -431,9 +431,67 @@ for (let i = 0; i < 12; i++) {
   WINDOWS.push({ side: -1, z, y: 1.12, a: 0.15, b: 0.19 });
   if (z < 5.05 || z > 6.0) WINDOWS.push({ side: 1, z, y: 1.12, a: 0.15, b: 0.19 });
 }
-for (const s of [-1, 1]) WINDOWS.push({ side: s, z: -1.33, y: 1.2, a: 0.2, b: 0.14, cockpit: true });
+// Cockpit : vraies vitres latérales (grande vitre, coulissante côté gauche, puis vitre arrière), contour (z, y) sur la paroi
+// Montants inclinés vers l'arrière (même inclinaison que le pare-brise) ; la vitre arrière se termine en pointe vers l'arrière.
+const CKPT_WIN = [
+  [[-1.543, 0.97], [-1.13, 0.97], [-0.985, 1.46], [-1.387, 1.50]],
+  [[-1.08, 0.97], [-0.75, 0.97], [-0.72, 1.04], [-0.947, 1.42]]
+];
+// Extérieur seulement : retour latéral du pare-brise sur la coque, juste devant la vitre latérale
+const CKPT_WSH_SIDE = [[-1.90, 1.00], [-1.60, 1.00], [-1.47, 1.54], [-1.90, 1.60]];
+for (const s of [-1, 1]) {
+  CKPT_WIN.forEach((p, i) => WINDOWS.push({ side: s, cockpit: true, aft: i === 1, poly: roundPoly(p, i ? 0.035 : 0.04) }));
+  WINDOWS.push({ side: s, cockpit: true, extOnly: true, poly: CKPT_WSH_SIDE });
+}
+// Coins arrondis (polygone convexe) et décalage du contour (d > 0 : vers l'extérieur)
+function roundPoly(P, r, n = 5) {
+  const out = [], N = P.length;
+  for (let i = 0; i < N; i++) {
+    const a = P[(i + N - 1) % N], b = P[i], c = P[(i + 1) % N];
+    const la = Math.hypot(a[0] - b[0], a[1] - b[1]), lc = Math.hypot(c[0] - b[0], c[1] - b[1]);
+    const p0 = [b[0] + (a[0] - b[0]) * r / la, b[1] + (a[1] - b[1]) * r / la], p1 = [b[0] + (c[0] - b[0]) * r / lc, b[1] + (c[1] - b[1]) * r / lc];
+    for (let k = 0; k <= n; k++) { const t = k / n, u = 1 - t; out.push([u * u * p0[0] + 2 * u * t * b[0] + t * t * p1[0], u * u * p0[1] + 2 * u * t * b[1] + t * t * p1[1]]); }
+  }
+  return out;
+}
+function offsetPoly(P, d) {
+  let A = 0; for (let i = 0; i < P.length; i++) { const a = P[i], b = P[(i + 1) % P.length]; A += a[0] * b[1] - b[0] * a[1]; }
+  const sg = A > 0 ? 1 : -1, N = P.length, nrm = (a, b) => { const l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [sg * (b[1] - a[1]) / l, -sg * (b[0] - a[0]) / l]; };
+  return P.map((b, i) => {
+    const n1 = nrm(P[(i + N - 1) % N], b), n2 = nrm(b, P[(i + 1) % N]), k = d / (1 + n1[0] * n2[0] + n1[1] * n2[1]);
+    return [b[0] + (n1[0] + n2[0]) * k, b[1] + (n1[1] + n2[1]) * k];
+  });
+}
+// Maillage d'un contour (z, y) plaqué sur une paroi courbe x = side * (fx(y) + off), subdivisé pour suivre la courbure
+function subdivGeo(g, lv) {
+  let p = Array.from((g.index ? g.toNonIndexed() : g).attributes.position.array);
+  for (let l = 0; l < lv; l++) {
+    const q = [];
+    for (let i = 0; i < p.length; i += 9) {
+      const A = p.slice(i, i + 3), B = p.slice(i + 3, i + 6), C = p.slice(i + 6, i + 9), m = (u, v) => [(u[0] + v[0]) / 2, (u[1] + v[1]) / 2, (u[2] + v[2]) / 2];
+      const ab = m(A, B), bc = m(B, C), ca = m(C, A);
+      q.push(...A, ...ab, ...ca, ...ab, ...B, ...bc, ...ca, ...bc, ...C, ...ab, ...bc, ...ca);
+    }
+    p = q;
+  }
+  const o = new THREE.BufferGeometry(); o.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); return o;
+}
+function wallShape(outer, holes, side, fx, off, uv) {
+  const shp = new THREE.Shape(outer.map(p => new THREE.Vector2(p[0], p[1])));
+  for (const h of holes) shp.holes.push(new THREE.Path(h.map(p => new THREE.Vector2(p[0], p[1]))));
+  const g = subdivGeo(new THREE.ShapeGeometry(shp), 2), P = g.attributes.position;
+  let z0 = 1e9, z1 = -1e9, y0 = 1e9, y1 = -1e9;
+  for (const p of outer) { z0 = Math.min(z0, p[0]); z1 = Math.max(z1, p[0]); y0 = Math.min(y0, p[1]); y1 = Math.max(y1, p[1]); }
+  const U = uv ? new Float32Array(P.count * 2) : null;
+  for (let i = 0; i < P.count; i++) {
+    const z = P.getX(i), y = P.getY(i); P.setXYZ(i, side * (fx(y) + off), y, z);
+    if (U) { U[i * 2] = (z - z0) / (z1 - z0); U[i * 2 + 1] = (y - y0) / (y1 - y0); }
+  }
+  if (U) g.setAttribute('uv', new THREE.BufferAttribute(U, 2));
+  g.computeVertexNormals(); return g;
+}
 function inWindow(x, y, z, minX) {
-  for (const w of WINDOWS) { if (x * w.side < minX) continue; const dz = (z - w.z) / w.a, dy = (y - w.y) / w.b; if (dz * dz + dy * dy < 1) return true; }
+  for (const w of WINDOWS) { if (x * w.side < minX) continue; if (w.poly) continue; const dz = (z - w.z) / w.a, dy = (y - w.y) / w.b; if (dz * dz + dy * dy < 1) return true; }
   return false;
 }
 const DOOR = { z0: 0.86, z1: 1.41, top: 1.74 };
@@ -471,7 +529,21 @@ function buildShell() {
   gr.addColorStop(0, '#7fb2e6'); gr.addColorStop(0.55, '#cfe3f5'); gr.addColorStop(1, '#eef3f7');
   sc.fillStyle = gr; sc.fillRect(0, 0, 64, 128); sky.tex.needsUpdate = true;
   const paneMat = new THREE.MeshBasicMaterial({ map: sky.tex }); const PANES = new THREE.Group(); scene.add(PANES); OUTDOOR.push(PANES);
+  const frameM = new THREE.MeshLambertMaterial({ color: 0x33373d, side: THREE.DoubleSide }), revealM = new THREE.MeshLambertMaterial({ color: 0x24272c, side: THREE.DoubleSide });
+  const paneM2 = new THREE.MeshBasicMaterial({ map: sky.tex, side: THREE.DoubleSide });
   for (const w of WINDOWS) {
+    if (w.poly) {
+      if (w.extOnly) continue;
+      const s = w.side, P = w.poly, ring = (pts, o) => pts.map(p => [s * (wallX(p[1]) + o), p[1], p[0]]);
+      PANES.add(new THREE.Mesh(wallShape(offsetPoly(P, 0.004), [], s, wallX, -0.006, true), paneM2));
+      STATIC.add(new THREE.Mesh(wallShape(offsetPoly(P, 0.032), [P], s, wallX, -0.012), frameM));
+      // rebord intérieur du joint (épaisseur visible)
+      const a = ring(P, -0.006), b = ring(P, -0.026), rv = [];
+      for (let k = 0; k < P.length; k++) { const k2 = (k + 1) % P.length; rv.push(...a[k], ...a[k2], ...b[k2], ...a[k], ...b[k2], ...b[k]); }
+      const rg = new THREE.BufferGeometry(); rg.setAttribute('position', new THREE.Float32BufferAttribute(rv, 3)); rg.computeVertexNormals();
+      STATIC.add(new THREE.Mesh(rg, revealM));
+      continue;
+    }
     const ry = w.side > 0 ? -Math.PI / 2 : Math.PI / 2;
     const m = new THREE.Mesh(ringGeo, matC(C.trim)); m.scale.set(w.a, w.b, 1);
     m.position.set(w.side * (wallX(w.y) - 0.012), w.y, w.z); m.rotation.y = ry; STATIC.add(m);
@@ -503,7 +575,7 @@ const FLEET = [
 ];
 const F900_WIN_R = [], F7X_WIN = [], A330_WIN = [];
 for (let i = 0; i < 14; i++) { const z = 2.7 + i * 0.6; F7X_WIN.push({ side: -1, z, y: 1.12, a: 0.15, b: 0.19 }); if (z < 5.9 || z > 7.0) F7X_WIN.push({ side: 1, z, y: 1.12, a: 0.15, b: 0.19 }); }
-for (const s of [-1, 1]) F7X_WIN.push({ side: s, z: -1.33, y: 1.2, a: 0.2, b: 0.14 });
+for (const s of [-1, 1]) { CKPT_WIN.forEach((p, i) => F7X_WIN.push({ side: s, cockpit: true, aft: i === 1, poly: roundPoly(p, i ? 0.035 : 0.04) })); F7X_WIN.push({ side: s, cockpit: true, extOnly: true, poly: CKPT_WSH_SIDE }); }
 const A330_DOORS = [1.6, 9.4, 24.9, 32.4];
 for (let z = 2.6; z < 33.6; z += 0.53) if (A330_DOORS.every(d => Math.abs(z - d) > 0.85)) for (const s of [-1, 1]) A330_WIN.push({ side: s, z, y: 1.27, a: 0.11, b: 0.16 });
 
@@ -596,8 +668,9 @@ function buildJet(P, idx, opt = {}) {
   if (P.type !== 'A330') { const exh = cyl(0.27, 0.27, 0.05, black, 20); exh.rotation.x = Math.PI / 2; exh.position.set(0, tailEnd.y, tailEnd.z + 0.02); g.add(exh); }
   else { const apu = cyl(0.25, 0.25, 0.05, black, 16); apu.rotation.x = Math.PI / 2; apu.position.set(0, tailEnd.y, tailEnd.z + 0.02); g.add(apu); }
   // Hublots
-  const winOut = new THREE.CircleGeometry(1, 20), winMat = matP(0x1d2a38, 90);
+  const winOut = new THREE.CircleGeometry(1, 20), winMat = matP(0x1d2a38, 90); const winMatDS = new THREE.MeshPhongMaterial({ color: 0x1d2a38, shininess: 90, side: THREE.DoubleSide });
   for (const w of S.windows()) {
+    if (w.poly) { g.add(new THREE.Mesh(wallShape(offsetPoly(w.poly, -0.01), [], w.side, outerK, 0.012), winMatDS)); continue; }
     const m = new THREE.Mesh(winOut, winMat); m.scale.set(w.a * 0.85, w.b * 0.85, 1);
     m.position.set(w.side * (outerK(w.y) + 0.015), w.y, w.z); m.rotation.y = w.side > 0 ? Math.PI / 2 : -Math.PI / 2; g.add(m);
   }
@@ -745,22 +818,26 @@ function table(x, z, w, dz) {
   bx(x - 0.03, x + 0.03, 0, 0.68, z - 0.03, z + 0.03, C.metal);
   bx(x - w / 2, x + w / 2, 0.68, 0.71, z - dz / 2, z + dz / 2, C.wood, { solid: true });
 }
-// Banquette : assise, dossier, soubassement ouvert (matériel rangé dessous)
-const DIV = { z0: 6.82, z1: 9.30, xIn: 0.72 };
+// Niche de la life line : coin arrière de la crédence, contre la paroi et la cloison (ouverture sur le plateau)
+const LL_NICHE = { x0: 0.835, x1: 1.105, z0: 6.32, z1: 6.62, y0: 0.40 };
+// Banquette : assise et dossier jusqu'à la paroi ; soubassement fermé par deux trappes (matériel rangé dessous)
+const DIV = { z0: 6.82, z1: 9.30, xIn: 0.64, zm: 8.06 };
 function divan(s) {
-  const { z0, z1, xIn } = DIV, x = s * xIn;
+  const { z0, z1, xIn, zm } = DIV, x = s * xIn, xf = s * (xIn - 0.02);
   bx(x, s * 1.12, 0.33, 0.36, z0, z1, C.woodD);
-  bx(x - s * 0.02, x, 0.30, 0.33, z0, z1, C.wood);
-  bx(x - s * 0.02, x, 0, 0.03, z0, z1, C.woodD);
+  bx(xf, x, 0.295, 0.36, z0, z1, C.wood);
+  bx(xf, x, 0, 0.035, z0, z1, C.woodD);
+  bx(xf, x, 0.035, 0.295, zm - 0.01, zm + 0.01, C.wood);
   bx(s * 1.06, s * 1.09, 0, 0.33, z0, z1, 0x1d1f22);
-  for (const z of [z0, z1 - 0.03]) bx(x, s * 1.12, 0, 0.6, z, z + 0.03, C.woodD);
-  const L = (z1 - z0) / 3;
+  bx(x, s * 1.09, 0, 0.004, z0, z1, 0x2a2d31);
+  for (const z of [z0, z1 - 0.03]) bx(xf, s * 1.12, 0, 0.6, z, z + 0.03, C.woodD);
+  const L = (z1 - z0 - 0.06) / 3, xa = xIn - 0.03, xw = wallX(0.42) - 0.008;
   for (let k = 0; k < 3; k++) {
-    const zc = z0 + L * (k + 0.5);
-    const cu = rbox(Math.abs(s * 1.04 - x), 0.13, L - 0.02, 0.045, matC(C.leather)); cu.position.set((x + s * 1.04) / 2, 0.42, zc); STATIC.add(cu);
-    const bk = rbox(0.16, 0.5, L - 0.02, 0.05, matC(C.leather)); bk.position.set(s * 1.0, 0.74, zc); bk.rotation.z = -s * 0.1; STATIC.add(bk);
+    const zc = z0 + 0.03 + L * (k + 0.5);
+    const cu = rbox(xw - xa, 0.13, L - 0.015, 0.045, matC(C.leather)); cu.position.set(s * (xa + xw) / 2, 0.42, zc); STATIC.add(cu);
+    const bk = rbox(0.13, 0.42, L - 0.015, 0.05, matC(C.leather)); bk.position.set(s * (wallX(0.7) - 0.075), 0.7, zc); bk.rotation.z = -s * 0.06; STATIC.add(bk);
   }
-  SOLIDS.push([Math.min(x, s * 1.2), Math.max(x, s * 1.2), z0, z1]);
+  SOLIDS.push([Math.min(xf, s * 1.2), Math.max(xf, s * 1.2), z0, z1]);
 }
 // Textures du cockpit
 function cockpitTextures() {
@@ -824,10 +901,41 @@ function buildCabin() {
   bx(-0.95, 0.95, 0, 0.45, -1.9, -1.55, 0x50555c, { solid: true });
   bx(-0.95, 0.95, 0.45, 1.02, -1.9, -1.62, C.dark);
   const ipm = new THREE.Mesh(new THREE.PlaneGeometry(1.86, 0.55), new THREE.MeshBasicMaterial({ map: T.ip, color: 0xdddddd })); ipm.position.set(0, 0.735, -1.618); STATIC.add(ipm);
-  bx(-0.92, 0.92, 1.02, 1.1, -1.82, -1.5, 0x1d2025);
+  bx(-0.92, 0.92, 1.02, 1.1, -1.9, -1.5, 0x1d2025);
+  for (const s of [-1, 1]) bx(s * 0.92, s * 1.2, 0.45, 1.1, -1.9, -1.56, 0x1d2025);
   const gsm = new THREE.Mesh(new THREE.PlaneGeometry(1.8, 0.075), new THREE.MeshBasicMaterial({ map: T.gs, color: 0xdddddd })); gsm.position.set(0, 1.06, -1.499); STATIC.add(gsm);
-  const wsh = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 0.66), matB(0x9ec3e6)); wsh.position.set(0, 1.38, -1.79); wsh.rotation.x = -0.45; STATIC.add(wsh);
-  for (const s of [-1, 1]) { const post = box(0.05, 0.62, 0.05, matC(0x1d2025)); post.position.set(s * 0.32, 1.38, -1.79); post.rotation.x = -0.45; STATIC.add(post); }
+  // Pare-brise : vitre centrale étroite, vitres pilote et copilote qui s'enroulent vers les côtés ; inclinés vers l'arrière, montants sombres
+  {
+    const yb = 1.10, yt = 1.54, rk = 0.15 / 0.44, V = (x, y, z) => new THREE.Vector3(x, y, z);
+    const sk = canvasTex(32, 128), g = sk.ctx.createLinearGradient(0, 0, 0, 128);
+    g.addColorStop(0, '#78acdf'); g.addColorStop(0.6, '#c9def2'); g.addColorStop(1, '#e9f0f6'); sk.ctx.fillStyle = g; sk.ctx.fillRect(0, 0, 32, 128); sk.tex.needsUpdate = true;
+    const glassM = new THREE.MeshBasicMaterial({ map: sk.tex, side: THREE.DoubleSide }), postM = matC(0x1d2025), headM = new THREE.MeshLambertMaterial({ color: 0x3a3e44, side: THREE.DoubleSide });
+    const quad = (a, b, c, d, m, uv) => {
+      const g2 = new THREE.BufferGeometry(); g2.setAttribute('position', new THREE.Float32BufferAttribute([a, b, c, a, c, d].flatMap(v => [v.x, v.y, v.z]), 3));
+      if (uv) g2.setAttribute('uv', new THREE.Float32BufferAttribute([a, b, c, a, c, d].flatMap(v => [0.5, (v.y - yb) / (yt - yb)]), 2));
+      g2.computeVertexNormals(); const mm = new THREE.Mesh(g2, m); STATIC.add(mm); return mm;
+    };
+    const beam = (a, b, w, m) => { const d = b.clone().sub(a), mm = new THREE.Mesh(new THREE.BoxGeometry(w, d.length(), w), m); mm.position.copy(a).add(b).multiplyScalar(0.5); mm.quaternion.setFromUnitVectors(V(0, 1, 0), d.normalize()); STATIC.add(mm); };
+    const roofY = x => { for (let k = HALF.length - 1; k > 0; k--) { const a = HALF[k], b = HALF[k - 1]; if (b.x >= x) return a.y + (b.y - a.y) * (x - a.x) / ((b.x - a.x) || 1); } return 1.5; };
+    const BOT = [[0.13, -1.87], [0.68, -1.81], [1.15, -1.55]], TOP = [[0.10, -1.72], [0.58, -1.665], [1.0, -1.42]];
+    const bp = (k, sd) => V(sd * BOT[k][0], yb, BOT[k][1]), tp = (k, sd) => V(sd * TOP[k][0], yt, TOP[k][1]);
+    quad(bp(0, -1), bp(0, 1), tp(0, 1), tp(0, -1), glassM, true);
+    for (const sd of [-1, 1]) {
+      quad(bp(0, sd), bp(1, sd), tp(1, sd), tp(0, sd), glassM, true);
+      quad(bp(1, sd), bp(2, sd), tp(2, sd), tp(1, sd), glassM, true);
+      beam(bp(0, sd), tp(0, sd), 0.045, postM); beam(bp(2, sd), tp(2, sd), 0.06, postM);
+      for (let k = 0; k < 2; k++) { beam(tp(k, sd), tp(k + 1, sd), 0.04, postM); beam(bp(k, sd), bp(k + 1, sd), 0.03, postM); }
+    }
+    beam(tp(0, -1), tp(0, 1), 0.04, postM);
+    // Bandeau au-dessus du pare-brise jusqu'au plafond (dans le prolongement des vitres)
+    const tops = [tp(2, -1), tp(1, -1), tp(0, -1), tp(0, 1), tp(1, 1), tp(2, 1)];
+    const up = v => { const h = Math.max(0.02, roofY(Math.abs(v.x)) + 0.01 - yt); return V(v.x, yt + h, v.z + h * rk); };
+    for (let k = 0; k < tops.length - 1; k++) quad(tops[k], tops[k + 1], up(tops[k + 1]), up(tops[k]), headM);
+  }
+  // Rebord sous les vitres latérales ; vitre coulissante (gauche) : poignée de déverrouillage à l'arrière de la vitre
+  for (const s of [-1, 1]) bx(s * 1.1, s * 1.2, 0.9, 0.945, -1.56, -0.68, 0x3a3e44);
+  bx(-(wallX(1.12) - 0.012), -(wallX(1.12) - 0.05), 1.04, 1.2, -1.17, -1.14, 0x15171a);
+  bx(-(wallX(1.12) - 0.04), -(wallX(1.12) - 0.06), 1.1, 1.22, -1.175, -1.135, 0xb7bcc2);
   bx(-0.16, 0.16, 0, 0.72, -1.62, -0.85, C.cockpit, { solid: true });
   const pdm = new THREE.Mesh(new THREE.PlaneGeometry(0.3, 0.75), new THREE.MeshBasicMaterial({ map: T.pd, color: 0xdddddd })); pdm.rotation.x = -Math.PI / 2; pdm.position.set(0, 0.722, -1.235); STATIC.add(pdm);
   for (let i = 0; i < 3; i++) { const x = -0.06 + i * 0.06; bx(x - 0.008, x + 0.008, 0.72, 0.84, -1.5, -1.48, C.metal); const k = box(0.035, 0.025, 0.04, M.black); k.position.set(x, 0.85, -1.49); STATIC.add(k); }
@@ -890,12 +998,17 @@ function buildCabin() {
   chair(-0.82, 4.64, 'aft', 0.48); chair(-0.32, 4.64, 'aft', 0.48);
   chair(-0.32, 5.82, 'fwd', 0.48); chair(-0.82, 5.82, 'fwd', 0.48);
   table(-0.57, 5.23, 0.85, 0.45);
-  const N = { z0: 5.39, z1: 5.69, y0: 0.08, y1: 0.38 };
-  bx(0.64, 1.12, 0, 0.52, 4.42, N.z0, C.wood); bx(0.64, 1.12, 0, 0.52, N.z1, 5.9, C.wood);
-  bx(0.64, 1.12, 0, N.y0, N.z0, N.z1, C.wood); bx(0.64, 1.12, N.y1, 0.52, N.z0, N.z1, C.wood);
-  bx(0.95, 1.0, N.y0, N.y1, N.z0, N.z1, 0x1d1f22);
-  bx(0.62, 1.12, 0.52, 0.55, 4.4, 5.92, 0xd9d4cc);
-  SOLIDS.push([0.62, 1.2, 4.4, 5.92]);
+  // Crédence : la life line est rangée dans une niche sous une petite trappe du plateau (coin arrière, contre la paroi)
+  const N = LL_NICHE, top = 0xd9d4cc;
+  bx(0.64, 1.12, 0, 0.52, 4.42, N.z0, C.wood); bx(0.64, 1.12, 0, 0.52, N.z1, 6.625, C.wood);
+  bx(0.64, 1.12, 0, N.y0, N.z0, N.z1, C.wood);
+  bx(0.64, N.x0, N.y0, 0.52, N.z0, N.z1, C.wood); bx(N.x1, 1.12, N.y0, 0.52, N.z0, N.z1, C.wood);
+  bx(N.x0, N.x1, N.y0, N.y0 + 0.004, N.z0, N.z1, 0x1d1f22);
+  for (const x of [N.x0, N.x1 - 0.004]) bx(x, x + 0.004, N.y0, 0.52, N.z0, N.z1, 0x2a2d31);
+  for (const z of [N.z0, N.z1 - 0.004]) bx(N.x0, N.x1, N.y0, 0.52, z, z + 0.004, 0x2a2d31);
+  bx(0.62, 1.12, 0.52, 0.55, 4.4, N.z0, top); bx(0.62, 1.12, 0.52, 0.55, N.z1, 6.63, top);
+  bx(0.62, N.x0, 0.52, 0.55, N.z0, N.z1, top); bx(N.x1, 1.12, 0.52, 0.55, N.z0, N.z1, top);
+  SOLIDS.push([0.62, 1.2, 4.4, 6.63]);
   const hx = wallMin(0.55, 1.40) - 0.03;
   bx(hx - 0.01, hx + 0.03, 0.53, 1.42, 5.22, 5.86, 0x777b80);
   bx(hx - 0.03, hx + 0.01, 0.55, 1.40, 5.24, 5.84, C.trim);
@@ -1396,14 +1509,14 @@ function bO2Key() {
   return { ...o, size: [0.1, 0.2, 0.08], hitC: [0, 0.045, 0], view: 0.22, take: true, apply(d) { I.visible = d !== 'absent'; } };
 }
 // Siège : gilet + ceinture. club = pochette sur la face avant du soubassement ; banquette = pochette plate sous l'assise
-function bSeat(top, kind) {
+function bSeat(top, kind, vdx = 0) {
   const o = mk(), I = o.item, F = o.fixture;
   let torn;
   if (kind === 'divan') {
     put(I, rbox(0.25, 0.05, 0.16, 0.012, matC(0x2c3442)), 0, 0.025, 0);
     put(I, staticLabel(0.14, 0.03, [{ t: 'GILET', c: '#f2c200' }], '#2c3442', null, 200), 0, 0.026, 0.0805);
     torn = put(I, rbox(0.06, 0.03, 0.03, 0.008, M.yellow), 0.09, 0.04, 0.07, o.keep);
-    I.position.set(0, 0.245, 0.15);
+    I.position.set(vdx, 0.28, 0.08);
   } else {
     put(I, rbox(0.24, 0.13, 0.06, 0.018, matC(0x2c3442)), 0, 0.065, 0);
     put(I, staticLabel(0.14, 0.035, [{ t: 'GILET', c: '#f2c200' }], '#2c3442', null, 200), 0, 0.07, 0.0305);
@@ -1415,8 +1528,8 @@ function bSeat(top, kind) {
   const right = put(F, box(0.17, 0.006, 0.045, beltM), 0.12, top + 0.004, 0.06, o.keepF);
   const buckle = put(F, rbox(0.07, 0.012, 0.055, 0.004, M.chrome), -0.01, top + 0.008, 0.06, o.keepF);
   const frayed = put(F, box(0.07, 0.006, 0.045, matC(0x8a6b4f)), 0.18, top + 0.004, 0.06, o.keepF); frayed.visible = false;
-  const size = kind === 'divan' ? [0.52, 0.30, 0.42] : [0.52, top + 0.12, 0.66];
-  const hitC = kind === 'divan' ? [0, 0.45, 0.01] : [0, (top + 0.12) / 2, 0.05];
+  const size = kind === 'divan' ? [0.52, 0.30, 0.40] : [0.52, top + 0.12, 0.66];
+  const hitC = kind === 'divan' ? [0, 0.45, 0.02] : [0, (top + 0.12) / 2, 0.05];
   return { ...o, size, hitC, view: 0.45, take: true,
     apply(d) { I.visible = d !== 'gilet_absent'; torn.visible = d === 'gilet_abime'; const bad = d === 'ceinture'; right.visible = buckle.visible = !bad; frayed.visible = bad; } };
 }
@@ -1479,7 +1592,7 @@ const DEF_LABEL = { absent: 'Absent', arrimage: 'Mal arrimé', mano: 'Aiguille h
   elt: "Un élément ne s'allume pas" };
 const ACT_LABEL = { prendre: 'Prendre en main', reposer: 'Reposer', arrimage: "Vérifier l'arrimage", secouer: 'Secouer (sous-peser)', allumer: 'Allumer / éteindre',
   ouvrir: 'Ouvrir puis fermer la bouteille', purge: 'Vider le tuyau (bouton vert)', etanch: "Test d'étanchéité", emer: 'Appuyer sur EMER (PRESS TO CHECK)',
-  sw_OFF: 'OFF', sw_ON: 'ON', sw_ARM: 'ARM', palper: 'Passer la main sous le siège', ptt: 'Appuyer sur PRESS TO TEST', tirer: 'Tirer sur la housse (arrimage)', zin: 'Zoom +', zout: 'Zoom -', pup: 'Voir plus haut', pdown: 'Voir plus bas' };
+  sw_OFF: 'OFF', sw_ON: 'ON', sw_ARM: 'ARM', palper: 'Passer la main sous le siège', ptt: 'Appuyer sur PRESS TO TEST', trappe: 'Ouvrir la trappe', trappe_f: 'Refermer la trappe', tirer: 'Tirer sur la housse (arrimage)', zin: 'Zoom +', zout: 'Zoom -', pup: 'Voir plus haut', pdown: 'Voir plus bas' };
 const REQUIRED = { qdpnt: ['ptt'], vestpnt: ['palper', 'tirer'], hood: ['secouer'], lamp: ['allumer'], qd: ['emer'], ff: ['ouvrir', 'purge', 'etanch'], scott: ['prendre'], emer: ['sw_ON'] };
 
 /* Emplacements F900B
@@ -1516,25 +1629,26 @@ const DEFS = [
   // Salon central
   { id: 'ext_cs', name: 'Extincteur (salon central)', b: bExt, p: [-0.80, 0.22, 6.63], face: 'fwd', mount: 'wall', ck: 'ext' },
   { id: 'gloves_cs', name: 'Gants ignifugés (sur l’extincteur du salon)', b: bGloves, p: [-0.80, 0.22, 6.63], face: 'fwd', mount: 'free', ck: 'gloves', on: 'ext_cs' },
-  { id: 'lifeline', name: "Life line + épingle de sûreté de l'issue (crédence)", b: bLifeline, p: [0.64, 0.08, 5.54], face: 'left', mount: 'inset', ck: 'simple' },
+  { id: 'lifeline', name: "Life line + épingle de sûreté de l'issue (crédence)", b: bLifeline, p: [0.89, 0.455, 6.47], face: 'left', rx: -Math.PI / 2, mount: 'free', ck: 'simple', hatch: 'h_ll', inHatch: true, lean: [-0.15, 0.5, 0] },
   // Salon arrière : tout le matériel sous les banquettes
-  { id: 'raft_l', name: 'Canot de sauvetage (sous banquette gauche)', b: bRaft, p: [-0.72, 0.01, 7.08], face: 'right', mount: 'inset', ck: 'raft' },
-  { id: 'vestx_l', name: 'Gilet supplémentaire (sous banquette gauche)', b: () => bVest('GILET'), p: [-0.72, 0.01, 7.47], face: 'right', mount: 'inset', ck: 'vestp' },
-  { id: 'maladie', name: 'Kit maladie infectieuse (sous banquette gauche)', b: () => bKit('maladie'), p: [-0.72, 0.01, 7.79], face: 'right', mount: 'inset', ck: 'simple' },
-  { id: 'kit', name: 'Trousse de premiers secours (sous banquette gauche)', b: () => bKit('trousse'), p: [-0.72, 0.01, 8.14], face: 'right', mount: 'inset', ck: 'kit' },
-  { id: 'hood_ar', name: 'Cagoule (sous banquette gauche)', b: bHood, p: [-0.72, 0.01, 8.48], face: 'right', mount: 'inset', ck: 'hood' },
-  { id: 'trauma', name: 'Kit trauma (sous banquette gauche)', b: () => bKit('trauma'), p: [-0.72, 0.01, 8.79], face: 'right', mount: 'inset', ck: 'trauma' },
-  { id: 'aed', name: 'DAE (sous banquette gauche)', b: bAed, p: [-0.72, 0.01, 9.12], face: 'right', mount: 'inset', ck: 'aed' },
-  { id: 'raft_r', name: 'Canot de sauvetage (sous banquette droite)', b: bRaft, p: [0.72, 0.01, 7.08], face: 'left', mount: 'inset', ck: 'raft' },
-  { id: 'vestx_r', name: 'Gilet supplémentaire (sous banquette droite)', b: () => bVest('GILET'), p: [0.72, 0.01, 7.47], face: 'left', mount: 'inset', ck: 'vestp' }
+  { id: 'raft_l', name: 'Canot de sauvetage (sous banquette gauche)', b: bRaft, p: [-0.66, 0.01, 7.11], face: 'right', mount: 'inset', ck: 'raft', hatch: 'hl_a', inHatch: true },
+  { id: 'vestx_l', name: 'Gilet supplémentaire (sous banquette gauche)', b: () => bVest('GILET'), p: [-0.66, 0.01, 7.50], face: 'right', mount: 'inset', ck: 'vestp', hatch: 'hl_a', inHatch: true },
+  { id: 'maladie', name: 'Kit maladie infectieuse (sous banquette gauche)', b: () => bKit('maladie'), p: [-0.66, 0.01, 7.84], face: 'right', mount: 'inset', ck: 'simple', hatch: 'hl_a', inHatch: true },
+  { id: 'kit', name: 'Trousse de premiers secours (sous banquette gauche)', b: () => bKit('trousse'), p: [-0.66, 0.01, 8.25], face: 'right', mount: 'inset', ck: 'kit', hatch: 'hl_b', inHatch: true },
+  { id: 'hood_ar', name: 'Cagoule (sous banquette gauche)', b: bHood, p: [-0.66, 0.01, 8.55], face: 'right', mount: 'inset', ck: 'hood', hatch: 'hl_b', inHatch: true },
+  { id: 'trauma', name: 'Kit trauma (sous banquette gauche)', b: () => bKit('trauma'), p: [-0.66, 0.01, 8.84], face: 'right', mount: 'inset', ck: 'trauma', hatch: 'hl_b', inHatch: true },
+  { id: 'aed', name: 'DAE (sous banquette gauche)', b: bAed, p: [-0.66, 0.01, 9.12], face: 'right', mount: 'inset', ck: 'aed', hatch: 'hl_b', inHatch: true },
+  { id: 'raft_r', name: 'Canot de sauvetage (sous banquette droite)', b: bRaft, p: [0.66, 0.01, 7.11], face: 'left', mount: 'inset', ck: 'raft', hatch: 'hr_a', inHatch: true },
+  { id: 'vestx_r', name: 'Gilet supplémentaire (sous banquette droite)', b: () => bVest('GILET'), p: [0.66, 0.01, 7.50], face: 'left', mount: 'inset', ck: 'vestp', hatch: 'hr_a', inHatch: true }
 ];
 const SEATS = [
   [1, -0.73, 2.77, 'aft', 0.45, 'club'], [2, 0.73, 2.77, 'aft', 0.45, 'club'], [3, 0.73, 3.95, 'fwd', 0.45, 'club'], [4, -0.73, 3.95, 'fwd', 0.45, 'club'],
   [5, -0.82, 4.64, 'aft', 0.45, 'club'], [6, -0.32, 4.64, 'aft', 0.45, 'club'], [7, -0.32, 5.82, 'fwd', 0.45, 'club'], [8, -0.82, 5.82, 'fwd', 0.45, 'club'],
-  [9, -0.97, 7.20, 'right', 0.48, 'divan'], [10, 0.97, 7.20, 'left', 0.48, 'divan'], [11, -0.97, 8.03, 'right', 0.48, 'divan'], [12, 0.97, 8.03, 'left', 0.48, 'divan'],
-  [13, -0.97, 8.86, 'right', 0.48, 'divan'], [14, 0.97, 8.86, 'left', 0.48, 'divan']
+  [9, -0.86, 7.20, 'right', 0.48, 'divan', 0, 'hl_a'], [10, 0.86, 7.20, 'left', 0.48, 'divan', 0, 'hr_a'], [11, -0.86, 8.03, 'right', 0.48, 'divan', -0.14, 'hl_a'], [12, 0.86, 8.03, 'left', 0.48, 'divan', -0.14, 'hr_a'],
+  [13, -0.86, 8.86, 'right', 0.48, 'divan', 0, 'hl_b'], [14, 0.86, 8.86, 'left', 0.48, 'divan', 0, 'hr_b']
 ];
-for (const [n, x, z, face, top, kind] of SEATS) DEFS.push({ id: 'seat' + n, name: `${n <= 8 ? 'Siège' : 'Place'} ${n} : gilet + ceinture`, b: () => bSeat(top, kind), p: [x, 0, z], face, mount: 'free', ck: 'seat' });
+// dz : décalage du gilet le long de la banquette (il reste entièrement derrière une seule trappe)
+for (const [n, x, z, face, top, kind, dz = 0, hatch] of SEATS) DEFS.push({ id: 'seat' + n, name: `${n <= 8 ? 'Siège' : 'Place'} ${n} : gilet + ceinture`, b: () => bSeat(top, kind, face === 'right' ? -dz : dz), p: [x, 0, z], face, mount: 'free', ck: 'seat', hatch });
 DEFS.forEach(d => { d.zone = 'f900b'; });
 // Intitulés du mode localisation : l'équipement et sa zone, jamais l'emplacement exact
 const LOC_NAME = {
@@ -1750,6 +1864,71 @@ stations.forEach(st => {
   st.group.position.copy(h.group.position); st.group.quaternion.copy(h.group.quaternion); st.group.updateMatrixWorld(true);
 });
 function carryRiders(st) { (st.riders || []).forEach(r => { if (!r.held && r.item.parent === r.group) { st.item.add(r.item); r.item.position.copy(r.homePos); r.item.quaternion.copy(r.homeQuat); r.item.rotation.z = r.b.tilt || 0; } }); }
+
+/* Trappes : niche de la life line (crédence) et coffres sous les banquettes (2 trappes par banquette).
+   Fermées en début de séance ; le matériel derrière n'est accessible qu'une fois la trappe ouverte. */
+const HATCH = {}, HATCHES = [], HATCHG = new THREE.Group(); scene.add(HATCHG); OUTDOOR.push(HATCHG);
+let hovHatch = null;
+const _hb = new THREE.Box3();
+function makeHatch(id, o) {
+  const piv = new THREE.Group(); piv.position.set(...o.pivot); HATCHG.add(piv);
+  const door = new THREE.Mesh(new THREE.BoxGeometry(...o.size), matC(o.color)); door.position.set(...o.off); piv.add(door);
+  const hit = new THREE.Mesh(new THREE.BoxGeometry(o.size[0] + 0.02, o.size[1] + 0.02, o.size[2] + 0.02), new THREE.MeshBasicMaterial({ visible: false }));
+  hit.position.copy(door.position); piv.add(hit);
+  const edges = new THREE.LineSegments(new THREE.EdgesGeometry(door.geometry), new THREE.LineBasicMaterial({ color: 0x58c4ff })); edges.position.copy(door.position); edges.visible = false; piv.add(edges);
+  const H = { id, piv, door, hit, edges, axis: o.axis, ang: o.ang, open: false, t: 0, hlT: 0, name: o.name };
+  hit.userData.hatch = H; HATCH[id] = H; HATCHES.push(H);
+  return H;
+}
+{
+  // Banquettes : trappes rabattables vers le bas (charnière en pied), poignée encastrée en haut
+  const { z0, z1, xIn, zm } = DIV;
+  for (const s of [-1, 1]) for (const [k, za, zb] of [['a', z0 + 0.03, zm - 0.01], ['b', zm + 0.01, z1 - 0.03]]) {
+    const xc = s * (xIn - 0.012), h = 0.255, w = zb - za;
+    const H = makeHatch((s < 0 ? 'hl_' : 'hr_') + k, { pivot: [xc, 0.037, (za + zb) / 2], size: [0.016, h, w - 0.006], off: [0, h / 2, 0], color: 0xa98760, axis: 'z', ang: s * 1.52,
+      name: `Trappe ${k === 'a' ? 'avant' : 'arrière'} sous la banquette ${s < 0 ? 'gauche' : 'droite'}` });
+    const f = -s * 0.0085;
+    put(H.piv, box(0.004, 0.022, 0.16, M.dark), f, h - 0.03, 0);
+    const lb = put(H.piv, staticLabel(0.16, 0.035, [{ t: 'MATÉRIEL DE SECOURS' }], '#f4f1e8', '#222', 300), f - s * 0.0005, h - 0.075, 0); lb.rotation.y = -s * Math.PI / 2;
+  }
+  // Life line : petite trappe dans le plateau de la crédence, charnière côté paroi, se relève vers la paroi
+  const N = LL_NICHE, w = N.x1 - N.x0 - 0.006;
+  const L = makeHatch('h_ll', { pivot: [N.x1 - 0.003, 0.535, (N.z0 + N.z1) / 2], size: [w, 0.03, N.z1 - N.z0 - 0.006], off: [-w / 2, 0, 0], color: 0xcfc8bd, axis: 'z', ang: -1.62, name: 'Trappe de la life line' });
+  put(L.piv, box(0.016, 0.004, 0.09, M.dark), -w + 0.025, 0.0152, 0);
+  const ll = put(L.piv, staticLabel(0.11, 0.032, [{ t: 'LIFE LINE' }], '#f4f1e8', '#222', 240), -w / 2 + 0.01, 0.0156, 0); ll.rotation.set(-Math.PI / 2, 0, -Math.PI / 2);
+}
+const hatchShut = st => !!(st.def.hatch && HATCH[st.def.hatch] && !HATCH[st.def.hatch].open);
+const hatchLocked = st => !!(st.def.inHatch && hatchShut(st));
+function setHatch(H, open, ctrl) {
+  if (!H || H.open === open) return;
+  H.open = open;
+  if (typeof noise === 'function') { noise({ dur: 0.09, freq: open ? 520 : 380, q: 1.2, gain: 0.35 }); noise({ dur: 0.07, freq: 240, q: 0.8, gain: 0.25, delay: open ? 0.32 : 0.36 }); }
+  if (ctrl) haptic(ctrl, 0.5, 40);
+}
+function toggleHatch(H, ctrl) { setHatch(H, !H.open, ctrl); }
+function resetHatches() { for (const H of HATCHES) { H.open = false; H.t = 0; H.piv.rotation[H.axis] = 0; } }
+function hatchUpdate(dt) {
+  const now = performance.now();
+  for (const H of HATCHES) {
+    const tg = H.open ? 1 : 0;
+    if (H.t !== tg) { H.t = tg > H.t ? Math.min(1, H.t + dt / 0.45) : Math.max(0, H.t - dt / 0.45); const e = H.t * H.t * (3 - 2 * H.t); H.piv.rotation[H.axis] = H.ang * e; }
+    H.edges.visible = now - H.hlT < 150;
+  }
+}
+// Trappe visée par le rayon courant (souris ou manette), seulement dans l'avion
+function hatchRay() {
+  if (!game.running || !HATCHG.visible) return null;
+  const h = raycaster.intersectObjects(HATCHES.map(H => H.hit), false)[0];
+  if (h) h.object.userData.hatch.hlT = performance.now();
+  return h || null;
+}
+// Main posée sur une trappe (VR)
+function touchedHatch(ctrl, p) {
+  if (!game.running || !HATCHG.visible) return null;
+  let best = null, bd = TOUCH_MARGIN;
+  for (const H of HATCHES) { const d = _hb.setFromObject(H.door).distanceToPoint(p); if (d < bd) { bd = d; best = H; } }
+  return best ? { H: best, d: bd } : null;
+}
 bake(STATIC);
 {
   const PL = new THREE.Group(); scene.add(PL); OUTDOOR_AT.push(PL);
@@ -1904,6 +2083,7 @@ const game = { mode: 'learn', nAnom: 3, dest: 'atelier', active: null, running: 
 const ctx = { temp: 20, date(exp) { return fmtMonth(exp ? addMonths(TODAY, -randInt(1, 8)) : addMonths(TODAY, randInt(4, 30))); } };
 
 function newGame(mode, nAnom, dest = game.dest) {
+  resetHatches(); hovHatch = null;
   game.dest = dest; game.active = stations.filter(s => s.zone === dest);
   game.mode = mode; game.nAnom = nAnom; game.answers = {}; game.running = true; game.t0 = performance.now(); game.results = null;
   ctx.temp = randInt(8, 30);
@@ -1922,12 +2102,14 @@ function newGame(mode, nAnom, dest = game.dest) {
 }
 
 function availActions(st) {
+  if (hatchShut(st) && !st.held) return ['trappe'];
   const b = st.b, A = [];
   if (b.take) {
     if (st.held) { (b.actions || []).forEach(a => { if (['secouer', 'allumer', 'ouvrir', 'purge', 'etanch'].includes(a)) A.push(a); }); A.push('reposer'); }
     else { A.push('prendre'); A.push('arrimage'); }
   }
   (b.actions || []).forEach(a => { if (a === 'emer' || a === 'ptt' || a.startsWith('sw_') || ((a === 'palper' || a === 'tirer') && !renderer.xr.isPresenting)) A.push(a); });
+  if (st.def.hatch && !st.held) A.push('trappe_f');
   return A;
 }
 
@@ -1968,6 +2150,7 @@ function doAction(a) {
       fb = loose ? "L'objet bouge dans son support." : "L'objet est bien maintenu.";
     }
   }
+  else if (a === 'trappe' || a === 'trappe_f') { setHatch(HATCH[st.def.hatch], a === 'trappe', ins.ctrl); fb = a === 'trappe' ? 'Trappe ouverte : le matériel rangé derrière est accessible.' : 'Trappe refermée.'; }
   else if (a === 'ouvrir') { SFX.hiss(0.7); fb = 'Bouteille ouverte puis refermée.'; }
   else if (a === 'purge') { SFX.hiss(0.4); fb = 'Tuyau de raccord vidé (bouton vert).'; }
   else if (a === 'etanch') { SFX.hiss(0.3); fb = st.defect === 'etanch' ? 'Le masque ne reste pas plaqué : fuite.' : "Le masque reste plaqué : étanchéité correcte."; }
@@ -2648,6 +2831,7 @@ const keys = new Set();
 addEventListener('keydown', e => {
   keys.add(e.code);
   if (e.code === 'KeyE' && hovered && game.running && !game.inspecting && !renderer.xr.isPresenting) openInspect(hovered);
+  else if (e.code === 'KeyE' && hovHatch && game.running && !game.inspecting && !renderer.xr.isPresenting) toggleHatch(hovHatch);
   if (e.code === 'Escape' && game.inspecting && !game.inspecting.vr) closeInspect();
   if (e.code === 'KeyC' && !renderer.xr.isPresenting) toggleCrouch();
 });
@@ -2684,7 +2868,7 @@ function endPointer(e) {
     const ndc = new THREE.Vector2(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
     rig.updateMatrixWorld(true); raycaster.setFromCamera(ndc, camera); raycaster.far = 3;
     const h = pickStationHit(raycaster.intersectObjects((game.active || stations).map(s => s.hit), false));
-    if (h) openInspect(h.object.userData.station);
+    if (h) { if (h.object.userData.hatch) { toggleHatch(h.object.userData.hatch); if (game.mode === 'tour') tourRefresh(); } else openInspect(h.object.userData.station); }
   }
 }
 cvs.addEventListener('pointerup', endPointer);
@@ -2735,10 +2919,11 @@ function updateDesktop(dt) {
   if (game.running && !game.inspecting && !IS_TOUCH && mouseIn && ptr.id === null) {
     rig.updateMatrixWorld(true); raycaster.setFromCamera(mouse, camera); raycaster.far = 3;
     const h = pickStationHit(raycaster.intersectObjects((game.active || stations).map(s => s.hit), false));
-    setHoverStation(h ? h.object.userData.station : null);
-  } else if (!game.inspecting) setHoverStation(null);
+    setHoverStation(h ? h.object.userData.station || null : null); hovHatch = h && h.object.userData.hatch || null;
+  } else { hovHatch = null; if (!game.inspecting) setHoverStation(null); }
   if (game.running && !game.inspecting) {
-    if (game.mode === 'tour') hint = hovered ? `Clic ou E : découvrir « ${hovered.def.name} »` : 'Suis le repère vert jusqu’au prochain équipement';
+    if (hovHatch) hint = `Clic ou E : ${hovHatch.open ? 'refermer' : 'ouvrir'} la trappe`;
+    else if (game.mode === 'tour') hint = hovered ? `Clic ou E : découvrir « ${hovered.def.name} »` : 'Suis le repère vert jusqu’au prochain équipement';
     else if (game.mode === 'loc') hint = loc.msg || (hovered ? 'Clic ou E : désigner cet emplacement' : locHeadline());
     else if (game.dest === 'feu') hint = F.msg || (hovered ? `Clic ou E : agir sur « ${hovered.def.name} »` : (F.tool ? (F.tool.pinOut ? 'Maintiens Espace (ou le bouton) pour percuter, vise la base du feu' : 'G : retirer la goupille') : 'Clique sur un équipement, la porte ou l’interphone'));
     else if (hovered) hint = `Clic ou E : contrôler « ${hovered.def.name} »`;
@@ -2860,13 +3045,17 @@ function onSelect(ctrl) {
   if (fireOn() && F.tool && F.tool.ctrl === ctrl) { F.spray = true; return; }
   if (holdingCtrl(ctrl)) { const st = game.inspecting.st; if (st.b.actions && st.b.actions.includes('allumer')) doAction('allumer'); return; }
   if (ctrl.userData.touchSt && touchUse(ctrl)) return;
+  if (touchHatchUse(ctrl)) return;
+  if (h && h.obj.userData.hatch && game.running && !holdingCtrl(ctrl)) { toggleHatch(h.obj.userData.hatch, ctrl); if (game.mode === 'tour') tourRefresh(); return; }
   if (h && h.obj.userData.station && game.running && !game.inspecting) openInspect(h.obj.userData.station, ctrl);
 }
 function onSqueeze(ctrl) {
   audio();
   if (fireOn() && F.tool && F.tool.ctrl === ctrl) { firePin(); fireUI(); return; }
   if (ctrl.userData.touchSt && touchGrab(ctrl)) return;
+  if (touchHatchUse(ctrl)) return;
   const h = ctrl.userData.hover;
+  if (h && h.obj.userData.hatch && game.running && !holdingCtrl(ctrl)) { toggleHatch(h.obj.userData.hatch, ctrl); return; }
   if (h && h.obj.userData.station && game.running && !game.inspecting) {
     const st = h.obj.userData.station; openInspect(st, ctrl);
     if (st.b.take && st.item.visible) { doAction('prendre'); ctrl.userData.grabbed = st; }
@@ -2882,7 +3071,7 @@ function snapTurn(a) {
 function vrTargets() {
   const t = [];
   for (const p of PANELS) if (p.mesh.visible && p.mesh.parent && p.buttons.length) t.push(p.mesh);
-  if (game.running && !game.inspecting && !bigPanel.mesh.visible) for (const s of (game.active || stations)) t.push(s.hit);
+  if (game.running && !game.inspecting && !bigPanel.mesh.visible) for (const s of (game.active || stations)) if (!hatchLocked(s)) t.push(s.hit);
   return t;
 }
 const _p = new THREE.Vector3(), _h = new THREE.Vector3();
@@ -3062,7 +3251,7 @@ renderer.setAnimationLoop(() => {
   }
   if (xr) { vrFrames++; if (vrFrames === 3) onVRReady(); updateVR(dt); }
   else updateDesktop(dt);
-  rig.updateMatrixWorld(true); camera.getWorldPosition(_zh); zoneCull(_zh); updateModes(); fireUpdate(dt);
+  rig.updateMatrixWorld(true); camera.getWorldPosition(_zh); zoneCull(_zh); updateModes(); fireUpdate(dt); hatchUpdate(dt);
   hudT += dt; if (hudT > 0.25) { hudT = 0; updateHUD(); }
   if (!xr && game.inspecting && !game.inspecting.vr && game.inspecting.st.held) {
     rig.updateMatrixWorld(true);
@@ -3239,7 +3428,7 @@ function tourStart() {
   Object.assign(tour, { list: L, i: 0, seen: new Set() });
   tourShow();
 }
-function tourHeadline() { const t = tourTarget(); return t ? `Visite guidée ${tour.i + 1}/${tour.list.length} : ${t.def.name}` : 'Visite terminée'; }
+function tourHeadline() { const t = tourTarget(); return t ? `Visite guidée ${tour.i + 1}/${tour.list.length} : ${t.def.name}${hatchShut(t) ? ' (ouvre la trappe)' : ''}` : 'Visite terminée'; }
 function tourShow() {
   const t = tourTarget();
   if (t && game.running && game.mode === 'tour') showBeacon(t, 0x5fd38d, 1e9); else beacon.visible = false;
@@ -3293,12 +3482,15 @@ const boxVol = b => { b.getSize(_ps); return _ps.x * _ps.y * _ps.z; };
 function pickStationHit(hits) {
   let best = null;
   for (const h of hits) {
-    const st = h.object.userData.station; if (!st) continue;
+    const st = h.object.userData.station; if (!st || hatchLocked(st)) continue;
     if (!best) { best = h; continue; }
     if (h.distance > best.distance + 1) break;
     const bb = hitBox(best.object.userData.station), hb = hitBox(st);
     if (bb.containsPoint(hb.getCenter(_pv)) && boxVol(hb) < boxVol(bb)) best = h;
   }
+  // Une trappe devant (ou à la place) de l'équipement visé : c'est elle qu'on actionne
+  const hh = hatchRay();
+  if (hh && (!best || hh.distance < best.distance - 0.005)) return hh;
   return best;
 }
 
@@ -3311,7 +3503,7 @@ function touchedStation(ctrl) {
   u.grip.localToWorld(_tp.set(FIST_C.x * (u.handedness === 'left' ? -1 : 1), FIST_C.y, FIST_C.z));
   let best = null, bv = 1e9;
   for (const st of (game.active || stations)) {
-    if (st.held || !st.group.visible || (st.host && st.host.held)) continue;
+    if (st.held || !st.group.visible || (st.host && st.host.held) || hatchLocked(st)) continue;
     const b = hitBox(st); if (b.distanceToPoint(_tp) > TOUCH_MARGIN) continue;
     const v = boxVol(b); if (v < bv) { bv = v; best = st; }
   }
@@ -3320,11 +3512,24 @@ function touchedStation(ctrl) {
 function vrTouch() {
   let any = null;
   for (const ctrl of controllers) {
-    const u = ctrl.userData, t = touchedStation(ctrl);
+    const u = ctrl.userData; let t = touchedStation(ctrl), th = null;
+    // Trappe sous la main : prioritaire si elle est plus proche que l'équipement touché
+    if (u.connected && !holdingCtrl(ctrl) && !(F.tool && F.tool.ctrl === ctrl)) {
+      u.grip.localToWorld(_tp.set(FIST_C.x * (u.handedness === 'left' ? -1 : 1), FIST_C.y, FIST_C.z));
+      const r = touchedHatch(ctrl, _tp);
+      // trappe fermée : prioritaire si plus proche ; trappe ouverte : l'équipement rangé derrière passe d'abord
+      if (r && (!t || (!r.H.open && r.d < hitBox(t).distanceToPoint(_tp)))) { th = r.H; t = null; }
+    }
+    if (th !== u.touchHatch) { u.touchHatch = th; if (th) haptic(ctrl, 0.25, 22); }
+    if (th) th.hlT = performance.now();
     if (t !== u.touchSt) { u.touchSt = t; if (t) haptic(ctrl, 0.25, 22); }
     if (t && !any) any = t;
   }
   return any;
+}
+function touchHatchUse(ctrl) {
+  const H = ctrl.userData.touchHatch; if (!H || ctrl.userData.touchSt || !game.running || holdingCtrl(ctrl)) return false;
+  toggleHatch(H, ctrl); if (game.mode === 'tour') tourRefresh(); return true;
 }
 function touchUse(ctrl) {
   const st = ctrl.userData.touchSt; if (!st || !game.running) return false;
@@ -3334,6 +3539,7 @@ function touchUse(ctrl) {
   if (!game.inspecting) openInspect(st, ctrl);
   const I = game.inspecting; if (!I || I.st !== st) return true;
   I.ctrl = ctrl;
+  if (hatchShut(st)) return true;
   const a = st.b.touchAction || (st.b.take && st.item.visible && !st.held ? 'arrimage' : null);
   if (a) doAction(a);
   return true;
@@ -3349,6 +3555,7 @@ function touchGrab(ctrl) {
   if (!game.inspecting) openInspect(st, ctrl);
   const I = game.inspecting; if (!I || I.st !== st) return true;
   I.ctrl = ctrl;
+  if (hatchShut(st)) return true;
   if (st.b.gripAction) { doAction(st.b.gripAction); return true; }
   if (st.b.take && st.item.visible && !st.held) { doAction('prendre'); ctrl.userData.grabbed = st; }
   return true;
@@ -3365,7 +3572,7 @@ newGame('learn', 0); game.running = false;
 $('loading').style.display = 'none';
 showMenu();
 window.__setView = (y, p) => { yaw = y; pitch = p; };
-window.__cabine = { game, loc, F, stations, rig, camera, renderer, newGame, openInspect, answer, endGame, controllers, walkable, heightAt, inspectPanel, bigPanel, wristPanel, doAction, emer, SOLIDS, ctx };
+window.__cabine = { THREE, HATCH, HATCHES, setHatch, hatchLocked, availActions, hovHatch: () => hovHatch, game, loc, F, stations, rig, camera, renderer, newGame, openInspect, answer, endGame, controllers, walkable, heightAt, inspectPanel, bigPanel, wristPanel, doAction, emer, SOLIDS, ctx };
 </script>
 </body>
 </html>
