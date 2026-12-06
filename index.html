@@ -88,7 +88,7 @@
 <div id="loading">Chargement de la cabine...</div>
 
 <div id="start" class="overlay" style="display:none"><div class="card menu">
-  <div class="mhead"><h1>Cabine VR</h1><span class="small">Prototype de formation PNC - version du 06/12/2026 11h00</span></div>
+  <div class="mhead"><h1>Cabine VR</h1><span class="small">Prototype de formation PNC - version du 06/12/2026 11h29</span></div>
   <p class="lead">Choisis une activité, puis lance-la sur cet écran ou dans le casque.</p>
   <div id="catalog"></div>
   <details class="cmd"><summary>Commandes</summary><p id="ctrlDesc"></p></details>
@@ -354,7 +354,7 @@ const sun = new THREE.DirectionalLight(0xfff4e6, 1.1); sun.position.set(3, 8, 2)
 overlay.add(new THREE.HemisphereLight(0xffffff, 0x6f7783, 2.4));
 
 const C = { shell: 0xece8e1, trim: 0xd8d2c6, carpet: 0x3b404a, vinyl: 0x8a8f96, leather: 0xe6d9c3, leatherD: 0xcbbb9f,
-  wood: 0xb08d64, woodD: 0x8a6a48, galley: 0xcdd1d6, dark: 0x2b2f36, cockpit: 0x3d4148, metal: 0xa4abb2 };
+  wood: 0xb08d64, woodD: 0x8a6a48, honey: 0xc4874c, honeyL: 0xcc9256, honeyD: 0x6e4524, galley: 0xcdd1d6, dark: 0x2b2f36, cockpit: 0x3d4148, metal: 0xa4abb2 };
 const M = { metal: matC(0xa4abb2), chrome: matP(0xd7dbdf, 90), dark: matC(0x2a2d31), black: matC(0x151515), rubber: matP(0x1b1b1b, 20),
   yellow: matC(0xf2c200), white: matC(0xf2f2f2), webbing: matC(0x23262b) };
 
@@ -468,7 +468,7 @@ function rrect(x0, x1, z0, z1, r, n = 8) {
 // Volume vertical de plan P (x, z) entre y0 et y1 ; holes : [[x, z, r], ...] (évier, vasque)
 function slab(P, y0, y1, col, holes = []) {
   const sh = new THREE.Shape(P.map(([x, z]) => new THREE.Vector2(x, -z)));
-  for (const [hx, hz, hr] of holes) { const pa = new THREE.Path(); pa.absarc(hx, -hz, hr, 0, Math.PI * 2, false); sh.holes.push(pa); }
+  for (const [hx, hz, hr, hr2] of holes) { const pa = new THREE.Path(); pa.absellipse(hx, -hz, hr, hr2 || hr, 0, Math.PI * 2, false); sh.holes.push(pa); }
   const g = new THREE.ExtrudeGeometry(sh, { depth: y1 - y0, bevelEnabled: false, curveSegments: 24 }); g.rotateX(-Math.PI / 2);
   const m = new THREE.Mesh(g, typeof col === 'number' ? matC(col) : col); m.position.y = y0; STATIC.add(m);
   return m;
@@ -1103,11 +1103,13 @@ function buildCabin() {
     sidePanel(1, 0.38, 1.84, 0.84, 0.03, wc); sidePanel(1, 0.38, 1.84, 1.58, 0.03, wc);
     SOLIDS.push([0.37, 1.2, 0.84, 0.87], [0.37, 1.2, 1.58, 1.61]);
     lavFit(1, 0.39, 0.87, 1.58, 'avant');
+    // face couloir habillée du bois du galley, dans la continuité des meubles
+    bx(0.362, 0.37, 0, 1.84, 0.84, F.dz0, C.honey); bx(0.362, 0.37, 0, 1.84, F.dz1, 1.61, C.honey); bx(0.362, 0.37, F.top, 1.84, F.dz0, F.dz1, C.honey);
   }
   // Armoire haute à gauche (face au galley) : du plancher au plafond, épouse la paroi ; tiroirs en bas, portes au-dessus, poignées rondes encastrées
   {
-    sidePanel(-1, 0.55, 1.8, 1.5, 0.99, C.wood); SOLIDS.push([-1.2, -0.55, 1.5, 2.49]);
-    const gr = 0x6e5638, hdl = (x, y, z, ry) => { const h = cyl(0.02, 0.02, 0.008, M.chrome, 16); h.rotation.set(0, ry, Math.PI / 2); h.position.set(x, y, z); STATIC.add(h); };
+    sidePanel(-1, 0.55, 1.8, 1.5, 0.99, C.honey); SOLIDS.push([-1.2, -0.55, 1.5, 2.49]);
+    const gr = C.honeyD, hdl = (x, y, z, ry) => { const h = cyl(0.02, 0.02, 0.008, M.chrome, 16); h.rotation.set(0, ry, Math.PI / 2); h.position.set(x, y, z); STATIC.add(h); };
     for (const y of [0.3, 0.6, 1.0]) bx(-0.552, -0.546, y - 0.003, y + 0.003, 1.52, 2.47, gr);
     for (const z of [1.83, 2.16]) bx(-0.552, -0.546, 0.02, 1.0, z - 0.003, z + 0.003, gr);
     bx(-0.552, -0.546, 0.02, 1.76, 1.995, 2.001, gr);
@@ -1115,43 +1117,79 @@ function buildCabin() {
     for (const y of [0.55, 1.15]) hdl(-0.8, y, 1.497, Math.PI / 2);
     bx(-1.0, -0.62, 0.98, 1.38, 1.496, 1.5, gr);
   }
-  // Galley à droite (photos) : meuble bas à façade de tiroirs, angle avant arrondi, évier rond inox, mitigeur col de cygne ;
-  // crédence ; meuble haut à avant galbé, éclairage sous le meuble
+  // Galley à droite (photos) : placage bois miel. Vers l'avant, le meuble bas comme le meuble haut se renflent vers le couloir et
+  // viennent mourir, tangents, sur la face couloir des toilettes avant (x = 0,37) : la cloison arrière des toilettes ne se voit plus.
+  // Meuble bas à tiroirs (colonne avant bombée), plan clair, évier ovale inox, mitigeur col de cygne haut ; crédence bois éclairée
+  // par le dessous des meubles hauts ; meuble haut avant bombé jusqu'au plafond, puis deux portes
   {
-    const cab = C.wood, gr = 0x6e5638, SK = [0.8, 1.86, 0.13], Rg = 0.22;
-    slab(rrect(0.5, 1.12, 1.63, 2.49, [Rg, 0, 0, 0]), 0, 0.92, cab, [SK]); SOLIDS.push([0.48, 1.2, 1.61, 2.49]);
-    slab(rrect(0.48, 1.12, 1.612, 2.49, [Rg + 0.02, 0, 0, 0]), 0.92, 0.955, 0xece6d8, [SK]);
-    for (const y of [0.28, 0.5, 0.71]) slab(rrect(0.497, 0.9, 1.627, 2.49, [Rg + 0.003, 0, 0, 0]), y - 0.003, y + 0.003, gr);
-    for (const z of [2.07, 2.28]) bx(0.496, 0.5, 0.03, 0.9, z - 0.003, z + 0.003, gr);
-    bx(0.5, 1.0, 0, 0.03, 1.66, 2.49, 0x3a3326);
+    const cab = C.honey, cabL = C.honeyL, gr = C.honeyD, ZF = 1.61, ZA = 2.49, XL = 0.37, SK = { x: 0.765, z: 1.97, rx: 0.12, rz: 0.2 };
+    const ceilY = x => { const ax = Math.abs(x); for (let i = 0; i < HALF.length - 1; i++) { const a = HALF[i], b = HALF[i + 1]; if (a.x !== b.x && (a.x - ax) * (b.x - ax) <= 0) { const y = a.y + (ax - a.x) / (b.x - a.x) * (b.y - a.y); if (y > 1.5) return y; } } return 1.88; };
     const hdl = (x, y, z, a) => { const h = cyl(0.02, 0.02, 0.008, M.chrome, 16); h.rotation.set(0, -a, Math.PI / 2); h.position.set(x, y, z); STATIC.add(h); };
-    for (const y of [0.17, 0.4, 0.61, 0.81]) {
-      for (const z of [2.17, 2.38]) hdl(0.497, y, z, Math.PI);
-      const a = 1.25 * Math.PI; hdl(0.72 + (Rg + 0.003) * Math.cos(a), y, 1.85 + (Rg + 0.003) * Math.sin(a), a);
-    }
-    basin(SK[0], SK[1], SK[2], 0.955);
-    const FM = M.chrome;
-    put(STATIC, cyl(0.022, 0.024, 0.03, FM, 14), 1.0, 0.97, SK[1]);
-    put(STATIC, cyl(0.011, 0.011, 0.22, FM, 10), 1.0, 1.065, SK[1]);
-    const arc = new THREE.Mesh(new THREE.TorusGeometry(0.085, 0.011, 8, 18, Math.PI), FM); arc.position.set(0.915, 1.175, SK[1]); STATIC.add(arc);
-    put(STATIC, cyl(0.011, 0.009, 0.05, FM, 10), 0.83, 1.15, SK[1]);
-    put(STATIC, box(0.06, 0.012, 0.014, FM), 0.985, 1.0, SK[1] + 0.04);
-    bx(1.06, 1.1, 0.955, 1.32, 1.63, 2.49, cab);
-    // meuble haut
-    slab(rrect(0.74, 0.98, 1.63, 2.49, [0.2, 0, 0, 0]), 1.32, 1.72, cab);
-    bx(0.98, 1.12, 1.3, 1.34, 1.63, 2.49, cab);
-    bx(0.76, 0.96, 1.314, 1.319, 1.72, 2.45, 0xfff3dc, { basic: true });
-    for (const z of [2.07, 2.28]) bx(0.736, 0.74, 1.34, 1.7, z - 0.003, z + 0.003, gr);
-    slab(rrect(0.737, 0.9, 1.627, 2.49, [0.203, 0, 0, 0]), 1.52, 1.526, gr);
-    for (const z of [2.17, 2.38]) hdl(0.737, 1.42, z, Math.PI);
-    { const a = 1.25 * Math.PI; hdl(0.94 + 0.203 * Math.cos(a), 1.62, 1.83 + 0.203 * Math.sin(a), a); }
+    // Profil en plan, en S : partie bombée (rayon R) tangente à la face des toilettes en (XL, ZF), puis congé (rayon r2) qui rejoint
+    // sans cassure la face droite x = xf ; o = décalage vers le couloir (même centres : courbes parallèles)
+    const arcOf = (xf, R, r2, o = 0) => {
+      const c1x = XL + R, c2x = xf - r2, c2z = ZF + Math.sqrt((R + r2) ** 2 - (c1x - c2x) ** 2), tt = Math.acos((c1x - c2x) / (R + r2)), pts = [];
+      for (let k = 0; k <= 16; k++) { const t = tt * k / 16; pts.push([c1x - (R + o) * Math.cos(t), ZF + (R + o) * Math.sin(t)]); }
+      for (let k = 1; k <= 8; k++) { const f = -tt + tt * k / 8; pts.push([c2x + (r2 - o) * Math.cos(f), c2z + (r2 - o) * Math.sin(f)]); }
+      return { pts, tt, zt: c2z, at: (t, oo = o) => [c1x - (R + oo) * Math.cos(t), ZF + (R + oo) * Math.sin(t)] }; };
+    const plan = (xf, R, r2, o, xw = 1.12, onlyArc = false) => { const A = arcOf(xf, R, r2, o), P = [[xw, ZF], ...A.pts];
+      if (onlyArc) P.push([xw, A.zt]); else P.push([xf - o, ZA], [xw, ZA]);
+      return P; };
+    const RL = 0.45, R2L = 0.15, XB = 0.5, LA = arcOf(XB, RL, R2L);
+    // meuble bas : plinthe en retrait, caisson, façades de tiroirs, joints, poignées rondes chromées
+    const SKH = [[SK.x, SK.z, SK.rx + 0.01, SK.rz + 0.01]];
+    slab(plan(XB, RL, R2L, -0.03), 0, 0.06, gr);
+    slab(plan(XB, RL, R2L, 0), 0.06, 0.92, cab, SKH);
+    slab(plan(XB, RL, R2L, 0.003, 0.97), 0.075, 0.905, cabL, SKH);
+    for (const y of [0.3, 0.52, 0.72]) slab(plan(XB, RL, R2L, 0.006, 0.9), y - 0.004, y + 0.004, gr);
+    const zc2 = (LA.zt + ZA) / 2;
+    bx(XB - 0.007, XB, 0.075, 0.905, LA.zt - 0.004, LA.zt + 0.004, gr); bx(XB - 0.007, XB, 0.075, 0.905, zc2 - 0.004, zc2 + 0.004, gr);
+    { const t = LA.tt * 0.5, [x, z] = LA.at(t, 0.006);
+      for (const y of [0.19, 0.41, 0.62, 0.82]) { hdl(x, y, z, Math.PI - t); for (const zz of [(LA.zt + zc2) / 2, (zc2 + ZA) / 2]) hdl(XB - 0.006, y, zz, Math.PI); } }
+    { const C2 = arcOf(XB, RL, R2L, 0.02); for (let k = 0; k < 4; k++) { const za = ZF + (C2.zt - ZF) * k / 4, zb = ZF + (C2.zt - ZF) * (k + 1) / 4; let mx = 9;
+        for (const [x, z] of C2.pts) if (z >= za - 1e-6 && z <= zb + 1e-6) mx = Math.min(mx, x); SOLIDS.push([mx, 1.2, za, zb]); }
+      SOLIDS.push([XB - 0.02, 1.2, C2.zt, ZA]); }
+    // plan de travail clair (nez de 2 cm), évier ovale
+    const top = slab(plan(XB, RL, R2L, 0.02), 0.92, 0.955, 0xe3d8c4, [[SK.x, SK.z, SK.rx, SK.rz]]);
+    { const bm = new THREE.MeshLambertMaterial({ color: 0xb4bbc2, side: THREE.DoubleSide }), g = new THREE.Group(); g.position.set(SK.x, 0.955, SK.z); g.scale.set(SK.rx, 1, SK.rz); STATIC.add(g);
+      const w = new THREE.Mesh(new THREE.CylinderGeometry(1, 0.78, 0.13, 32, 1, true), bm); w.position.y = -0.065; g.add(w);
+      const b = new THREE.Mesh(new THREE.CircleGeometry(0.78, 32), matC(0xa3aab1)); b.rotation.x = -Math.PI / 2; b.position.y = -0.129; g.add(b);
+      const rim = new THREE.Mesh(new THREE.RingGeometry(0.99, 1.07, 32), matC(0xc9ced3)); rim.rotation.x = -Math.PI / 2; rim.position.y = 0.001; g.add(rim);
+      const d = new THREE.Mesh(new THREE.CircleGeometry(0.022, 16), matC(0x6d737a)); d.rotation.x = -Math.PI / 2; d.position.set(SK.x, 0.827, SK.z); STATIC.add(d); }
+    // mitigeur col de cygne haut, monté sur le plan derrière l'évier
+    const FM = M.chrome, fx = 1.005, fr = 0.09, fh = 0.19;
+    put(STATIC, cyl(0.024, 0.026, 0.03, FM, 14), fx, 0.97, SK.z);
+    put(STATIC, cyl(0.012, 0.012, fh, FM, 10), fx, 0.985 + fh / 2, SK.z);
+    const arc = new THREE.Mesh(new THREE.TorusGeometry(fr, 0.012, 8, 20, Math.PI), FM); arc.position.set(fx - fr, 0.985 + fh, SK.z); STATIC.add(arc);
+    put(STATIC, cyl(0.012, 0.01, 0.05, FM, 10), fx - 2 * fr, 0.96 + fh, SK.z);
+    put(STATIC, box(0.012, 0.012, 0.07, FM), fx + 0.005, 1.03, SK.z + 0.035);
+    // crédence bois, joue avant (contre les toilettes), prises et interrupteurs, lumière portée des réglettes
+    bx(1.055, 1.12, 0.955, 1.3, ZF, ZA, cab); bx(XL, 1.12, 0.955, 1.3, ZF, ZF + 0.006, cab);
+    bx(1.051, 1.056, 1.08, 1.15, 1.7, 1.755, 0x8e9399); bx(1.051, 1.056, 1.17, 1.22, 1.7, 1.755, 0x8e9399);
+    { const L = canvasTex(8, 64), gg = L.ctx, gd = gg.createLinearGradient(0, 0, 0, 64); gd.addColorStop(0, 'rgba(255,236,200,0.85)'); gd.addColorStop(1, 'rgba(255,236,200,0)');
+      gg.fillStyle = gd; gg.fillRect(0, 0, 8, 64); L.tex.needsUpdate = true;
+      const wash = new THREE.Mesh(new THREE.PlaneGeometry(ZA - ZF - 0.04, 0.32), new THREE.MeshBasicMaterial({ map: L.tex, transparent: true, depthWrite: false }));
+      wash.position.set(1.0535, 1.135, (ZF + ZA) / 2); wash.rotation.y = -Math.PI / 2; STATIC.add(wash); }
+    // meuble haut : tranches qui suivent la coque (le dos se perd derrière la paroi), jusqu'au plafond
+    const XU = 0.76, RU = 0.4, R2U = 0.1, UA = arcOf(XU, RU, R2U), YU = 1.3;
+    { const yt = ceilY(XL) + 0.004, n = 6;
+      for (let k = 0; k < n; k++) { const ya = YU + (yt - YU) * k / n, yb = YU + (yt - YU) * (k + 1) / n; slab(plan(XU, RU, R2U, 0, Math.min(1.12, outerX(yb) - 0.03)), ya, yb, cab); } }
+    slab(plan(XU, RU, R2U, -0.015, 1.04), YU - 0.004, YU - 0.001, new THREE.MeshBasicMaterial({ color: 0xfff1d6 }));
+    // partie bombée : deux abattants superposés (joint horizontal), verrou rond ; joint vertical au raccord avec les portes
+    slab(plan(XU, RU, R2U, 0.004, 1.0, true), 1.556, 1.564, gr);
+    bx(XU - 0.006, XU, YU + 0.005, 1.78, UA.zt - 0.004, UA.zt + 0.004, gr);
+    { const t = UA.tt * 0.55, [x, z] = UA.at(t, 0.004); hdl(x, 1.47, z, Math.PI - t); }
+    // partie droite : deux portes, verrous ronds en bas
+    const zu = (UA.zt + ZA) / 2;
+    bx(XU - 0.006, XU, YU + 0.005, 1.78, zu - 0.004, zu + 0.004, gr);
+    for (const z of [zu - 0.06, zu + 0.06]) hdl(XU - 0.004, YU + 0.045, z, Math.PI);
   }
 
   // --- Salon avant : club 4 fauteuils (1 à 4) + 2 tablettes ---
   chair(-0.73, 2.95, 'aft', 0.58); chair(0.73, 2.95, 'aft', 0.58);
   chair(0.73, 3.88, 'fwd', 0.58); chair(-0.73, 3.88, 'fwd', 0.58);
   // Cloison entre galley et salon avant : une partie de chaque côté du rideau
-  partition(2.49, 0.04, 0.5, 1.82, C.shell);
+  partition(2.49, 0.04, 0.5, 1.82, C.honey);
   table(-0.73, 3.42, 0.5, 0.4); table(0.73, 3.42, 0.5, 0.4);
   // --- Salon central : club gauche (5 à 8), crédence droite sous l'issue d'aile ---
   chair(-0.82, 4.70, 'aft', 0.48); chair(-0.32, 4.70, 'aft', 0.48);
@@ -2295,7 +2333,7 @@ function makeCurtain(id, o) {
     put(g, box(0.02, 0.03, 0.03, M.chrome), 0, 0, 0); put(g, box(0.12, 0.018, 0.022, M.chrome), 0.05, 0, 0); };
   // Toilettes avant : charnière côté arrière de la baie, la porte s'ouvre vers le vestibule
   const F = FWD_LAV, wf = F.dz1 - F.dz0 - 0.006;
-  const d1 = makeHatch('d_lav_av', { kind: 'porte', pivot: [0.366, 0, F.dz1 - 0.003], size: [0.018, F.top - 0.04, wf], off: [0, (F.top - 0.04) / 2 + 0.02, -wf / 2], color: doorC, axis: 'y', ang: 1.6, block: true, dur: 0.6, name: 'Porte des toilettes avant' });
+  const d1 = makeHatch('d_lav_av', { kind: 'porte', pivot: [0.366, 0, F.dz1 - 0.003], size: [0.018, F.top - 0.04, wf], off: [0, (F.top - 0.04) / 2 + 0.02, -wf / 2], color: C.honey, axis: 'y', ang: 1.6, block: true, dur: 0.6, name: 'Porte des toilettes avant' });
   for (const sx of [-1, 1]) handle(d1, sx * 0.012, 0.95, -wf + 0.06, sx < 0 ? Math.PI / 2 : -Math.PI / 2);
   // Toilettes arrière : charnière à gauche de la baie, la porte s'ouvre vers l'arrière (dans les toilettes)
   const A = AFT_LAV, wa = 2 * A.half - 0.006;
