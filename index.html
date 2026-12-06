@@ -88,7 +88,7 @@
 <div id="loading">Chargement de la cabine...</div>
 
 <div id="start" class="overlay" style="display:none"><div class="card menu">
-  <div class="mhead"><h1>Cabine VR</h1><span class="small">Prototype de formation PNC - version du 05/12/2026 19h15</span></div>
+  <div class="mhead"><h1>Cabine VR</h1><span class="small">Prototype de formation PNC - version du 06/12/2026 11h00</span></div>
   <p class="lead">Choisis une activité, puis lance-la sur cet écran ou dans le casque.</p>
   <div id="catalog"></div>
   <details class="cmd"><summary>Commandes</summary><p id="ctrlDesc"></p></details>
@@ -425,11 +425,11 @@ function sidePanel(side, xIn, yTop, z, thick, color) {
 }
 
 /* Hublots (cabine) et fenêtres latérales du cockpit */
-const WINDOWS = [];
+const WINDOWS = [], EXIT_WIN = {}, PANES_X = [];
 for (let i = 0; i < 12; i++) {
   const z = 2.75 + i * 0.565;
   WINDOWS.push({ side: -1, z, y: 1.12, a: 0.15, b: 0.19 });
-  if (z < 5.05 || z > 6.0) WINDOWS.push({ side: 1, z, y: 1.12, a: 0.15, b: 0.19 });
+  WINDOWS.push({ side: 1, z, y: 1.12, a: 0.15, b: 0.19, exitWin: z > 5.05 && z < 6.0 });   // l'issue d'aile garde son hublot dans l'alignement
 }
 // Cockpit : vraies vitres latérales (grande vitre, coulissante côté gauche, puis vitre arrière), contour (z, y) sur la paroi
 // Montants inclinés vers l'arrière (même inclinaison que le pare-brise) ; la vitre arrière se termine en pointe vers l'arrière.
@@ -575,7 +575,7 @@ function buildShell() {
   const sky = canvasTex(64, 128), sc = sky.ctx, gr = sc.createLinearGradient(0, 0, 0, 128);
   gr.addColorStop(0, '#7fb2e6'); gr.addColorStop(0.55, '#cfe3f5'); gr.addColorStop(1, '#eef3f7');
   sc.fillStyle = gr; sc.fillRect(0, 0, 64, 128); sky.tex.needsUpdate = true;
-  const paneMat = new THREE.MeshBasicMaterial({ map: sky.tex }); const PANES = new THREE.Group(); scene.add(PANES); OUTDOOR.push(PANES);
+  const paneMat = new THREE.MeshBasicMaterial({ map: sky.tex }); Object.assign(EXIT_WIN, { ringGeo, disc, paneMat }); EXIT_WIN.add = m => PANES.add(m); const PANES = new THREE.Group(); scene.add(PANES); OUTDOOR.push(PANES);
   const frameM = new THREE.MeshLambertMaterial({ color: 0x33373d, side: THREE.DoubleSide }), revealM = new THREE.MeshLambertMaterial({ color: 0x24272c, side: THREE.DoubleSide });
   const paneM2 = new THREE.MeshBasicMaterial({ map: sky.tex, side: THREE.DoubleSide });
   for (const w of WINDOWS) {
@@ -591,6 +591,7 @@ function buildShell() {
       STATIC.add(new THREE.Mesh(rg, revealM));
       continue;
     }
+    if (w.exitWin) { EXIT_WIN.w = w; continue; }   // habillage propre au panneau de l'issue (salon central)
     const ry = w.side > 0 ? -Math.PI / 2 : Math.PI / 2;
     const m = new THREE.Mesh(ringGeo, matC(C.trim)); m.scale.set(w.a, w.b, 1);
     m.position.set(w.side * (wallX(w.y) - 0.012), w.y, w.z); m.rotation.y = ry; STATIC.add(m);
@@ -629,7 +630,7 @@ for (let z = 2.6; z < 33.6; z += 0.53) if (A330_DOORS.every(d => Math.abs(z - d)
 const JETS = {
   F900: { k: 1, Z0: -1.9, Z1: 10.11, noseL: 2.75, noseP: 0.9, noseDrop: 0.6, nose2: true, tailL: 5.1, tailS: 0.22, tailRise: 0.95, belly: 0.58, zStep: 0.05,
     windows: () => WINDOWS,
-    doors: [{ side: -1, z0: 0.86, z1: 1.41, y0: -0.05, y1: 1.74, main: true }, { side: 1, z0: 5.22, z1: 5.86, y0: 0.53, y1: 1.43 }],
+    doors: [{ side: -1, z0: 0.86, z1: 1.41, y0: -0.05, y1: 1.74, main: true }, { side: 1, z0: 5.255, z1: 5.895, y0: 0.53, y1: 1.48 }],
     fin: [[11.93, 1.85], [14.43, 1.85], [14.87, 6.15], [13.73, 6.15]], finT: 0.22, finNum: { z: 13.9, y: 4.2, w: 0.95, h: 0.48 }, finTip: true,
     stab: { y: 3.3, plan: [[0, 12.54], [3.9, 14.76], [3.9, 15.56], [0, 14.57]], t: 0.09, dih: 0 },
     eng: [{ kind: 'rear', x: 1.7, y: 1.5, z: 10.9, s: 1, L: 1, py: [0.9, 1.3, 1.42, 1.56, 11.4, 12.9] }, { kind: 'center', z: 11.3, zi: 9.97, y: 2.36, L: 3.2 }],
@@ -734,7 +735,7 @@ function buildJet(P, idx, opt = {}) {
   // Contours de portes et d'issues (fermées), suivant la courbure du fuselage
   const frameC = 0x4d5560;
   for (const d of S.doors) {
-    if (d.main && opt.open) continue;
+    if (opt.open) continue;   // avion du joueur : porte principale articulée, issue d'aile dessinée (contour jaune)
     const segs = 6, bar = 0.03 * Math.max(1, k * 0.7);
     for (let i = 0; i < segs; i++) {
       const y0 = d.y0 + (d.y1 - d.y0) * i / segs, y1 = d.y0 + (d.y1 - d.y0) * (i + 1) / segs, xo = d.side * (Math.min(outerK(y0), outerK(y1)) + 0.016);
@@ -1168,10 +1169,22 @@ function buildCabin() {
   bx(0.62, N.x0, 0.52, 0.55, N.z0, N.z1, top); bx(N.x1, 1.12, 0.52, 0.55, N.z0, N.z1, top);
   SOLIDS.push([0.62, 1.2, 4.4, 6.40]);
   const hx = wallMin(0.55, 1.40) - 0.03;
-  bx(hx - 0.01, hx + 0.03, 0.53, 1.42, 5.22, 5.86, 0x777b80);
-  bx(hx - 0.03, hx + 0.01, 0.55, 1.40, 5.24, 5.84, C.trim);
-  bx(hx - 0.07, hx - 0.03, 1.27, 1.33, 5.4, 5.68, 0xc62828);
-  const hw = new THREE.Mesh(new THREE.CircleGeometry(0.12, 28), matB(0x9fc2e6)); hw.scale.y = 1.25; hw.position.set(hx - 0.032, 0.98, 5.54); hw.rotation.y = -Math.PI / 2; STATIC.add(hw);
+  {
+    const w = EXIT_WIN.w, zc = w.z, Z0 = zc - 0.3, Z1 = zc + 0.3, Y0 = 0.70, Y1 = 1.46, fc = 0x777b80;
+    bx(hx - 0.01, hx + 0.03, Y0 - 0.02, Y0, Z0 - 0.02, Z1 + 0.02, fc); bx(hx - 0.01, hx + 0.03, Y1, Y1 + 0.02, Z0 - 0.02, Z1 + 0.02, fc);
+    bx(hx - 0.01, hx + 0.03, Y0, Y1, Z0 - 0.02, Z0, fc); bx(hx - 0.01, hx + 0.03, Y0, Y1, Z1, Z1 + 0.02, fc);
+    // panneau d'habillage percé au droit du hublot (même ouverture que les autres hublots), tunnel jusqu'à la vitre
+    const ra = w.a * 0.84, rb = w.b * 0.84, sh = new THREE.Shape([[Z0, Y0], [Z1, Y0], [Z1, Y1], [Z0, Y1]].map(p => new THREE.Vector2(p[0], p[1])));
+    const ho = new THREE.Path(); ho.absellipse(zc, w.y, ra, rb, 0, Math.PI * 2, true); sh.holes.push(ho);
+    const pg = new THREE.ExtrudeGeometry(sh, { depth: 0.04, bevelEnabled: false, curveSegments: 28 }).rotateY(-Math.PI / 2).translate(hx + 0.01, 0, 0);
+    STATIC.add(new THREE.Mesh(pg, matC(C.shell)));
+    const xp = wallX(w.y) + 0.035, tl = xp - (hx - 0.03);
+    const tun = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, tl, 28, 1, true).rotateZ(Math.PI / 2).scale(1, rb, ra), new THREE.MeshLambertMaterial({ color: C.trim, side: THREE.DoubleSide }));
+    tun.position.set(hx - 0.03 + tl / 2, w.y, zc); STATIC.add(tun);
+    const ring = new THREE.Mesh(EXIT_WIN.ringGeo, matC(C.trim)); ring.scale.set(w.a, w.b, 1); ring.position.set(hx - 0.031, w.y, zc); ring.rotation.y = -Math.PI / 2; STATIC.add(ring);
+    const pane = new THREE.Mesh(EXIT_WIN.disc, EXIT_WIN.paneMat); pane.scale.set(w.a, w.b, 1); pane.position.set(xp, w.y, zc); pane.rotation.y = -Math.PI / 2; EXIT_WIN.add(pane);
+    bx(hx - 0.07, hx - 0.03, 1.395, 1.445, zc - 0.14, zc + 0.14, 0xc62828);
+  }
   // Cloison salon central / salon arrière
   partition(6.40, 0.09, 0.40, 1.78, C.wood);
   // --- Salon arrière : 2 banquettes de 3 places, pas de table ---
@@ -1347,9 +1360,9 @@ function setEmer(p) { emer.pos = p; emer.els.forEach((e, i) => e.setLit(p === 'O
   emerEl('exit', -0.70, 1.46, 0.842, 0, { name: 'EXIT porte' });
   emerEl('placard', -0.70, 1.335, 0.838, 0, { name: 'consignes d’ouverture de la porte', title: 'OUVERTURE PORTE' });
   // Issue d'aile : EXIT + consignes l'un sous l'autre au-dessus de l'issue
-  const ex = wallMin(1.42, 1.66) - 0.03;
-  emerEl('exit', ex, 1.6, 5.54, -Math.PI / 2, { name: 'EXIT issue d’aile' });
-  emerEl('placard', ex + 0.003, 1.475, 5.54, -Math.PI / 2, { name: 'consignes d’ouverture de l’issue', title: 'OUVERTURE ISSUE' });
+  const exz = EXIT_WIN.w.z;
+  emerEl('exit', wallMin(1.61, 1.73) - 0.03, 1.67, exz, -Math.PI / 2, { name: 'EXIT issue d’aile' });
+  emerEl('placard', wallMin(1.485, 1.605) - 0.03, 1.545, exz, -Math.PI / 2, { name: 'consignes d’ouverture de l’issue', title: 'OUVERTURE ISSUE' });
   // Cloison salon central / arrière : de part et d'autre de la paroi DROITE uniquement
   emerEl('exit', 0.75, 1.55, 6.382, Math.PI, { name: 'EXIT cloison droite (face avant)' });
   emerEl('exit', 0.75, 1.55, 6.508, 0, { name: 'EXIT cloison droite (face arrière)' });
@@ -1551,8 +1564,11 @@ function bGoggles() {
 }
 function bQdMask() {
   const o = mk(), F = o.fixture;
-  put(F, rbox(0.22, 0.18, 0.12, 0.012, matC(0x30353c)), 0, 0.09, 0);
-  put(F, box(0.18, 0.13, 0.005, matC(0x111111)), 0, 0.095, 0.061);
+  put(F, rbox(0.22, 0.18, 0.12, 0.012, matC(0x56666b)), 0, 0.09, 0);
+  put(F, box(0.18, 0.13, 0.005, matC(0x2b3134)), 0, 0.095, 0.061);
+  for (const x of [-0.085, 0.015]) put(F, rbox(0.022, 0.07, 0.012, 0.004, matC(0xc62828)), x, 0.1, 0.064);
+  put(F, staticLabel(0.02, 0.032, [{ t: 'N' }, { t: '100%' }], '#c62828', null, 80), -0.085, 0.1, 0.0705);
+  put(F, staticLabel(0.05, 0.018, [{ t: 'OXYGEN MASK' }], '#56666b', null, 160), 0.06, 0.13, 0.0625);
   put(F, cyl(0.03, 0.042, 0.04, matC(0xe8a020), 16), -0.035, 0.095, 0.06).rotation.x = Math.PI / 2;
   const hr = put(F, new THREE.Mesh(new THREE.TorusGeometry(0.035, 0.007, 8, 20), M.black), -0.035, 0.105, 0.05); hr.scale.set(1.2, 1, 1);
   put(F, cyl(0.012, 0.012, 0.012, matC(0xc62828), 12), 0.07, 0.05, 0.066).rotation.x = Math.PI / 2;
@@ -1572,7 +1588,7 @@ function bQdMask() {
 // Masque à pose rapide PNT : boîte de rangement posée sur le pupitre latéral, harnais rouge visible, PRESS TO TEST, voyant de débit
 function bQdMaskPnt() {
   const o = mk(), I = o.item, F = o.fixture;
-  put(F, rbox(0.2, 0.1, 0.14, 0.01, matC(0x30353c)), 0, 0.05, 0);
+  put(F, rbox(0.2, 0.1, 0.14, 0.01, matC(0x56666b)), 0, 0.05, 0);
   put(F, box(0.18, 0.004, 0.12, matC(0x15171a)), 0, 0.101, 0);
   put(F, box(0.18, 0.005, 0.003, matC(0x3a3f46)), 0, 0.103, 0);
   put(I, cyl(0.032, 0.04, 0.03, matC(0xe8a020), 16), -0.035, 0.112, 0);
@@ -1828,6 +1844,56 @@ function bEmerSwitch() {
     action(a) { if (!a.startsWith('sw_')) return ''; setEmer(a.slice(3)); drawSwitch(L, emer.pos); setLever(emer.pos); SFX.click(); return `Commande sur ${emer.pos}.`; } };
 }
 
+/* Circuit oxygène passagers : robinet altimétrique PAX OXYGEN (CLOSED / NORMAL / FIRST AID / OVERRIDE) */
+const O2SYS = { pos: 'NORMAL', boxes: [] };
+const O2MSG = { CLOSED: 'Robinet sur CLOSED : circuit passagers isolé, oxygène fourni uniquement à l’équipage.',
+  NORMAL: 'Robinet sur NORMAL : présentation automatique des masques si l’altitude cabine atteint 11 500 ± 500 ft.',
+  FIRSTAID: 'Robinet sur FIRST AID : oxygène aux prises des masques 1er secours (2 à 4 L/min) ; la présentation automatique reste active.',
+  OVERRIDE: 'Robinet sur OVERRIDE : ouverture forcée des boîtes à masques, oxygène quelle que soit l’altitude.' };
+function setO2(pos) {
+  O2SYS.pos = pos;
+  if (pos === 'OVERRIDE') O2SYS.boxes.forEach((H, i) => setTimeout(() => setHatch(H, true), 60 * i));
+}
+function bO2Sel() {
+  const o = mk(), F = o.fixture;
+  put(F, rbox(0.15, 0.13, 0.03, 0.006, matC(0x4a5056)), 0, 0.065, 0);
+  const L = canvasTex(300, 260), g = L.ctx, cx = 150, cy = 140;
+  g.fillStyle = '#3e444a'; g.fillRect(0, 0, 300, 260);
+  g.fillStyle = '#eef0f2'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = 'bold 25px sans-serif';
+  g.fillText('CLOSED', 54, 92); g.fillText('NORMAL', 140, 30); g.fillText('FIRST', 246, 48); g.fillText('AID', 254, 74); g.fillText("O'", 270, 116); g.fillText('RIDE', 262, 142);
+  g.font = 'bold 22px sans-serif'; g.fillText('PAX OXYGEN', 150, 240);
+  const ANG = { CLOSED: 1.12, NORMAL: 0.09, FIRSTAID: -0.91, OVERRIDE: -1.5 };
+  g.strokeStyle = '#eef0f2'; g.lineWidth = 4;
+  for (const a of Object.values(ANG)) { g.beginPath(); g.moveTo(cx - Math.sin(a) * 60, cy - Math.cos(a) * 60); g.lineTo(cx - Math.sin(a) * 72, cy - Math.cos(a) * 72); g.stroke(); }
+  g.fillStyle = '#15171a'; g.beginPath(); g.arc(264, 22, 12, 0, Math.PI * 2); g.fill();
+  L.tex.needsUpdate = true;
+  put(F, new THREE.Mesh(new THREE.PlaneGeometry(0.14, 0.12), new THREE.MeshBasicMaterial({ map: L.tex })), 0, 0.065, 0.0155);
+  const knob = new THREE.Group(); knob.position.set(0, 0.065 - 0.0046, 0.016); F.add(knob); o.keepF.add(knob); knob.userData.dyn = true;
+  const kb = cyl(0.024, 0.026, 0.016, matC(0x2c3035), 24); kb.rotation.x = Math.PI / 2; kb.position.z = 0.008; knob.add(kb);
+  const ptr = box(0.007, 0.03, 0.003, M.white); ptr.position.set(0, 0.008, 0.0175); knob.add(ptr);
+  const setK = () => { knob.rotation.z = ANG[O2SYS.pos] || 0; };
+  return { ...o, size: [0.17, 0.15, 0.08], view: 0.3, take: false, actions: ['sw_CLOSED', 'sw_NORMAL', 'sw_FIRSTAID', 'sw_OVERRIDE'], sw: true,
+    apply(d) { O2SYS.pos = d === 'pos' ? 'CLOSED' : 'NORMAL'; setK(); },
+    action(a) { if (!a.startsWith('sw_')) return ''; setO2(a.slice(3)); setK(); SFX.click(); return O2MSG[O2SYS.pos]; } };
+}
+// Masque O2 1er secours rangé dans sa boîte du bandeau : prise rapide et indicateur de débit au fond (vert si robinet sur FIRST AID ou OVERRIDE)
+function bFirstAid() {
+  const o = mk(), I = o.item, F = o.fixture;
+  put(F, rbox(0.05, 0.05, 0.016, 0.005, M.chrome), 0.045, 0.13, -0.045, o.keepF);
+  put(F, cyl(0.009, 0.009, 0.02, matC(0x2a2d31), 12), 0.045, 0.13, -0.03, o.keepF).rotation.x = Math.PI / 2;
+  put(F, cyl(0.004, 0.004, 0.16, new THREE.MeshLambertMaterial({ color: 0xdfe6ea, transparent: true, opacity: 0.85 }), 6), 0.045, 0.235, -0.045, o.keepF);
+  const flow = put(F, new THREE.Mesh(new THREE.CircleGeometry(0.008, 14), basic(0x1a1a1a)), 0.045, 0.096, -0.036, o.keepF); flow.userData.dyn = true;
+  put(F, staticLabel(0.05, 0.014, [{ t: 'DÉBIT' }], '#f4f1e8', null, 120), 0.045, 0.081, -0.036, o.keepF);
+  const cup = put(I, cyl(0.036, 0.026, 0.045, matC(0xf3f1e6), 18), -0.03, 0.055, 0.02); cup.rotation.x = Math.PI / 2;
+  put(I, new THREE.Mesh(new THREE.TorusGeometry(0.038, 0.003, 6, 20), M.black), -0.03, 0.055, 0.044);
+  put(I, rbox(0.06, 0.08, 0.018, 0.008, new THREE.MeshLambertMaterial({ color: 0x8fd17a, transparent: true, opacity: 0.8 })), -0.03, 0.125, -0.008);
+  put(I, new THREE.Mesh(new THREE.TorusGeometry(0.03, 0.004, 6, 22), matC(0xd9dde0)), 0.035, 0.045, -0.01);
+  const tear = put(I, box(0.032, 0.03, 0.004, M.black), -0.03, 0.125, 0.003, o.keep); tear.visible = false;
+  return { ...o, size: [0.15, 0.18, 0.1], view: 0.3, take: true,
+    apply(d) { I.visible = d !== 'absent'; tear.visible = d === 'abime'; },
+    update() { flow.material.color.setHex(O2SYS.pos === 'FIRSTAID' || O2SYS.pos === 'OVERRIDE' ? 0x35d04f : 0x1a1a1a); } };
+}
+
 /* =========================================================
    Points de contrôle et anomalies
    ========================================================= */
@@ -1843,6 +1909,8 @@ const CK = {
   simple: { checks: ['Présence et état'], defects: ['absent'] },
   emer: { checks: ['Plafond du cockpit : mettre la commande EMERG LIGHTS sur ON', "Vérifier l'allumage des 12 éléments : 2 dômes entrée cockpit, 2 dômes au-dessus de la porte, EXIT + consignes porte, EXIT + consignes issue d'aile, 2 EXIT cloison droite, éclairages sur et sous l'aile droite (à l'extérieur)", 'Remettre la commande sur ARM'], defects: ['elt'] },
   qd: { checks: ['Bouton EMER : PRESS TO CHECK (voyant de débit)'], defects: ['emer'] },
+  o2sel: { checks: ['Robinet altimétrique PAX OXYGEN sur NORMAL : présentation automatique des masques à 11 500 ± 500 ft cabine', 'CLOSED : circuit passagers isolé, oxygène pour l’équipage seulement', 'FIRST AID : alimente les prises des masques 1er secours (2 à 4 L/min), présentation automatique toujours active', 'OVERRIDE : ouverture forcée des boîtes à masques, oxygène quelle que soit l’altitude'], defects: ['pos'] },
+  o2fa: { checks: ['Ouvrir la trappe 1er secours du plafond', 'Présence du masque 1er secours et de son tuyau', 'Bon état général (embout, sac, tuyau, raccord rapide)', 'Utilisation : robinet altimétrique sur FIRST AID (2 à 4 L/min), indicateur de débit vert'], defects: ['absent', 'abime'] },
   qdpnt: { checks: ['Masque présent et rangé dans sa boîte (harnais visible)', 'PRESS TO TEST : le voyant de débit s’active'], defects: ['absent', 'emer'] },
   scott: { checks: ['Présence', 'Retirer la bouteille de son support', 'État général de la bouteille', 'Présence des 2 masques (état, concordance des raccords à baïonnette)', 'Pression mini 1 500 PSI à 20 °C (± 5,5 PSI par °C)', 'État et présence des bouchons des prises masques', 'Présence du bouchon de cire de la valve de surpression', 'Freinage du robinet de remplissage et du robinet d’ouverture', 'Alignement de la sangle avec le manomètre', 'Bon arrimage sur son support'], defects: ['absent', 'pression', 'masque', 'raccord', 'cire', 'arrimage'] },
   hood: { checks: ['Présence', 'Sous-peser la boîte : la secouer de haut en bas', 'État général de la boîte', 'Témoin vert apparent', 'État du plombage', 'Bon arrimage sur son support'], defects: ['absent', 'temoin', 'leger', 'plomb', 'arrimage'] },
@@ -1860,10 +1928,10 @@ const DEF_LABEL = { absent: 'Absent', arrimage: 'Mal arrimé', mano: 'Aiguille h
   pression: 'Pression insuffisante', masque: 'Un masque manquant', raccord: 'Raccord à baïonnette non concordant', cire: 'Bouchon de cire absent',
   temoin: 'Témoin non vert', leger: 'Boîte trop légère', gants: 'Gants absents', velcro: 'Velcro / languette mal positionnés', film: 'Film déchiré / plomb absent',
   voyant: 'Voyant jaune (autotest KO)', fiche: 'Fiche réflexe absente', gilet_absent: 'Gilet absent', gilet_abime: 'Gilet abîmé', ceinture: 'Ceinture abîmée',
-  elt: "Un élément ne s'allume pas" };
+  elt: "Un élément ne s'allume pas", pos: 'Robinet altimétrique sur CLOSED (au lieu de NORMAL)' };
 const ACT_LABEL = { prendre: 'Prendre en main', reposer: 'Reposer', arrimage: "Vérifier l'arrimage", secouer: 'Secouer (sous-peser)', allumer: 'Allumer / éteindre',
   ouvrir: 'Ouvrir puis fermer la bouteille', purge: 'Vider le tuyau (bouton vert)', etanch: "Test d'étanchéité", emer: 'Appuyer sur EMER (PRESS TO CHECK)',
-  sw_OFF: 'OFF', sw_ON: 'ON', sw_ARM: 'ARM', palper: 'Passer la main sous le siège', ptt: 'Appuyer sur PRESS TO TEST', trappe: 'Ouvrir la trappe', trappe_f: 'Refermer la trappe', tirer: 'Tirer sur la housse (arrimage)', zin: 'Zoom +', zout: 'Zoom -', pup: 'Voir plus haut', pdown: 'Voir plus bas' };
+  sw_OFF: 'OFF', sw_ON: 'ON', sw_ARM: 'ARM', sw_CLOSED: 'CLOSED', sw_NORMAL: 'NORMAL', sw_FIRSTAID: 'FIRST AID', sw_OVERRIDE: 'OVERRIDE', palper: 'Passer la main sous le siège', ptt: 'Appuyer sur PRESS TO TEST', trappe: 'Ouvrir la trappe', trappe_f: 'Refermer la trappe', tirer: 'Tirer sur la housse (arrimage)', zin: 'Zoom +', zout: 'Zoom -', pup: 'Voir plus haut', pdown: 'Voir plus bas' };
 const REQUIRED = { qdpnt: ['ptt'], vestpnt: ['palper', 'tirer'], hood: ['secouer'], lamp: ['allumer'], qd: ['emer'], ff: ['ouvrir', 'purge', 'etanch'], scott: ['prendre'], emer: ['sw_ON'] };
 
 /* Emplacements F900B
@@ -1884,16 +1952,17 @@ const DEFS = [
   { id: 'gog_l', name: 'Lunettes anti-fumée (cockpit gauche)', b: bGoggles, p: [-1, 0.9, -0.58], face: 'right', mount: 'side', ck: 'simple' },
   { id: 'gog_r', name: 'Lunettes anti-fumée (cockpit droite)', b: bGoggles, p: [1, 0.9, -0.58], face: 'left', mount: 'side', ck: 'simple' },
   { id: 'emer', name: 'Éclairage de secours (commande EMERG LIGHTS)', b: bEmerSwitch, p: ohPoint(0.2, 0.16, 0.021).toArray(), face: 'aft', mount: 'free', rx: OH.rx, ck: 'emer' },
+  { id: 'o2sel', name: 'Robinet altimétrique PAX OXYGEN (plafond du cockpit)', b: bO2Sel, p: ohPoint(-0.2, 0.16, 0.021).toArray(), face: 'aft', mount: 'free', rx: OH.rx, ck: 'o2sel' },
   // Crew closet gauche (ouvert vers le passage)
   { id: 'scott', name: 'Bouteille O2 portative SCOTT (+ 2 masques)', b: bScott, p: [-0.30, 0.025, 0.24], face: 'right', mount: 'inset', ck: 'scott' },
   { id: 'hood_cc', name: 'Cagoule (crew closet)', b: bHood, p: [-0.30, 0.675, 0.22], face: 'right', mount: 'inset', ck: 'hood' },
   { id: 'vest_pnc', name: 'Gilet PNC', b: () => bVest('GILET PNC'), p: [-0.30, 0.675, 0.58], face: 'right', mount: 'inset', ck: 'vestc' },
   { id: 'gog_cc', name: 'Lunettes anti-fumée (crew closet)', b: bGoggles, p: [-0.30, 1.225, 0.22], face: 'right', mount: 'inset', ck: 'simple' },
+  { id: 'qdmask', name: 'Masque à pose rapide PNC (subsistance, crew closet gauche)', b: bQdMask, p: [-0.30, 1.225, 0.56], face: 'right', mount: 'inset', ck: 'qd' },
   // Crew closet droit
   { id: 'belt_ext', name: 'Rallonge ceinture', b: bExtension, p: [0.30, 0.025, 0.2], face: 'left', mount: 'inset', ck: 'belt' },
   { id: 'bag', name: 'Sac de confinement', b: bBag, p: [0.30, 0.025, 0.56], face: 'left', mount: 'inset', ck: 'bag' },
   { id: 'lamp_pnc', name: 'Lampe PNC', b: bLamp, p: [0.30, 0.57, 0.2], face: 'left', mount: 'inset', ck: 'lamp' },
-  { id: 'qdmask', name: 'Masque à pose rapide PNC', b: bQdMask, p: [0.30, 1.12, 0.56], face: 'left', mount: 'inset', ck: 'qd' },
   { id: 'o2key', name: 'Clé O2 (emplacement à définir)', b: bO2Key, p: [0.30, 1.16, 0.2], face: 'left', mount: 'inset', ck: 'simple' },
   // Porte principale : manomètre au seuil, à gauche en montant
   { id: 'o2ext', name: 'Bouteille O2 avion (manomètre au seuil de porte)', b: bO2Ext, p: [-1.17, 0.03, 1.41], face: 'fwd', mount: 'wall', ck: 'o2ext' },
@@ -1901,6 +1970,7 @@ const DEFS = [
   { id: 'ext_cs', name: 'Extincteur (salon central)', b: bExt, p: [-0.80, 0.22, 6.40], face: 'fwd', mount: 'wall', ck: 'ext' },
   { id: 'gloves_cs', name: 'Gants ignifugés (sur l’extincteur du salon)', b: bGloves, p: [-0.80, 0.22, 6.40], face: 'fwd', mount: 'free', ck: 'gloves', on: 'ext_cs' },
   { id: 'lifeline', name: "Life line + épingle de sûreté de l'issue (crédence)", b: bLifeline, p: [0.89, 0.455, 6.24], face: 'left', rx: -Math.PI / 2, mount: 'free', ck: 'simple', hatch: 'h_ll', inHatch: true, lean: [-0.15, 0.5, 0] },
+  { id: 'o2fa_c', name: 'Masque O2 1er secours (salon central, plafond droit)', b: bFirstAid, p: [0.71, 1.52, 4.64], face: 'left', mount: 'free', ck: 'o2fa', hatch: 'h_fa_c', inHatch: true, hideShut: true },
   // Salon arrière : tout le matériel sous les banquettes
   { id: 'raft_l', name: 'Canot de sauvetage (sous banquette gauche)', b: bRaft, p: [-0.66, 0.01, 6.88], face: 'right', mount: 'inset', ck: 'raft', hatch: 'hl_a', inHatch: true },
   { id: 'vestx_l', name: 'Gilet supplémentaire (sous banquette gauche)', b: () => bVest('GILET'), p: [-0.66, 0.01, 7.27], face: 'right', mount: 'inset', ck: 'vestp', hatch: 'hl_a', inHatch: true },
@@ -1909,6 +1979,7 @@ const DEFS = [
   { id: 'hood_ar', name: 'Cagoule (sous banquette gauche)', b: bHood, p: [-0.66, 0.01, 8.32], face: 'right', mount: 'inset', ck: 'hood', hatch: 'hl_b', inHatch: true },
   { id: 'trauma', name: 'Kit trauma (sous banquette gauche)', b: () => bKit('trauma'), p: [-0.66, 0.01, 8.61], face: 'right', mount: 'inset', ck: 'trauma', hatch: 'hl_b', inHatch: true },
   { id: 'aed', name: 'DAE (sous banquette gauche)', b: bAed, p: [-0.66, 0.01, 8.89], face: 'right', mount: 'inset', ck: 'aed', hatch: 'hl_b', inHatch: true },
+  { id: 'o2fa_r', name: 'Masque O2 1er secours (salon arrière, plafond gauche)', b: bFirstAid, p: [-0.71, 1.52, 7.71], face: 'right', mount: 'free', ck: 'o2fa', hatch: 'h_fa_r', inHatch: true, hideShut: true },
   { id: 'raft_r', name: 'Canot de sauvetage (sous banquette droite)', b: bRaft, p: [0.66, 0.01, 6.88], face: 'left', mount: 'inset', ck: 'raft', hatch: 'hr_a', inHatch: true },
   { id: 'vestx_r', name: 'Gilet supplémentaire (sous banquette droite)', b: () => bVest('GILET'), p: [0.66, 0.01, 7.27], face: 'left', mount: 'inset', ck: 'vestp', hatch: 'hr_a', inHatch: true }
 ];
@@ -2252,7 +2323,7 @@ function makeCurtain(id, o) {
   const dm = new THREE.Mesh(dg, new THREE.MeshLambertMaterial({ color: 0xeceef0, side: THREE.DoubleSide }));
   const loc = (x, y, z) => V3(x - pv.x, y - pv.y, z - pv.z);
   const treads = [], stepM = matC(0x3a3f45);
-  let d4, m5;
+  let d4, m5, hPush, hL, hPad;
   const pose = () => {
     const e = d4.t * d4.t * (3 - 2 * d4.t), th = ANG * e;
     d4.piv.quaternion.setFromAxisAngle(AX, th);
@@ -2263,22 +2334,27 @@ function makeCurtain(id, o) {
     }
   };
   d4 = makeHatch('d_soute_ext', { kind: 'porte', pivot: [pv.x, pv.y, pv.z], mesh: dm, apply: () => pose(), dur: 1.4, name: 'Porte extérieure de la soute',
-    hintFn: () => d4.open ? 'remonter la porte : bouton dans la petite trappe à gauche' : 'ouvrir la porte de soute (elle s’abaisse)',
-    onUse: ctrl => { if (d4.t > 0 && d4.t < 1) return; if (!d4.open) { d4.dur = 1.4; setHatch(d4, true, ctrl); } else movMsg('Pour remonter la porte : bouton dans la petite trappe, à gauche de la porte.'); } });
+    hintFn: () => !outsideNow() ? 'porte de soute : ne s’ouvre que de l’extérieur' : d4.open ? 'ne jamais remonter la porte à la main : bouton UP dans la trappe à gauche' : 'porte de soute : locket PUSH, poignée en L, puis tourner la poignée',
+    onUse: () => {
+      if (d4.t > 0 && d4.t < 1) return;
+      if (!outsideNow()) { movMsg('La porte de soute ne s’ouvre que de l’extérieur de l’avion.'); return; }
+      if (!d4.open) movMsg(hPad.open ? 'Porte relevée mais non verrouillée : remettre la poignée en position fermée, rentrer la poignée en L, puis vérifier l’alignement des 4 témoins.' : 'Ouverture : appuyer sur le locket PUSH, tirer la poignée en L, puis déverrouiller et tourner la poignée.');
+      else movMsg('Ne jamais remonter la porte à la main : rabattre le marche pied, puis bouton UP dans la trappe à gauche de la porte.');
+    } });
   // Marches de la porte (face intérieure) : restent horizontales pendant l'ouverture
   for (const y of [0.40, 0.62]) {
     const g = new THREE.Group(); g.position.copy(loc(-(tailX(y, zm) + 0.008), y, zm)); d4.piv.add(g);
     const m = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.022, 0.38), stepM); g.add(m); treads.push({ g, m });
   }
-  put(d4.piv, box(0.012, 0.03, 0.14, M.dark), -(tailX(0.86, zm) + 0.014) - pv.x, 0.86 - pv.y, zm - pv.z);
-  const xl = -(tailX(0.62, zm) + 0.022), el = put(d4.piv, staticLabel(0.17, 0.04, [{ t: 'BAGGAGE' }], '#eceef0', '#222', 300), xl - pv.x, 0.62 - pv.y, zm - pv.z); el.rotation.set(0, -Math.PI / 2, -0.2, 'YXZ');
+  const xl = -(tailX(0.7, zm) + 0.022), el = put(d4.piv, staticLabel(0.15, 0.03, [{ t: 'BAGGAGE COMPT' }], '#eceef0', null, 300), xl - pv.x, 0.7 - pv.y, zm - pv.z); el.rotation.set(0, -Math.PI / 2, -0.2, 'YXZ');
   // Marche rouge repliable (une seule marche, deux bras courts articulés au bout de la porte), à ranger avant de remonter la porte
   {
     const L = 0.17, yt = 0.93, body = new THREE.Mesh(mergeGeometries([new THREE.BoxGeometry(0.024, L, 0.022).translate(0, L / 2, 0.15), new THREE.BoxGeometry(0.024, L, 0.022).translate(0, L / 2, -0.15)]), matC(0xc0262d));
     m5 = makeHatch('m_soute', { kind: 'marche', pivot: [0, 0, 0], mesh: body, apply: () => pose(), dur: 0.7, name: 'Marche rouge de la porte de soute',
       usable: () => d4.open && d4.t >= 1, hintFn: () => m5.open ? 'ranger la marche rouge' : 'déployer la marche rouge' });
-    d4.piv.add(m5.piv); m5.piv.position.copy(loc(xTop + 0.035 * Math.cos(BETA) + 0.02 * Math.sin(BETA), yt + 0.035 * Math.sin(BETA) - 0.02 * Math.cos(BETA), zm));
+    d4.piv.add(m5.piv); m5.piv.position.copy(loc(xTop + 0.055 * Math.cos(BETA) + 0.02 * Math.sin(BETA), yt + 0.055 * Math.sin(BETA) - 0.02 * Math.cos(BETA), zm));
     m5.tread = new THREE.Group(); m5.tread.position.set(0, L, 0); m5.piv.add(m5.tread);
+    for (const zz of [-0.15, 0.15]) { const br = put(d4.piv, box(0.06, 0.02, 0.016, matC(0x8a9096)), 0, 0, 0); br.position.copy(loc(xTop + 0.028 * Math.cos(BETA) + 0.02 * Math.sin(BETA), yt + 0.028 * Math.sin(BETA) - 0.02 * Math.cos(BETA), zm + zz)); br.rotation.z = BETA; }   // chapes d'articulation
     m5.tread.add(new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.025, 0.32), matC(0xc0262d)));
     put(m5.tread, box(0.085, 0.004, 0.27, matC(0x2a2d31)), 0, 0.0145, 0);
     // zone de saisie élargie (bras + marche)
@@ -2286,27 +2362,172 @@ function makeCurtain(id, o) {
     m5.edges.geometry = new THREE.EdgesGeometry(m5.hit.geometry); m5.edges.position.copy(m5.hit.position);
   }
   // Petite trappe à gauche de la porte (vue de l'extérieur) : bouton du moteur de remontée
-  const SQ = roundPoly([[10.52, 0.52], [10.64, 0.52], [10.64, 0.64], [10.52, 0.64]], 0.015);
+  const SQ = roundPoly([[10.44, 0.5], [10.66, 0.5], [10.66, 0.64], [10.44, 0.64]], 0.015);
   fr.add(new THREE.Mesh(wallShape(offsetPoly(SQ, -0.004), [], -1, tailX, 0.003), new THREE.MeshLambertMaterial({ color: 0x24282d, side: THREE.DoubleSide })));
-  const hA = V3(-(tailX(0.525, 10.523) + 0.014), 0.525, 10.523), hB = V3(-(tailX(0.635, 10.523) + 0.014), 0.635, 10.523), hp = hA.clone().add(hB).multiplyScalar(0.5);
+  const hA = V3(-(tailX(0.505, 10.443) + 0.014), 0.505, 10.443), hB = V3(-(tailX(0.635, 10.443) + 0.014), 0.635, 10.443), hp = hA.clone().add(hB).multiplyScalar(0.5);
   const sg = wallShape(offsetPoly(SQ, -0.006), [], -1, tailX, 0.014); sg.translate(-hp.x, -hp.y, -hp.z);
   makeHatch('h_bouton', { pivot: [hp.x, hp.y, hp.z], mesh: new THREE.Mesh(sg, new THREE.MeshLambertMaterial({ color: 0xe2e5e8, side: THREE.DoubleSide })), axisV: hB.clone().sub(hA).normalize(), ang: -1.8, name: 'Trappe du bouton de porte de soute' });
-  const bm = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.006, 16).rotateZ(Math.PI / 2), matC(0x15171a));
-  const bpos = V3(-(tailX(0.58, 10.58) + 0.008), 0.58, 10.58);
-  const b6 = makeHatch('b_soute', { kind: 'bouton', pivot: [bpos.x, bpos.y, bpos.z], mesh: bm, apply: () => {}, name: 'Bouton de remontée de la porte de soute',
-    usable: () => HATCH.h_bouton.open && HATCH.h_bouton.t >= 1, hintFn: () => 'appuyer sur le bouton : remontée de la porte de soute',
+  // repère tangent à la peau (côté gauche) : z sortant, x vers l'arrière, y vers le haut
+  const skinFrame = (parent, y, z, off, org) => {
+    const pt = V3(-(tailX(y, z) + off), y, z), e = 0.01, n = V3(-1, -(tailX(y + e, z) - tailX(y - e, z)) / (2 * e), -(tailX(y, z + e) - tailX(y, z - e)) / (2 * e)).normalize();
+    const g = new THREE.Group(); parent.add(g); parent.updateMatrixWorld(true); g.position.copy(pt).sub(org); g.lookAt(pt.clone().add(n)); return g;
+  };
+  const panel = skinFrame(fr, 0.57, 10.55, 0.004, V3(0, 0, 0));
+  { const L = canvasTex(420, 260), g = L.ctx; g.fillStyle = '#1d2024'; g.fillRect(0, 0, 420, 260); g.fillStyle = '#9aa1a8'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.font = 'bold 24px sans-serif'; g.fillText('BAGGAGE   COMPART   DOOR', 210, 40); g.font = 'bold 19px sans-serif'; g.fillText('BEFORE CLOSING DOOR STOW LOWER STEP', 210, 222);
+    g.strokeStyle = '#6d7277'; g.lineWidth = 6; for (const x of [140, 280]) { g.beginPath(); g.arc(x, 128, 34, 0, Math.PI * 2); g.stroke(); }
+    for (const [x, y] of [[22, 22], [398, 22], [22, 238], [398, 238]]) { g.fillStyle = '#4a5056'; g.beginPath(); g.arc(x, y, 9, 0, Math.PI * 2); g.fill(); }
+    L.tex.needsUpdate = true; put(panel, new THREE.Mesh(new THREE.PlaneGeometry(0.2, 0.124), new THREE.MeshBasicMaterial({ map: L.tex })), 0, 0, 0); }
+  const capBtn = (id, x, txt, o) => {
+    const L = canvasTex(64, 64), g = L.ctx; g.fillStyle = '#b9bdc2'; g.fillRect(0, 0, 64, 64); g.fillStyle = '#222'; g.font = 'bold 26px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(txt, 32, 34); L.tex.needsUpdate = true;
+    const m = new THREE.Mesh(new THREE.CylinderGeometry(0.0145, 0.0145, 0.004, 20).rotateX(Math.PI / 2), matC(0xb9bdc2));
+    const f = new THREE.Mesh(new THREE.CircleGeometry(0.0143, 20), new THREE.MeshBasicMaterial({ map: L.tex })); f.position.z = 0.0021; m.add(f);
+    const H = makeHatch(id, { kind: 'bouton', pivot: [0, 0, 0], mesh: m, apply: () => {}, usable: () => HATCH.h_bouton.open && HATCH.h_bouton.t >= 1, ...o });
+    panel.add(H.piv); H.piv.position.set(x, -0.0015, 0.0045); return H;
+  };
+  capBtn('b_soute', -0.033, 'UP', { name: 'UP : remontée de la porte de soute', hintFn: () => 'UP : remontée de la porte de soute (moteur)',
     onUse: ctrl => {
       SFX.click(); if (ctrl) haptic(ctrl, 0.4, 30);
       if (!d4.open || d4.t < 1) { movMsg(d4.open ? 'La porte est en mouvement.' : 'La porte de soute est déjà fermée.'); return; }
-      if (m5.open || m5.t > 0) { movMsg('Range d’abord la marche rouge avant de remonter la porte.'); return; }
+      if (m5.open || m5.t > 0) { movMsg('AVANT TOUTE FERMETURE : rabattre le marche pied (900B : risque d’endommagement du cadre de la porte).'); return; }
       d4.dur = 6; setHatch(d4, false, ctrl); if (typeof noise === 'function') noise({ dur: 6, freq: 150, q: 3, gain: 0.22 });
-      movMsg('Moteur : la porte de soute remonte.');
+      movMsg('UP : la porte de soute remonte. Une fois relevée, la verrouiller (opérations inverses) et vérifier les 4 témoins.');
     } });
-  const bz = put(b6.piv, cyl(0.026, 0.026, 0.003, M.metal, 16), 0.0035, 0, 0); bz.rotation.z = Math.PI / 2;
+  capBtn('b_soute_dn', 0.033, 'DN', { name: 'DN : descente de la porte de soute', hintFn: () => 'DN : descente de la porte de soute (moteur)',
+    onUse: ctrl => {
+      SFX.click(); if (ctrl) haptic(ctrl, 0.4, 30);
+      if (d4.open || d4.t > 0) { movMsg('La porte de soute est déjà ouverte.'); return; }
+      if (!hPad.open) { movMsg('Porte verrouillée : déverrouiller d’abord (locket PUSH, poignée en L, rotation de la poignée).'); return; }
+      d4.dur = 4; setHatch(d4, true, ctrl); movMsg('DN : la porte de soute s’abaisse.');
+    } });
+  // Verrouillage extérieur (seulement depuis l'extérieur) : locket PUSH, poignée en L, grande poignée tournante ; 4 témoins de fermeture
+  d4.piv.updateMatrixWorld(true);
+  const lk = skinFrame(d4.piv, 0.5, 10.88, 0.009, pv), dk = matC(0x2b2f34), wh = matC(0xeef0f2), ye = matC(0xf2b705);
+  put(lk, new THREE.Mesh(new THREE.CircleGeometry(0.062, 28), dk), 0, 0, 0);
+  put(lk, new THREE.Mesh(new THREE.PlaneGeometry(0.31, 0.052), dk), 0.155, 0, 0);
+  put(lk, new THREE.Mesh(new THREE.CircleGeometry(0.01, 14), matC(0x101214)), 0.19, -0.048, 0.001);
+  const TM = [];
+  for (const [y, z] of [[0.3, 10.81], [0.3, 11.27], [0.87, 10.81], [0.87, 11.27]]) {
+    const f = skinFrame(d4.piv, y, z, 0.0095, pv); put(f, new THREE.Mesh(new THREE.CircleGeometry(0.014, 16), matC(0x111111)), 0, 0, 0);
+    const ix = new THREE.Group(); f.add(ix); put(ix, new THREE.Mesh(new THREE.PlaneGeometry(0.024, 0.004), M.white), 0, 0, 0.0005); TM.push(ix);
+  }
+  const lockOf = () => hPad.open ? 3 : hL.open ? 2 : hPush.open ? 1 : 0;
+  const temoins = () => { const a = (lockOf() === 0 && !d4.open) ? 0 : 0.8; for (const ix of TM) ix.rotation.z = a; };
+  const closedHere = () => !d4.open && d4.t <= 0 && outsideNow();
+  const pm = mergeGeometries([new THREE.CylinderGeometry(0.054, 0.054, 0.006, 28).rotateX(Math.PI / 2), new THREE.BoxGeometry(0.2, 0.04, 0.006).translate(0.1, 0, 0)]);
+  const padM = new THREE.Mesh(pm, wh); put(padM, box(0.035, 0.041, 0.0065, ye), 0.18, 0, 0);
+  hPad = makeHatch('h_soute_pad', { kind: 'bouton', pivot: [0, 0, 0], mesh: padM, dur: 0.6, name: 'Poignée de la porte de soute',
+    apply: e => { hPad.piv.rotation.z = -1.92 * e; temoins(); }, usable: () => closedHere() && hL.open,
+    hintFn: () => hPad.open ? 'remettre la poignée en position fermée' : 'déverrouiller puis tourner la poignée',
+    onUse: ctrl => {
+      if (!hPad.open) { setHatch(hPad, true, ctrl); movMsg('Poignée déverrouillée et tournée : la porte s’ouvre, descente ralentie par le système de câble.');
+        setTimeout(() => { if (hPad.open && !d4.open) { d4.dur = 2.6; setHatch(d4, true); } }, 650); }
+      else { setHatch(hPad, false, ctrl); movMsg('Poignée en position fermée : rentrer la poignée en L pour verrouiller.'); }
+    } });
+  lk.add(hPad.piv); hPad.piv.position.set(0, 0, 0.003);
+  const lm = new THREE.Mesh(new THREE.BoxGeometry(0.085, 0.04, 0.006).translate(0.0425, 0, 0), wh); put(lm, box(0.06, 0.012, 0.0065, ye), 0.045, 0, 0);
+  hL = makeHatch('h_soute_L', { kind: 'bouton', pivot: [0, 0, 0], mesh: lm, dur: 0.3, name: 'Poignée en L de la porte de soute',
+    apply: e => { hL.piv.rotation.y = -(hPush.open ? 0.15 : 0) - 0.85 * e; temoins(); }, usable: () => closedHere() && hPush.open && !hPad.open,
+    hintFn: () => hL.open ? 'rentrer la poignée en L (verrouillage)' : 'tirer la poignée en L',
+    onUse: ctrl => {
+      if (!hL.open) { setHatch(hL, true, ctrl); movMsg('Poignée en L tirée : déverrouiller puis tourner la grande poignée.'); }
+      else { setHatch(hL, false, ctrl); setHatch(hPush, false); setTimeout(() => { hatchPose(hL); temoins(); }, 50); movMsg('Poignée en L rentrée, locket verrouillé : vérifier l’alignement des 4 témoins de fermeture.'); }
+    } });
+  lk.add(hL.piv); hL.piv.position.set(0.205, 0, 0.0035);
+  const pk = new THREE.Mesh(new THREE.BoxGeometry(0.034, 0.022, 0.006), M.chrome);
+  { const lb = staticLabel(0.026, 0.012, [{ t: 'PUSH' }], '#d7dbdf', null, 120); lb.position.z = 0.0032; pk.add(lb); }
+  hPush = makeHatch('h_soute_push', { kind: 'bouton', pivot: [0, 0, 0], mesh: pk, dur: 0.15, name: 'Locket PUSH de la porte de soute',
+    apply: e => { hPush.piv.position.z = 0.004 - 0.003 * e; hatchPose(hL); }, usable: () => closedHere() && !hPush.open,
+    hintFn: () => 'appuyer sur le locket PUSH',
+    onUse: ctrl => { setHatch(hPush, true, ctrl); movMsg('Locket PUSH enfoncé : la poignée en L se dégage.'); } });
+  lk.add(hPush.piv); hPush.piv.position.set(0.27, -0.048, 0.004);
+}
+/* Oxygène passagers (plan d'implantation) : trappes rectangulaires intégrées au plafond, au-dessus des places (simple : 1 masque, double : 2) ;
+   ouverture automatique (11 500 ± 500 ft cabine, robinet sur NORMAL) ou forcée (OVERRIDE) ; masques : tuyau, indicateur de débit, sac économiseur, embout */
+const SHELL_Y = (() => { const P = HALF; return x => { const ax = Math.abs(x);
+  for (let i = 0; i < P.length - 1; i++) { const a = P[i], b = P[i + 1]; if (a.x !== b.x && (a.x - ax) * (b.x - ax) <= 0) { const y = a.y + (ax - a.x) / (b.x - a.x) * (b.y - a.y); if (y > 1.5) return y; } }
+  return 1.88; }; })();
+// Trappe affleurante du plafond entre |x| = xo (côté paroi, charnière) et |x| = xi ; renvoie l'angle d'ouverture, le centre et la normale vers la cabine
+function ceilDoor(sd, zc, Lz, xo, xi) {
+  const Po = new THREE.Vector2(sd * xo, SHELL_Y(xo)), Pi = new THREE.Vector2(sd * xi, SHELL_Y(xi)), d = Pi.clone().sub(Po), len = d.length(), a = Math.atan2(d.y, d.x);
+  let n = new THREE.Vector2(d.y, -d.x).normalize(); if (n.y > 0) n.negate();
+  const ctr = Po.clone().add(Pi).multiplyScalar(0.5);
+  const cav = new THREE.Mesh(new THREE.BoxGeometry(len + 0.01, 0.0015, Lz + 0.01).rotateZ(a), matC(0x24272b)); cav.position.set(ctr.x + n.x * 0.0022, ctr.y + n.y * 0.0022, zc); STATIC.add(cav);
+  let ang = -Math.PI / 2 - a; while (ang > Math.PI) ang -= 2 * Math.PI; while (ang <= -Math.PI) ang += 2 * Math.PI;
+  return { len, a, n, ctr, ang, pivot: [Po.x + n.x * 0.004, Po.y + n.y * 0.004, zc], geo: new THREE.BoxGeometry(len, 0.0025, Lz).translate(len / 2, 0, 0).rotateZ(a) };
+}
+{
+  const MT = new THREE.MeshLambertMaterial({ color: 0xdfe6ea, transparent: true, opacity: 0.85 }), MI = new THREE.MeshLambertMaterial({ color: 0x7fd36b }),
+    MB = new THREE.MeshLambertMaterial({ color: 0x9ad88a, transparent: true, opacity: 0.75 }), MY = matC(0xf3d21b), PAN = 0xe4e1da;
+  const paxBox = (id, sd, zc, n, opt = {}) => {
+    const Lz = n === 1 ? 0.17 : 0.31, D = ceilDoor(sd, zc, Lz, opt.xo || 0.78, opt.xi || 0.64);
+    const masks = [];
+    for (let k = 0; k < n; k++) {
+      const g = new THREE.Group(); g.position.set(D.ctr.x + D.n.x * 0.01, D.ctr.y + D.n.y * 0.01, zc + (n === 1 ? 0 : (k ? 0.075 : -0.075))); HATCHG.add(g); g.visible = false;
+      const tube = new THREE.Mesh(new THREE.CylinderGeometry(0.004, 0.004, 1, 6).translate(0, -0.5, 0), MT); g.add(tube);
+      const hang = new THREE.Group(); g.add(hang);
+      put(hang, cyl(0.007, 0.007, 0.035, MI, 8), 0, -0.018, 0);
+      put(hang, rbox(0.07, 0.1, 0.018, 0.008, MB), 0, -0.085, 0);
+      put(hang, cyl(0.04, 0.03, 0.045, MY, 16), 0, -0.16, 0).rotation.z = Math.PI / 2;
+      put(hang, new THREE.Mesh(new THREE.TorusGeometry(0.043, 0.0025, 5, 18), M.black), -sd * 0.022, -0.16, 0).rotation.y = Math.PI / 2;
+      masks.push(e => { g.visible = e > 0.02; const dd = 0.42 * e; tube.scale.y = Math.max(0.001, dd); hang.position.y = -dd; });
+    }
+    const kind = n === 1 ? 'simple (1 masque)' : 'double (2 masques)';
+    const H = makeHatch(id, { kind: 'trappe', pivot: D.pivot, mesh: new THREE.Mesh(D.geo, matC(PAN)), dur: 0.35, name: 'Boîte à masque ' + kind + (opt.where ? ', ' + opt.where : ''),
+      apply: e => { H.piv.rotation.z = D.ang * e; for (const m of masks) m(e); },
+      hintFn: () => H.open ? 'remettre les masques en place (maintenance)' : 'boîte à masque ' + (n === 1 ? 'simple' : 'double') + ' : présentation automatique',
+      onUse: ctrl => {
+        if (H.t > 0 && H.t < 1) return;
+        if (H.open) { setHatch(H, false, ctrl); movMsg('Masques remis en place (opération de maintenance).'); }
+        else movMsg('Boîte à masque ' + kind + ' : ouverture automatique si l’altitude cabine atteint 11 500 ± 500 ft (robinet altimétrique sur NORMAL), ou forcée sur OVERRIDE. À la présentation, tirer sur le cordon pour l’arrivée de l’oxygène.');
+      } });
+    O2SYS.boxes.push(H); return H;
+  };
+  paxBox('pb_js', 1, 0.30, 1, { xo: 0.27, xi: 0.1, where: 'jump seat' });
+  paxBox('pb_lav_av', 1, 1.08, 2, { where: 'toilettes avant' });
+  paxBox('pb_s1', -1, 2.95, 1, { where: 'siège 1' }); paxBox('pb_s2', 1, 2.95, 1, { where: 'siège 2' });
+  paxBox('pb_s3', 1, 3.88, 1, { where: 'siège 3' }); paxBox('pb_s4', -1, 3.88, 1, { where: 'siège 4' });
+  paxBox('pb_c1', -1, 4.70, 2, { where: 'sièges 5 et 6' }); paxBox('pb_c2', -1, 5.86, 2, { where: 'sièges 7 et 8' }); paxBox('pb_cr', 1, 4.98, 2, { where: 'salon central droit' });
+  paxBox('pb_rr1', 1, 7.21, 2, { where: 'banquette droite' }); paxBox('pb_rr2', 1, 8.61, 1, { where: 'banquette droite' });
+  paxBox('pb_rl1', -1, 6.96, 1, { where: 'banquette gauche' }); paxBox('pb_rl2', -1, 8.60, 2, { where: 'banquette gauche' });
+  paxBox('pb_lav_ar', 1, 9.87, 2, { where: 'toilettes arrière' });
+  // Boîtes 1er secours : trappe du plafond à plaquette rouge ; ouverte, le masque pend sous l'ouverture (équipement contrôlé)
+  const faBox = (id, sd, zc, name) => {
+    const D = ceilDoor(sd, zc, 0.2, 0.78, 0.64);
+    const H = makeHatch(id, { kind: 'trappe', pivot: D.pivot, mesh: new THREE.Mesh(D.geo, matC(0xeceae4)), dur: 0.45, name,
+      apply: e => { H.piv.rotation.z = D.ang * e; },
+      hintFn: () => H.open ? 'refermer la trappe 1er secours' : 'ouvrir la trappe 1er secours (masque O2)' });
+    const lb = staticLabel(0.11, 0.045, [{ t: 'OXYGÈNE', c: '#fff' }, { t: '1er SECOURS', c: '#fff' }], '#c62828', null, 300);
+    const q = new THREE.Group(); q.rotation.z = D.a; H.piv.add(q); lb.position.set(D.len / 2, sd > 0 ? 0.0021 : -0.0021, 0); lb.rotation.set(sd > 0 ? -Math.PI / 2 : Math.PI / 2, 0, -Math.PI / 2); q.add(lb);
+  };
+  faBox('h_fa_c', 1, 4.64, 'Trappe 1er secours (salon central, plafond droit)');
+  faBox('h_fa_r', -1, 7.71, 'Trappe 1er secours (salon arrière, plafond gauche)');
+}
+// Issue d'aile, extérieur : découpe jaune autour de la trappe, poussoir rouge en haut, plaquette EXIT PUSH TO OPEN / POUSSER POUR OUVRIR ;
+// le hublot est celui de la rangée (même hauteur, même taille), dessiné avec les autres par-dessus
+{
+  const zc = EXIT_WIN.w.z, z0 = zc - 0.35, z1 = zc + 0.35, y0 = 0.5, y1 = 1.51, W = 600, Hh = Math.round(W * (y1 - y0) / (z1 - z0)), px = W / (z1 - z0), Y = y => (y1 - y) * px;
+  const L = canvasTex(W, Hh), g = L.ctx;
+  const rr = (x, y, w, h, r) => { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); };
+  g.clearRect(0, 0, W, Hh);   // seule la découpe jaune est peinte : le revêtement et le hublot restent ceux du fuselage
+  const gr = g.createLinearGradient(0, 0, 0, Hh); gr.addColorStop(0, '#f6d23a'); gr.addColorStop(0.75, '#f3c22c'); gr.addColorStop(1, '#d9952a');
+  g.fillStyle = gr; rr(2, 2, W - 4, Hh - 4, 0.09 * px); g.fill();
+  const b = 0.04 * px; g.globalCompositeOperation = 'destination-out'; rr(b, b, W - 2 * b, Hh - 2 * b, 0.06 * px); g.fill(); g.globalCompositeOperation = 'source-over';
+  g.strokeStyle = 'rgba(40,40,40,0.55)'; g.lineWidth = 2; rr(b, b, W - 2 * b, Hh - 2 * b, 0.06 * px); g.stroke();
+  const pw = 0.19 * px, ph = 0.05 * px, pt = Y(1.365);
+  g.fillStyle = '#f7f7f5'; g.fillRect(W / 2 - pw / 2, pt - ph / 2, pw, ph); g.strokeStyle = '#c62828'; g.lineWidth = 2.5; g.strokeRect(W / 2 - pw / 2, pt - ph / 2, pw, ph); g.lineWidth = 1; g.strokeRect(W / 2 - pw / 2 + 4, pt - ph / 2 + 4, pw - 8, ph - 8);
+  g.fillStyle = '#c62828'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.font = 'bold 11px sans-serif'; g.fillText('EXIT', W / 2, pt - 11); g.fillText('PUSH  TO  OPEN', W / 2, pt + 1); g.fillText('POUSSER  POUR  OUVRIR', W / 2, pt + 13);
+  L.tex.needsUpdate = true;
+  const m = new THREE.Mesh(wallShape(rrect(z0, z1, y0, y1, [0.09, 0.09, 0.09, 0.09], 6), [], 1, y => outerX(y), 0.006, true), new THREE.MeshLambertMaterial({ map: L.tex, side: THREE.DoubleSide, alphaTest: 0.5 }));
+  const U = m.geometry.attributes.uv; for (let i = 0; i < U.count; i++) U.setX(i, 1 - U.getX(i));   // lecture de l'extérieur (côté droit : l'avant est à droite)
+  HATCHG.add(m);
+  const rh = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 12), matC(0xd32f2f)); rh.scale.set(0.01, 0.02, 0.045); rh.position.set(outerX(1.43) + 0.012, 1.43, zc); HATCHG.add(rh);
 }
 // Porte principale (porte escalier), charnière en bas : on l'ouvre en tirant la poignée vers le haut (elle bascule et se déploie) ;
 // on la remonte au moteur : bouton rond blanc cassé à droite de la porte (extérieur), bouton en haut du crew closet gauche (intérieur)
 const PORTE = { hx: -1.18, hy: -0.06, phi: 2.40, nc: 0.13, ls: 1.76 };
+const outsideNow = () => rig.position.y < -0.4;
 const doorOpen = () => !HATCH.d_porte || (HATCH.d_porte.open && HATCH.d_porte.t >= 1);
 const onStair = () => rig.position.z > DOOR.z0 - 0.2 && rig.position.z < DOOR.z1 + 0.2 && rig.position.x < -1.0 && rig.position.x > -2.9;
 {
@@ -2323,21 +2544,33 @@ const onStair = () => rig.position.z > DOOR.z0 - 0.2 && rig.position.z < DOOR.z1
   const skin = new THREE.Mesh(sgeo, new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }));
   { const O = rrect(SZ0 - 0.014, SZ1 + 0.014, SY0 - 0.014, SY1 + 0.014, [SR + 0.014, SR + 0.014, SR + 0.014, SR + 0.014], 6), I = rrect(SZ0, SZ1, SY0, SY1, [SR, SR, SR, SR], 6);
     HATCHG.add(new THREE.Mesh(wallShape(O, [I], -1, oX, 0.004), new THREE.MeshLambertMaterial({ color: 0x7b828a, side: THREE.DoubleSide }))); }
-  const stepM = matC(0x9aa0a6), strM = matC(0x8a9096), railM = matC(0x5d6268), steps = [], posts = [], ZR = DOOR.z0 + 0.045 - zc;
-  let dp, rail, hEx, hIn;
+  const stepM = matC(0x9aa0a6), strM = matC(0x8a9096), railM = matC(0xc3c8cd), steps = [];
+  let dp, hEx, hIn;
+  // segments télescopiques (repère avion) : rampe et tiges, recalculés à chaque position de la porte
+  const UPV = V3(0, 1, 0), _d = V3(0, 0, 0);
+  const seg = r => { const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, 1, 10), railM); HATCHG.add(m); return m; };
+  const setSeg = (m, a, b) => { _d.subVectors(b, a); const L = _d.length(); m.position.copy(a).addScaledVector(_d, 0.5); m.scale.set(1, Math.max(L, 0.001), 1); m.quaternion.setFromUnitVectors(UPV, _d.normalize()); };
+  const RA = V3(-(outerX(1.6) + 0.03), 1.6, DOOR.z1 + 0.03), rail1 = seg(0.014), rail2 = seg(0.014), struts = [seg(0.009), seg(0.009)];
+  put(HATCHG, box(0.05, 0.05, 0.04, matC(0x9aa0a6)), RA.x + 0.02, RA.y, RA.z);
+  const SF = [DOOR.z0 + 0.012, DOOR.z1 - 0.012].map(z => V3(-(outerX(0.95) - 0.03), 0.95, z));
+  // Voyant CABIN (planche de bord) : allumé tant que la porte n'est pas fermée et verrouillée
+  const cabT = [0, 1].map(on => { const L = canvasTex(128, 48), g = L.ctx; g.fillStyle = on ? '#d4261f' : '#2a1414'; g.fillRect(0, 0, 128, 48); g.fillStyle = on ? '#ffffff' : '#6b4a4a'; g.font = 'bold 30px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('CABIN', 64, 25); L.tex.needsUpdate = true; return L.tex; });
+  const cab = new THREE.Mesh(new THREE.PlaneGeometry(0.06, 0.022), new THREE.MeshBasicMaterial({ map: cabT[1] })); cab.position.set(-0.42, 1.113, -1.52); cab.rotation.x = -0.9; HATCHG.add(cab);
   const pose = e => {
-    dp.piv.rotation.z = phi * e;
-    const rs = -Math.PI / 2 + (Math.PI / 2 - phi) * e, rp = -Math.PI + (Math.PI - phi) * e;
+    dp.piv.rotation.z = phi * e; dp.piv.updateMatrixWorld(true);
+    const rs = -Math.PI / 2 + (Math.PI / 2 - phi) * e;
     for (const g of steps) g.rotation.z = rs;
-    for (const g of posts) g.rotation.z = rp;
-    rail.position.set(nc - 0.7 * Math.sin(rp), 0.75 + 0.7 * Math.cos(rp), ZR);
+    const B = dp.piv.localToWorld(V3(nc + 0.04, 1.62, DOOR.z1 - 0.02 - zc)), C = B.clone(); C.y += 0.85 * e;
+    setSeg(rail1, RA, C); setSeg(rail2, C, B); rail1.visible = rail2.visible = e > 0.35;
+    struts.forEach((m, k) => { setSeg(m, SF[k], dp.piv.localToWorld(V3(nc, 0.72, SF[k].z - zc))); m.visible = e > 0.15; });
+    cab.material.map = cabT[dp.t > 0 ? 1 : 0];
     if (dp.t >= 1) for (const h of [hEx, hIn]) if (h && h.open) { h.open = false; }
   };
   dp = makeHatch('d_porte', { kind: 'porte', pivot: [hx, hy, zc], mesh: skin, def: true, apply: e => pose(e), dur: 2.4, name: 'Porte escalier (porte principale)',
     // porte fermée : viser ou toucher la porte revient à tirer la poignée du côté où l'on se trouve
     usable: () => !dp.open && dp.t <= 0, hintFn: () => 'tirer la poignée vers le haut : la porte escalier bascule',
     onUse: ctrl => openDoor(rig.position.x < -1.2 ? hEx : hIn, ctrl) });
-  // Limons, marches repliables (à plat contre la porte fermée, horizontales porte ouverte), rampe à montants articulés
+  // Limons, marches repliables (à plat contre la porte fermée, horizontales porte ouverte), projecteurs de marche, hublot de contrôle visuel
   for (const z of [DOOR.z0 + 0.02, DOOR.z1 - 0.02]) put(dp.piv, box(0.08, ls, 0.03, strM), nc, ls / 2, z - zc);
   put(dp.piv, box(0.008, ls - 0.02, DOOR.z1 - DOOR.z0 - 0.07, matC(0xd4d7db)), 0.1, ls / 2, 0);   // habillage intérieur
   for (let k = 1; k <= 6; k++) {
@@ -2345,12 +2578,9 @@ const onStair = () => rig.position.z > DOOR.z0 - 0.2 && rig.position.z < DOOR.z1
     put(g, box(0.2, 0.03, DOOR.z1 - DOOR.z0 - 0.1, stepM), 0, 0, 0.025);
     put(g, box(0.18, 0.004, DOOR.z1 - DOOR.z0 - 0.14, matC(0x3a3f45)), 0, 0.017, 0.025);
   }
-  for (const u of [0.75, 1.5]) {
-    const g = new THREE.Group(); g.position.set(nc, u, ZR); dp.piv.add(g); posts.push(g);
-    put(g, cyl(0.011, 0.011, 0.7, railM, 8), 0, 0.35, 0);
-  }
-  rail = new THREE.Group(); dp.piv.add(rail);
-  put(rail, cyl(0.013, 0.013, 0.95, railM, 8), 0, 0.425, 0);
+  for (const g of steps) put(dp.piv, box(0.03, 0.012, 0.003, basic(0xfff1c4)), nc + 0.02, g.position.y + 0.05, DOOR.z1 - 0.037 - zc);
+  { const hb = put(dp.piv, new THREE.Mesh(new THREE.CircleGeometry(0.028, 18), matB(0x6f8fae)), 0.106, 1.7, 0.12); hb.rotation.y = Math.PI / 2;
+    const hr = put(dp.piv, new THREE.Mesh(new THREE.TorusGeometry(0.03, 0.004, 6, 18), M.metal), 0.106, 1.7, 0.12); hr.rotation.y = Math.PI / 2; }
   // Poignée extérieure (encastrée dans la peau de la porte, à hauteur d'homme depuis le sol) : on la tire vers le haut
   const yH = 0.35, xS = -(outerX(yH) + 0.006) - hx;
   put(dp.piv, box(0.006, 0.09, 0.26, matC(0x2a2d31)), xS - 0.002, yH - hy, 0);
@@ -2363,33 +2593,59 @@ const onStair = () => rig.position.z > DOOR.z0 - 0.2 && rig.position.z < DOOR.z1
     name: 'Poignée extérieure de la porte escalier', usable: () => !dp.open && dp.t <= 0, hintFn: () => 'tirer la poignée vers le haut : la porte escalier bascule', onUse: ctrl => openDoor(hEx, ctrl) });
   dp.piv.add(hEx.piv); hEx.piv.position.set(xS - 0.009, yH + 0.03 - hy, 0);
   // Poignée intérieure (face intérieure de la porte)
-  put(dp.piv, box(0.004, 0.05, 0.26, matC(0x2a2d31)), 0.1025, 1.19, 0);
-  for (const zz of [-0.09, 0.09]) put(dp.piv, box(0.042, 0.016, 0.014, matC(0x2a2d31)), 0.125, 1.197, zz);
-  hIn = makeHatch('h_porte_int', { kind: 'bouton', pivot: [0, 0, 0], mesh: new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.032, 0.22).translate(0.01, -0.016, 0), matC(0xc9ced3)), axis: 'z', ang: 0.9, dur: 0.3,
-    name: 'Poignée intérieure de la porte escalier', usable: () => !dp.open && dp.t <= 0, hintFn: () => 'tirer la poignée : la porte escalier bascule', onUse: ctrl => openDoor(hIn, ctrl) });
-  dp.piv.add(hIn.piv); hIn.piv.position.set(0.146, 1.205, 0);
-  for (const [h, sz, c] of [[hEx, [0.07, 0.11, 0.28], [-0.02, -0.03, 0]], [hIn, [0.08, 0.08, 0.28], [0.02, -0.016, 0]]]) {
+  const hgeo = mergeGeometries([new THREE.BoxGeometry(0.02, 0.05, 0.02).translate(0.01, -0.025, 0), new THREE.CylinderGeometry(0.011, 0.011, 0.09, 10).rotateX(Math.PI / 2).translate(0.02, -0.05, 0.045)]);
+  hIn = makeHatch('h_porte_int', { kind: 'bouton', pivot: [0, 0, 0], mesh: new THREE.Mesh(hgeo, matC(0xf2c21b)), axis: 'z', ang: 0.9, dur: 0.3,
+    name: 'Poignée porte passagers (jaune, face intérieure)', usable: () => !dp.open && dp.t <= 0, hintFn: () => 'tirer la poignée jaune : la porte escalier bascule', onUse: ctrl => openDoor(hIn, ctrl) });
+  dp.piv.add(hIn.piv); hIn.piv.position.set(0.146, 1.47, DOOR.z0 + 0.05 - zc);
+  for (const [h, sz, c] of [[hEx, [0.07, 0.11, 0.28], [-0.02, -0.03, 0]], [hIn, [0.08, 0.1, 0.14], [0.02, -0.04, 0.045]]]) {
     h.hit.geometry = new THREE.BoxGeometry(...sz); h.hit.position.set(...c); h.edges.geometry = new THREE.EdgesGeometry(h.hit.geometry); h.edges.position.copy(h.hit.position);
     const ex = new THREE.Mesh(new THREE.BoxGeometry(...sz), new THREE.MeshBasicMaterial({ visible: false })); ex.position.set(...c); h.door.add(ex);
   }
-  // Boutons de remontée (moteur)
-  const close = ctrl => {
+  // Relevage électrique (manuel) : DOOR LIFT (crew closet gauche et fuselage), EXT LIFT INHIBIT (crew closet), voyant DOOR LIFT si surcharge sur les marches
+  let bi, bInh;
+  const close = (ctrl, src) => {
     SFX.click(); if (ctrl) haptic(ctrl, 0.4, 30);
+    if (src === 'ext' && bInh.open) { movMsg('Relevage extérieur inhibé : EXT LIFT INHIBIT est engagé au crew closet.'); return; }
+    if (bi.open) { movMsg('Voyant DOOR LIFT allumé (surcharge sur les marches) : faire le reset, bouton à droite du siège copilote.'); return; }
     if (!dp.open || dp.t < 1) { movMsg(dp.open ? 'La porte est en mouvement.' : 'La porte escalier est déjà fermée.'); return; }
-    if (onStair()) { movMsg('Descends de l’escalier (ou monte à bord) avant de remonter la porte.'); return; }
+    if (onStair()) { setHatch(bi, true); movMsg('Surcharge sur les marches : le voyant DOOR LIFT s’allume et la porte ne se relève pas. Descendre de l’escalier, puis reset (bouton à droite du siège copilote).'); return; }
     dp.dur = 6; setHatch(dp, false, ctrl); if (typeof noise === 'function') noise({ dur: 6, freq: 150, q: 3, gain: 0.22 });
-    movMsg('Moteur : la porte escalier remonte.');
+    movMsg('DOOR LIFT : la porte escalier se relève (moteur électrique).');
   };
+  // Extérieur : bouton-poussoir DOOR LIFT, couronne dorée à 6 vis, à droite de la porte, à hauteur d'homme
   const yB = 0.35, zB = DOOR.z1 + 0.2, xB = -(outerX(yB) + 0.006);
-  put(HATCHG, cyl(0.036, 0.036, 0.004, matC(0x3a3e44), 20), xB, yB, zB).rotation.z = Math.PI / 2;
-  const be = makeHatch('b_porte_ext', { kind: 'bouton', pivot: [xB - 0.008, yB, zB], mesh: new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.026, 0.012, 20).rotateZ(Math.PI / 2), matC(0xe6e0cf)), dur: 0.2,
-    name: 'Bouton extérieur de remontée de la porte escalier', hintFn: () => 'appuyer : remontée de la porte escalier', onUse: close });
-  const xI = -0.42, yI = 1.64, zI = 0.823;
-  put(HATCHG, cyl(0.03, 0.03, 0.004, matC(0x24272b), 20), xI, yI, zI - 0.001).rotation.x = Math.PI / 2;
-  const bi = makeHatch('b_porte_int', { kind: 'bouton', pivot: [xI, yI, zI + 0.006], mesh: new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.01, 18).rotateX(Math.PI / 2), matC(0xd9d4c4)), dur: 0.2,
-    name: 'Bouton intérieur de remontée de la porte escalier (crew closet gauche)', hintFn: () => 'appuyer : remontée de la porte escalier', onUse: close });
-  { const lb = staticLabel(0.15, 0.032, [{ t: 'PORTE : FERMETURE' }], '#f4f1e8', '#222', 300); lb.position.set(xI, yI + 0.06, zI + 0.002); HATCHG.add(lb); }
-  { const ex = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.05, 0.08), new THREE.MeshBasicMaterial({ visible: false })); ex.position.z = 0.04; bi.door.add(ex); }   // zone de contact VR (main tenue à distance du meuble)
+  put(HATCHG, cyl(0.042, 0.042, 0.005, matC(0xa8955a), 28), xB, yB, zB).rotation.z = Math.PI / 2;
+  put(HATCHG, cyl(0.026, 0.026, 0.006, matC(0x3a3e44), 20), xB - 0.0006, yB, zB).rotation.z = Math.PI / 2;
+  for (let k = 0; k < 6; k++) { const a = k * Math.PI / 3 + Math.PI / 6; put(HATCHG, cyl(0.004, 0.004, 0.007, M.chrome, 8), xB - 0.001, yB + 0.034 * Math.sin(a), zB + 0.034 * Math.cos(a)).rotation.z = Math.PI / 2; }
+  { const lb = staticLabel(0.08, 0.018, [{ t: 'DOOR LIFT' }], '#e9ebee', null, 240); lb.position.set(xB - 0.004, yB + 0.062, zB); lb.rotation.y = -Math.PI / 2; HATCHG.add(lb); }
+  makeHatch('b_porte_ext', { kind: 'bouton', pivot: [xB - 0.007, yB, zB], mesh: new THREE.Mesh(new THREE.CylinderGeometry(0.021, 0.021, 0.01, 20).rotateZ(Math.PI / 2), matC(0xbdb9ad)), dur: 0.2,
+    name: 'DOOR LIFT extérieur (relevage de la porte escalier)', hintFn: () => 'DOOR LIFT : relevage de la porte escalier', onUse: ctrl => close(ctrl, 'ext') });
+  // Intérieur : platine bois du crew closet gauche (face arrière, en haut), deux boutons carrés sous capot
+  const zI = 0.823, yI = 1.64;
+  bx(-0.555, -0.365, 1.59, 1.70, 0.82, 0.8225, 0x8a5a2b);
+  const faceTex = lines => { const L = canvasTex(160, 160), g = L.ctx; g.fillStyle = '#f3f1ea'; g.fillRect(0, 0, 160, 160); g.fillStyle = '#111'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    const big = lines.length < 3; g.font = `bold ${big ? 40 : 30}px sans-serif`; lines.forEach((t, k) => g.fillText(t, 80, 80 + (k - (lines.length - 1) / 2) * (big ? 46 : 36))); L.tex.needsUpdate = true; return L.tex; };
+  const squareBtn = (id, x, lines, o) => {
+    put(HATCHG, rbox(0.058, 0.058, 0.008, 0.008, matC(0x6d7277)), x, yI, zI + 0.004);
+    const g = put(HATCHG, cyl(0.006, 0.006, 0.052, matC(0xb9bec3), 10), x, yI + 0.037, zI + 0.012); g.rotation.z = Math.PI / 2;
+    for (const sx of [-1, 1]) put(HATCHG, cyl(0.0065, 0.0065, 0.01, matC(0x2a2d31), 10), x + sx * 0.024, yI + 0.037, zI + 0.012).rotation.z = Math.PI / 2;
+    const body = new THREE.Mesh(new THREE.BoxGeometry(0.046, 0.046, 0.008), matC(0xd6d3cb));
+    const face = new THREE.Mesh(new THREE.PlaneGeometry(0.044, 0.044), new THREE.MeshBasicMaterial({ map: faceTex(lines), color: 0xd9d7d0 })); face.position.z = 0.0042; body.add(face);
+    const H = makeHatch(id, { kind: 'bouton', pivot: [x, yI, zI + 0.012], mesh: body, dur: 0.15, ...o,
+      apply: e => { H.piv.position.z = zI + 0.012 - (o.latch ? 0.003 * e : 0); face.material.color.setHex(e > 0.5 ? o.lit : 0xd9d7d0); } });
+    const ex = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.05, 0.08), new THREE.MeshBasicMaterial({ visible: false })); ex.position.z = 0.04; H.door.add(ex);   // contact VR
+    return H;
+  };
+  bi = squareBtn('b_porte_int', -0.50, ['DOOR', 'LIFT'], { lit: 0xffb238, name: 'DOOR LIFT (crew closet gauche) : relevage de la porte escalier',
+    hintFn: () => bi.open ? 'DOOR LIFT : voyant allumé (surcharge), reset à droite du siège copilote' : 'DOOR LIFT : relevage de la porte escalier', onUse: ctrl => close(ctrl, 'int') });
+  bInh = squareBtn('b_inhibit', -0.425, ['EXT', 'LIFT', 'INHIBIT'], { lit: 0xfff1a0, latch: true, name: 'EXT LIFT INHIBIT (crew closet gauche)',
+    hintFn: () => bInh.open ? 'EXT LIFT INHIBIT engagé : appuyer pour désengager' : 'EXT LIFT INHIBIT : interdire le relevage depuis l’extérieur (au sol)',
+    onUse: ctrl => { SFX.click(); setHatch(bInh, !bInh.open, ctrl); movMsg(bInh.open ? 'EXT LIFT INHIBIT engagé : le relevage de la porte depuis l’extérieur est interdit.' : 'EXT LIFT INHIBIT désengagé : le bouton extérieur DOOR LIFT est de nouveau actif.'); } });
+  // Reset du voyant DOOR LIFT (F900B) : bouton à droite du siège copilote
+  makeHatch('b_door_reset', { kind: 'bouton', pivot: [0.9, 0.556, -1.36], mesh: new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.01, 16), matC(0x1b1b1b)), dur: 0.15,
+    name: 'Reset du voyant DOOR LIFT (à droite du siège copilote)', hintFn: () => 'reset du voyant DOOR LIFT',
+    onUse: () => { SFX.click(); if (bi.open) { setHatch(bi, false); movMsg('Reset effectué : voyant DOOR LIFT éteint.'); } else movMsg('Voyant DOOR LIFT éteint : pas de reset nécessaire.'); } });
+  { const lb = staticLabel(0.07, 0.02, [{ t: 'DOOR LIFT RESET' }], '#f4f1e8', '#222', 240); lb.rotation.x = -Math.PI / 2; lb.position.set(0.9, 0.5515, -1.31); HATCHG.add(lb); }
 }
 const hatchShut = st => !!(st.def.hatch && HATCH[st.def.hatch] && !HATCH[st.def.hatch].open);
 const hatchLocked = st => !!(st.def.inHatch && hatchShut(st));
@@ -2451,6 +2707,7 @@ function rebuildFix() {
   for (const ch of [...FIX.children]) { ch.geometry.dispose(); FIX.remove(ch); }
   const byMat = new Map(), used = [];
   for (const st of stations) {
+    if (st.def.hideShut) continue;   // masqué tant que sa trappe est fermée : reste dans son groupe
     st.group.updateMatrixWorld(true);
     st.b.fixture.traverse(o => {
       if (!o.isMesh) return;
@@ -2491,6 +2748,7 @@ function zoneCull(head) {
   }
   for (const st of stations) {
     if (st.held) { st.group.visible = true; continue; }
+    if (st.def.hideShut && hatchShut(st)) { st.group.visible = false; continue; }
     if (st.zone === 'atelier' || st.zone === 'feu') { st.group.visible = st.zone === zone; continue; }
     if (inAt) { st.group.visible = false; continue; }
     const p = st.group.position;
