@@ -88,7 +88,7 @@
 <div id="loading">Chargement de la cabine...</div>
 
 <div id="start" class="overlay" style="display:none"><div class="card menu">
-  <div class="mhead"><h1>Cabine VR</h1><span class="small">Prototype de formation PNC - version du 06/12/2026 11h29</span></div>
+  <div class="mhead"><h1>Cabine VR</h1><span class="small">Prototype de formation PNC - version du 06/12/2026 11h51</span></div>
   <p class="lead">Choisis une activité, puis lance-la sur cet écran ou dans le casque.</p>
   <div id="catalog"></div>
   <details class="cmd"><summary>Commandes</summary><p id="ctrlDesc"></p></details>
@@ -591,7 +591,7 @@ function buildShell() {
       STATIC.add(new THREE.Mesh(rg, revealM));
       continue;
     }
-    if (w.exitWin) { EXIT_WIN.w = w; continue; }   // habillage propre au panneau de l'issue (salon central)
+    if (w.exitWin) EXIT_WIN.w = w;   // hublot de l'issue : même habillage que les autres, posé sur le panneau affleurant
     const ry = w.side > 0 ? -Math.PI / 2 : Math.PI / 2;
     const m = new THREE.Mesh(ringGeo, matC(C.trim)); m.scale.set(w.a, w.b, 1);
     m.position.set(w.side * (wallX(w.y) - 0.012), w.y, w.z); m.rotation.y = ry; STATIC.add(m);
@@ -1098,13 +1098,13 @@ function buildCabin() {
   // Toilettes avant (droite) : cloisons, baie de porte, cuvette contre la paroi, lavabo et miroir sur la cloison avant
   {
     const F = FWD_LAV, wc = 0xdcd6cc;
-    bx(0.37, 0.39, 0, 1.84, 0.86, F.dz0, wc, { solid: true }); bx(0.37, 0.39, 0, 1.84, F.dz1, 1.59, wc, { solid: true });
-    bx(0.37, 0.39, F.top, 1.84, F.dz0, F.dz1, wc);
-    sidePanel(1, 0.38, 1.84, 0.84, 0.03, wc); sidePanel(1, 0.38, 1.84, 1.58, 0.03, wc);
+    bx(0.37, 0.39, 0, 1.885, 0.86, F.dz0, wc, { solid: true }); bx(0.37, 0.39, 0, 1.885, F.dz1, 1.59, wc, { solid: true });
+    bx(0.37, 0.39, F.top, 1.885, F.dz0, F.dz1, wc);
+    sidePanel(1, 0.38, 1.87, 0.84, 0.03, wc); sidePanel(1, 0.38, 1.87, 1.58, 0.03, wc);
     SOLIDS.push([0.37, 1.2, 0.84, 0.87], [0.37, 1.2, 1.58, 1.61]);
     lavFit(1, 0.39, 0.87, 1.58, 'avant');
     // face couloir habillée du bois du galley, dans la continuité des meubles
-    bx(0.362, 0.37, 0, 1.84, 0.84, F.dz0, C.honey); bx(0.362, 0.37, 0, 1.84, F.dz1, 1.61, C.honey); bx(0.362, 0.37, F.top, 1.84, F.dz0, F.dz1, C.honey);
+    bx(0.362, 0.37, 0, 1.885, 0.84, F.dz0, C.honey); bx(0.362, 0.37, 0, 1.885, F.dz1, 1.61, C.honey); bx(0.362, 0.37, F.top, 1.885, F.dz0, F.dz1, C.honey);
   }
   // Armoire haute à gauche (face au galley) : du plancher au plafond, épouse la paroi ; tiroirs en bas, portes au-dessus, poignées rondes encastrées
   {
@@ -1206,22 +1206,20 @@ function buildCabin() {
   bx(0.62, 1.12, 0.52, 0.55, 4.4, N.z0, top); bx(0.62, 1.12, 0.52, 0.55, N.z1, 6.40, top);
   bx(0.62, N.x0, 0.52, 0.55, N.z0, N.z1, top); bx(N.x1, 1.12, 0.52, 0.55, N.z0, N.z1, top);
   SOLIDS.push([0.62, 1.2, 4.4, 6.40]);
-  const hx = wallMin(0.55, 1.40) - 0.03;
+  // Issue d'aile, intérieur : panneau d'habillage affleurant, qui épouse la courbure de la paroi (rien ne dépasse) ;
+  // joint gris autour, hublot de la rangée (même habillage que les autres), poignée rouge encastrée au-dessus du hublot
   {
-    const w = EXIT_WIN.w, zc = w.z, Z0 = zc - 0.3, Z1 = zc + 0.3, Y0 = 0.70, Y1 = 1.46, fc = 0x777b80;
-    bx(hx - 0.01, hx + 0.03, Y0 - 0.02, Y0, Z0 - 0.02, Z1 + 0.02, fc); bx(hx - 0.01, hx + 0.03, Y1, Y1 + 0.02, Z0 - 0.02, Z1 + 0.02, fc);
-    bx(hx - 0.01, hx + 0.03, Y0, Y1, Z0 - 0.02, Z0, fc); bx(hx - 0.01, hx + 0.03, Y0, Y1, Z1, Z1 + 0.02, fc);
-    // panneau d'habillage percé au droit du hublot (même ouverture que les autres hublots), tunnel jusqu'à la vitre
-    const ra = w.a * 0.84, rb = w.b * 0.84, sh = new THREE.Shape([[Z0, Y0], [Z1, Y0], [Z1, Y1], [Z0, Y1]].map(p => new THREE.Vector2(p[0], p[1])));
-    const ho = new THREE.Path(); ho.absellipse(zc, w.y, ra, rb, 0, Math.PI * 2, true); sh.holes.push(ho);
-    const pg = new THREE.ExtrudeGeometry(sh, { depth: 0.04, bevelEnabled: false, curveSegments: 28 }).rotateY(-Math.PI / 2).translate(hx + 0.01, 0, 0);
-    STATIC.add(new THREE.Mesh(pg, matC(C.shell)));
-    const xp = wallX(w.y) + 0.035, tl = xp - (hx - 0.03);
-    const tun = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, tl, 28, 1, true).rotateZ(Math.PI / 2).scale(1, rb, ra), new THREE.MeshLambertMaterial({ color: C.trim, side: THREE.DoubleSide }));
-    tun.position.set(hx - 0.03 + tl / 2, w.y, zc); STATIC.add(tun);
-    const ring = new THREE.Mesh(EXIT_WIN.ringGeo, matC(C.trim)); ring.scale.set(w.a, w.b, 1); ring.position.set(hx - 0.031, w.y, zc); ring.rotation.y = -Math.PI / 2; STATIC.add(ring);
-    const pane = new THREE.Mesh(EXIT_WIN.disc, EXIT_WIN.paneMat); pane.scale.set(w.a, w.b, 1); pane.position.set(xp, w.y, zc); pane.rotation.y = -Math.PI / 2; EXIT_WIN.add(pane);
-    bx(hx - 0.07, hx - 0.03, 1.395, 1.445, zc - 0.14, zc + 0.14, 0xc62828);
+    const w = EXIT_WIN.w, zc = w.z, Z0 = zc - 0.3, Z1 = zc + 0.3, Y0 = 0.70, Y1 = 1.46, r = 0.06, fx = y => wallX(y), DS = c => new THREE.MeshLambertMaterial({ color: c, side: THREE.DoubleSide });
+    const ell = (a, b, n = 40) => { const P = []; for (let k = 0; k < n; k++) { const t = k / n * Math.PI * 2; P.push([zc + a * Math.cos(t), w.y + b * Math.sin(t)]); } return P; };
+    // normales de la paroi (et non celles de la triangulation) : même éclairage que le revêtement autour
+    const wn = g => { const P = g.attributes.position, N = g.attributes.normal;
+      for (let k = 0; k < P.count; k++) { const y = P.getY(k), d = (wallX(y + 0.01) - wallX(y - 0.01)) / 0.02, sg = Math.sign(N.getX(k)) || -1, l = Math.hypot(1, d); N.setXYZ(k, sg / l, -sg * d / l, 0); }
+      N.needsUpdate = true; return g; };
+    const inner = rrect(Z0, Z1, Y0, Y1, [r, r, r, r], 6), outer = rrect(Z0 - 0.014, Z1 + 0.014, Y0 - 0.014, Y1 + 0.014, [r + 0.014, r + 0.014, r + 0.014, r + 0.014], 6);
+    STATIC.add(new THREE.Mesh(wn(wallShape(inner, [ell(w.a * 0.84, w.b * 0.84)], 1, fx, -0.004)), DS(C.shell)));
+    STATIC.add(new THREE.Mesh(wn(wallShape(outer, [inner], 1, fx, -0.003)), DS(0x777b80)));
+    STATIC.add(new THREE.Mesh(wn(wallShape(rrect(zc - 0.14, zc + 0.14, 1.395, 1.445, [0.012, 0.012, 0.012, 0.012], 4), [], 1, fx, -0.007)), DS(0xc62828)));
+    STATIC.add(new THREE.Mesh(wn(wallShape(rrect(zc - 0.11, zc + 0.11, 1.407, 1.433, [0.008, 0.008, 0.008, 0.008], 4), [], 1, fx, -0.0075)), DS(0x7d1414)));
   }
   // Cloison salon central / salon arrière
   partition(6.40, 0.09, 0.40, 1.78, C.wood);
@@ -2332,8 +2330,9 @@ function makeCurtain(id, o) {
   const handle = (H, x, y, z, ry = 0) => { const g = new THREE.Group(); g.position.set(x, y, z); g.rotation.y = ry; H.piv.add(g);
     put(g, box(0.02, 0.03, 0.03, M.chrome), 0, 0, 0); put(g, box(0.12, 0.018, 0.022, M.chrome), 0.05, 0, 0); };
   // Toilettes avant : charnière côté arrière de la baie, la porte s'ouvre vers le vestibule
-  const F = FWD_LAV, wf = F.dz1 - F.dz0 - 0.006;
-  const d1 = makeHatch('d_lav_av', { kind: 'porte', pivot: [0.366, 0, F.dz1 - 0.003], size: [0.018, F.top - 0.04, wf], off: [0, (F.top - 0.04) / 2 + 0.02, -wf / 2], color: C.honey, axis: 'y', ang: 1.6, block: true, dur: 0.6, name: 'Porte des toilettes avant' });
+  // la porte recouvre son encadrement (pas de jour en haut ni sur les côtés)
+  const F = FWD_LAV, wf = F.dz1 - F.dz0 + 0.014;
+  const d1 = makeHatch('d_lav_av', { kind: 'porte', pivot: [0.366, 0, F.dz1 + 0.005], size: [0.018, F.top - 0.012, wf], off: [0, (F.top - 0.012) / 2 + 0.02, -wf / 2], color: C.honey, axis: 'y', ang: 1.6, block: true, dur: 0.6, name: 'Porte des toilettes avant' });
   for (const sx of [-1, 1]) handle(d1, sx * 0.012, 0.95, -wf + 0.06, sx < 0 ? Math.PI / 2 : -Math.PI / 2);
   // Toilettes arrière : charnière à gauche de la baie, la porte s'ouvre vers l'arrière (dans les toilettes)
   const A = AFT_LAV, wa = 2 * A.half - 0.006;
